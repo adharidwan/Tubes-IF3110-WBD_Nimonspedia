@@ -3,6 +3,38 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # TODO
+    container_name: nimonspedia-php
+    ports:
+      - "8080:80"
+    volumes:
+      - ./php/src:/var/www/html
+      - ./php/php.ini:/usr/local/etc/php/php.ini
+      - ./.env:/var/www/html/.env:ro
+    depends_on:
+      - db
+    networks:
+      - nimonspedia-network
+    environment:
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@db:5432/nimonspedia}
+
   db:
-# TODO
+    image: postgres:17
+    container_name: nimonspedia-db
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=nimonspedia
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - nimonspedia-network
+
+networks:
+  nimonspedia-network:
+    driver: bridge
+
+volumes:
+  db-data:
