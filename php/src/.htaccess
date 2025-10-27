@@ -1,9 +1,28 @@
 Options -Indexes
 
 RewriteEngine On
+RewriteBase /
 
-# Stop processing if already in the /public directory
+# Prevent access to sensitive files
+<FilesMatch "\.(env|sql|md|log)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Allow access to public directory
 RewriteRule ^public/ - [L]
 
-# Push every other request to index.php
-RewriteRule ^(.+)$ index.php [QSA]
+# Allow access to controllers
+RewriteRule ^controllers/ - [L]
+
+# Allow access to views
+RewriteRule ^views/ - [L]
+
+# Redirect root to index.php
+RewriteCond %{REQUEST_URI} ^/$
+RewriteRule ^ index.php [L]
+
+# Push every other request that doesn't exist to index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+)$ index.php [QSA,L]
