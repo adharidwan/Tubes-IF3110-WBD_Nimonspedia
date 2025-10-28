@@ -14,7 +14,7 @@ class Cart {
     public function getByBuyerId($buyerId) {
         $query = "
             SELECT c.cart_item_id, c.product_id, c.quantity,
-                   p.product_name, p.price, p.main_image_path,
+                   p.product_name, p.price, p.main_image_path, p.store_id,
                    (p.price * c.quantity) AS total_price
             FROM {$this->table} c
             JOIN products p ON c.product_id = p.product_id
@@ -29,7 +29,6 @@ class Cart {
     }
 
     public function add($buyerId, $productId, $quantity) {
-        // Cek apakah produk sudah ada
         $checkQuery = "SELECT cart_item_id, quantity FROM {$this->table} WHERE buyer_id = :buyer_id AND product_id = :product_id";
         $checkStmt = $this->conn->prepare($checkQuery);
         $checkStmt->execute([
@@ -80,5 +79,21 @@ class Cart {
         $query = "DELETE FROM {$this->table} WHERE buyer_id = :buyer_id";
         $stmt = $this->conn->prepare($query);
         return $stmt->execute([':buyer_id' => $buyerId]);
+    }
+
+    public function checkStock($productId, $quantity) {
+        $stmt = $this->conn->prepare("SELECT stock FROM products WHERE product_id = :product_id");
+        $stmt->execute([':product_id' => $productId]);
+        $product = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$product) {
+            return ['success' => false, 'message' => 'Product not found'];
+        }
+
+        if ($quantity > $product['stock']) {
+            return ['success' => false, 'message' => 'Quantity exceeds available stock'];
+        }
+
+        return ['success' => true];
     }
 }

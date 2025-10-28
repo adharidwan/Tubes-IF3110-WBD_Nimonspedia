@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\AuthMiddleware;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\OrderController;
 
 class Router {
     private static $routes = [];
@@ -64,9 +66,17 @@ Router::get('/api/products/{id}', ProductController::class, 'show');
 Router::post('/api/products', ProductController::class, 'store');          
 Router::put('/api/products/{id}', ProductController::class, 'update');     
 Router::delete('/api/products/{id}', ProductController::class, 'destroy');
+Router::get('/api/products/search', ProductController::class, 'search');  
 
-Router::get('/api/products/search', ProductController::class, 'search');   
-Router::post('/api/cart', ProductController::class, 'addToCart');         
+Router::post('/api/cart', ProductController::class, 'addToCart');
+Router::get('/api/cart', CartController::class, 'index');
+Router::post('/api/cart/update', CartController::class, 'update');
+Router::post('/api/cart/remove', CartController::class, 'remove');
+Router::post('/api/cart/clear', CartController::class, 'clear');
+
+Router::get('/api/orders', OrderController::class, 'index');
+Router::post('/api/orders/checkout', OrderController::class, 'checkout');
+
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();

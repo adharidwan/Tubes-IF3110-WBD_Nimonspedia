@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Cart;
 use App\Helpers\Session;
 use App\Helpers\Validation;
-use Exception;
 
 class CartController {
     private $cart;
@@ -16,112 +15,113 @@ class CartController {
         $this->validation = new Validation();
     }
 
+    private function requireBuyer() {
+        $buyerId = Session::get('user_id');
+        if (!$buyerId) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+            exit();
+        }
+        return $buyerId;
+    }
+
     public function index() {
         header('Content-Type: application/json');
-        try {
-            $buyerId = Session::get('user_id');
-            if (!$buyerId) {
-                http_response_code(401);
-                echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-                return;
-            }
+        $buyerId = $this->requireBuyer();
+        $items = $this->cart->getByBuyerId($buyerId);
+        http_response_code(200);
+        echo json_encode(['success' => true, 'data' => $items]);
+    }
 
-            $items = $this->cart->getByBuyerId($buyerId);
-            http_response_code(200);
-            echo json_encode(['success' => true, 'data' => $items]);
+    public function add() {
+        header('Content-Type: application/json');
+        $buyerId = $this->requireBuyer();
+        $productId = $_POST['product_id'] ?? null;
+        $quantity = (int)($_POST['quantity'] ?? 1);
 
-        } catch (Exception $e) {
-            http_response_code(500);
-            echo json_encode(['success' => false, 'message' => 'Failed to fetch cart']);
+        $this->validation->validateRequired($productId, 'Product ID');
+        $this->validation->validateRequired($quantity, 'Quantity');
+
+        if ($this->validation->hasErrors()) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => $this->validation->getFirstError(),
+                'errors' => $this->validation->getErrors()
+            ]);
+            return;
         }
+
+        $stockCheck = $this->cart->checkStock($productId, $quantity);
+        if (!$stockCheck['success']) {
+            http_response_code(400);
+            echo json_encode($stockCheck);
+            return;
+        }
+
+        $this->cart->add($buyerId, $productId, $quantity);
+        http_response_code(201);
+        echo json_encode(['success' => true, 'message' => 'Item added to cart']);
     }
 
     public function update() {
         header('Content-Type: application/json');
-        try {
-            $buyerId = Session::get('user_id');
-            if (!$buyerId) {
-                http_response_code(401);
-                echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-                return;
-            }
+        $buyerId = $this->requireBuyer();
+        $productId = $_POST['product_id'] ?? null;
+        $quantity = (int)($_POST['quantity'] ?? 1);
 
-            $productId = $_POST['product_id'] ?? null;
-            $quantity = (int)($_POST['quantity'] ?? 1);
+        $this->validation->validateRequired($productId, 'Product ID');
+        $this->validation->validateRequired($quantity, 'Quantity');
 
-            $this->validation->validateRequired($productId, 'Product ID');
-            $this->validation->validateRequired($quantity, 'Quantity');
-
-            if ($this->validation->hasErrors()) {
-                http_response_code(400);
-                echo json_encode([
-                    'success' => false,
-                    'message' => $this->validation->getFirstError(),
-                    'errors' => $this->validation->getErrors()
-                ]);
-                return;
-            }
-
-            $this->cart->updateQuantity($buyerId, $productId, $quantity);
-            http_response_code(200);
-            echo json_encode(['success' => true, 'message' => 'Cart updated']);
-
-        } catch (Exception $e) {
-            http_response_code(500);
-            echo json_encode(['success' => false, 'message' => 'Failed to update cart']);
+        if ($this->validation->hasErrors()) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => $this->validation->getFirstError(),
+                'errors' => $this->validation->getErrors()
+            ]);
+            return;
         }
+
+        $stockCheck = $this->cart->checkStock($productId, $quantity);
+        if (!$stockCheck['success']) {
+            http_response_code(400);
+            echo json_encode($stockCheck);
+            return;
+        }
+
+        $this->cart->updateQuantity($buyerId, $productId, $quantity);
+        http_response_code(200);
+        echo json_encode(['success' => true, 'message' => 'Cart updated']);
     }
 
     public function remove() {
         header('Content-Type: application/json');
-        try {
-            $buyerId = Session::get('user_id');
-            if (!$buyerId) {
-                http_response_code(401);
-                echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-                return;
-            }
+        $buyerId = $this->requireBuyer();
+        $productId = $_POST['product_id'] ?? null;
 
-            $productId = $_POST['product_id'] ?? null;
-            $this->validation->validateRequired($productId, 'Product ID');
+        $this->validation->validateRequired($productId, 'Product ID');
 
-            if ($this->validation->hasErrors()) {
-                http_response_code(400);
-                echo json_encode([
-                    'success' => false,
-                    'message' => $this->validation->getFirstError(),
-                    'errors' => $this->validation->getErrors()
-                ]);
-                return;
-            }
-
-            $this->cart->remove($buyerId, $productId);
-            http_response_code(200);
-            echo json_encode(['success' => true, 'message' => 'Item removed']);
-
-        } catch (Exception $e) {
-            http_response_code(500);
-            echo json_encode(['success' => false, 'message' => 'Failed to remove item']);
+        if ($this->validation->hasErrors()) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => $this->validation->getFirstError(),
+                'errors' => $this->validation->getErrors()
+            ]);
+            return;
         }
+
+        $this->cart->remove($buyerId, $productId);
+        http_response_code(200);
+        echo json_encode(['success' => true, 'message' => 'Item removed']);
     }
 
     public function clear() {
         header('Content-Type: application/json');
-        try {
-            $buyerId = Session::get('user_id');
-            if (!$buyerId) {
-                http_response_code(401);
-                echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-                return;
-            }
-
-            $this->cart->clear($buyerId);
-            http_response_code(200);
-            echo json_encode(['success' => true, 'message' => 'Cart cleared']);
-
-        } catch (Exception $e) {
-            http_response_code(500);
-            echo json_encode(['success' => false, 'message' => 'Failed to clear cart']);
-        }
+        $buyerId = $this->requireBuyer();
+        $this->cart->clear($buyerId);
+        http_response_code(200);
+        echo json_encode(['success' => true, 'message' => 'Cart cleared']);
     }
 }
