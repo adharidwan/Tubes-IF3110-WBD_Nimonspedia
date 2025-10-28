@@ -12,6 +12,7 @@ AuthMiddleware::redirectIfAuthenticated();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register - Nimonspedia</title>
     <link rel="stylesheet" href="/css/main.css">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 </head>
 <body>
 
@@ -112,7 +113,8 @@ AuthMiddleware::redirectIfAuthenticated();
 
                             <div class="form-group full-width">
                                 <label for="store_description" class="form-label">Deskripsi Toko</label>
-                                <textarea id="store_description" name="store_description" class="form-control" rows="3"></textarea>
+                                <div id="editor-container" style="height: 200px;"></div>
+                                <textarea id="store_description" name="store_description" style="display:none;"></textarea>
                                 <span class="form-error" id="store_description-error"></span>
                             </div>
                         </div>
@@ -140,6 +142,7 @@ AuthMiddleware::redirectIfAuthenticated();
     </div>
 </div>
 
+<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 <script src="/js/register.js"></script>
 </body>
 </html>

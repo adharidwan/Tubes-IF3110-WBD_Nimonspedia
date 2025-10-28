@@ -1,4 +1,23 @@
 document.addEventListener("DOMContentLoaded", function () {
+  let quill = null;
+  const editorContainer = document.getElementById("editor-container");
+  
+  if (editorContainer) {
+    quill = new Quill("#editor-container", {
+      theme: "snow",
+      placeholder: "Tulis deskripsi toko Anda...",
+      modules: {
+        toolbar: [
+          [{ header: [1, 2, false] }],
+          ["bold", "italic", "underline"],
+          ["link"],
+          [{ list: "ordered" }, { list: "bullet" }],
+          ["clean"],
+        ],
+      },
+    });
+  }
+
   const roleCards = document.querySelectorAll(".role-card");
   const roleInput = document.getElementById("role");
   const sellerFields = document.getElementById("sellerFields");
@@ -17,10 +36,16 @@ document.addEventListener("DOMContentLoaded", function () {
         sellerFields.style.display = "block";
         storeNameInput.required = true;
         storeDescInput.required = true;
+        if (editorContainer) {
+          editorContainer.style.display = "block";
+        }
       } else {
         sellerFields.style.display = "none";
         storeNameInput.required = false;
         storeDescInput.required = false;
+        if (editorContainer) {
+          editorContainer.style.display = "none";
+        }
       }
     });
   });
@@ -69,6 +94,11 @@ document.addEventListener("DOMContentLoaded", function () {
       messageDiv.innerHTML = "";
 
       const formData = new FormData(form);
+      
+      if (role === "SELLER" && quill) {
+        const description = quill.root.innerHTML;
+        formData.set("store_description", description);
+      }
 
       try {
         const response = await fetch("/api/auth/register", {

@@ -26,11 +26,25 @@ class Store {
 
     public function storeNameExists() {
         $query = "SELECT store_id FROM " . $this->table . " 
-                  WHERE store_name = :store_name 
+                  WHERE LOWER(TRIM(store_name)) = LOWER(TRIM(:store_name)) 
                   LIMIT 1";
 
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(':store_name', $this->store_name);
+        $stmt->execute();
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function storeNameExistsExcept($excludeStoreId) {
+        $query = "SELECT store_id FROM " . $this->table . " 
+                  WHERE LOWER(TRIM(store_name)) = LOWER(TRIM(:store_name)) 
+                  AND store_id != :exclude_id
+                  LIMIT 1";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':store_name', $this->store_name);
+        $stmt->bindParam(':exclude_id', $excludeStoreId);
         $stmt->execute();
 
         return $stmt->rowCount() > 0;

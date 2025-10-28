@@ -29,7 +29,7 @@ class AuthController {
                 $data = $_POST;
             }
 
-            $email = $data['email'] ?? '';
+            $email = trim($data['email'] ?? '');
             $password = $data['password'] ?? '';
 
             // Validate inputs
@@ -118,11 +118,11 @@ class AuthController {
             $this->db->beginTransaction();
 
             // Get form data
-            $email = $_POST['email'] ?? '';
+            $email = trim($_POST['email'] ?? '');
             $password = $_POST['password'] ?? '';
             $confirmPassword = $_POST['confirm_password'] ?? '';
-            $name = $_POST['name'] ?? '';
-            $address = $_POST['address'] ?? '';
+            $name = trim($_POST['name'] ?? '');
+            $address = trim($_POST['address'] ?? '');
             $role = $_POST['role'] ?? '';
 
             // Validate common fields
@@ -144,7 +144,7 @@ class AuthController {
             $storeLogoPath = null;
 
             if ($role === 'SELLER') {
-                $storeName = $_POST['store_name'] ?? '';
+                $storeName = trim($_POST['store_name'] ?? '');
                 $storeDescription = $_POST['store_description'] ?? '';
 
                 $this->validation->validateRequired($storeName, 'Store Name');

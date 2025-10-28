@@ -9,7 +9,7 @@ class AuthMiddleware {
         Session::start();
         
         if (!Session::isLoggedIn()) {
-            header('Location: /resources/views/auth/login_test.php');
+            header('Location: /login');
             exit();
         }
     }
@@ -18,7 +18,7 @@ class AuthMiddleware {
         self::requireAuth();
         
         if (!Session::isBuyer()) {
-            header('Location: /resources/views/auth/login_test.php');
+            header('Location: /login');
             exit();
         }
     }
@@ -27,7 +27,7 @@ class AuthMiddleware {
         self::requireAuth();
         
         if (!Session::isSeller()) {
-            header('Location: /resources/views/auth/login_test.php');
+            header('Location: /login');
             exit();
         }
     }
@@ -37,9 +37,9 @@ class AuthMiddleware {
         
         if (Session::isLoggedIn()) {
             if (Session::isBuyer()) {
-                header('Location: /resources/views/buyer/home.php');
+                header('Location: /buyer/home');
             } else {
-                header('Location: /resources/views/seller/dashboard.php');
+                header('Location: /seller/dashboard');
             }
             exit();
         }
