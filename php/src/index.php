@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/bootstrap/app.php';
+require_once __DIR__ . '/routes/web.php';
 
 use App\Helpers\Session;
 
@@ -8,7 +9,7 @@ Session::start();
 
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
-$routes = [
+$viewRoutes = [
     '/' => __DIR__ . '/resources/views/home.php',
     '/login' => __DIR__ . '/resources/views/auth/login.php',
     '/register' => __DIR__ . '/resources/views/auth/register.php',
@@ -16,11 +17,18 @@ $routes = [
     '/seller/dashboard' => __DIR__ . '/resources/views/seller/dashboard.php',
 ];
 
-if (isset($routes[$uri])) {
-    if (is_callable($routes[$uri])) {
-        $routes[$uri]();
+// Check if it's an API route
+if (strpos($uri, '/api/') === 0) {
+    Router::dispatch();
+    exit;
+}
+
+// Check view routes
+if (isset($viewRoutes[$uri])) {
+    if (is_callable($viewRoutes[$uri])) {
+        $viewRoutes[$uri]();
     } else {
-        require $routes[$uri];
+        require $viewRoutes[$uri];
     }
 } else {
     http_response_code(404);
