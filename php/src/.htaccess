@@ -3,26 +3,20 @@ Options -Indexes
 RewriteEngine On
 RewriteBase /
 
-# Prevent access to sensitive files
-<FilesMatch "\.(env|sql|md|log)$">
+<FilesMatch "\.(env|sql|log|ini)$">
     Order allow,deny
     Deny from all
 </FilesMatch>
 
-# Allow access to public directory
-RewriteRule ^public/ - [L]
+RewriteRule ^css/(.*)$ public/css/$1 [L]
+RewriteRule ^js/(.*)$ public/js/$1 [L]
+RewriteRule ^uploads/(.*)$ public/uploads/$1 [L]
 
-# Allow access to controllers
-RewriteRule ^controllers/ - [L]
+RewriteRule ^api\.php$ public/api.php [L]
 
-# Allow access to views
-RewriteRule ^views/ - [L]
+RewriteCond %{REQUEST_URI} ^/public/
+RewriteRule ^ - [L]
 
-# Redirect root to index.php
-RewriteCond %{REQUEST_URI} ^/$
-RewriteRule ^ index.php [L]
-
-# Push every other request that doesn't exist to index.php
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(.+)$ index.php [QSA,L]
+RewriteRule ^ index.php [QSA,L]

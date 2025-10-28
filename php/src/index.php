@@ -1,17 +1,28 @@
 <?php
 
-// Bootstrap the application
 require_once __DIR__ . '/bootstrap/app.php';
 
 use App\Helpers\Session;
 
-// Redirect to appropriate page based on authentication status
-if (Session::isLoggedIn()) {
-    if (Session::isBuyer()) {
-        redirect('/resources/views/buyer/home.php');
+Session::start();
+
+$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+$routes = [
+    '/' => __DIR__ . '/resources/views/home.php',
+    '/login' => __DIR__ . '/resources/views/auth/login.php',
+    '/register' => __DIR__ . '/resources/views/auth/register.php',
+    '/buyer/home' => __DIR__ . '/resources/views/buyer/home.php',
+    '/seller/dashboard' => __DIR__ . '/resources/views/seller/dashboard.php',
+];
+
+if (isset($routes[$uri])) {
+    if (is_callable($routes[$uri])) {
+        $routes[$uri]();
     } else {
-        redirect('/resources/views/seller/dashboard.php');
+        require $routes[$uri];
     }
 } else {
-    redirect('/resources/views/auth/login_test.php');
+    http_response_code(404);
+    echo '404 - Page Not Found';
 }

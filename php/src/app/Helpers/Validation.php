@@ -30,6 +30,27 @@ class Validation {
 
         if (strlen($password) < 8) {
             $this->errors[$fieldName] = $fieldName . ' must be at least 8 characters';
+            return;
+        }
+
+        if (!preg_match('/[A-Z]/', $password)) {
+            $this->errors[$fieldName] = $fieldName . ' must contain at least one uppercase letter';
+            return;
+        }
+
+        if (!preg_match('/[a-z]/', $password)) {
+            $this->errors[$fieldName] = $fieldName . ' must contain at least one lowercase letter';
+            return;
+        }
+
+        if (!preg_match('/[0-9]/', $password)) {
+            $this->errors[$fieldName] = $fieldName . ' must contain at least one number';
+            return;
+        }
+
+        if (!preg_match('/[!@#$%^&*(),.?":{}|<>]/', $password)) {
+            $this->errors[$fieldName] = $fieldName . ' must contain at least one special character (!@#$%^&*(),.?":{}|<>)';
+            return;
         }
     }
 

@@ -210,7 +210,7 @@ class AuthController {
             if ($role === 'SELLER') {
                 // Handle store logo upload
                 if (isset($_FILES['store_logo']) && $_FILES['store_logo']['error'] === UPLOAD_ERR_OK) {
-                    $uploadDir = __DIR__ . '/../../public/uploads/stores/';
+                    $uploadDir = __DIR__ . '/../../../public/uploads/stores/';
                     if (!is_dir($uploadDir)) {
                         mkdir($uploadDir, 0755, true);
                     }
@@ -220,7 +220,7 @@ class AuthController {
                     $targetPath = $uploadDir . $fileName;
 
                     if (move_uploaded_file($_FILES['store_logo']['tmp_name'], $targetPath)) {
-                        $storeLogoPath = '/public/uploads/stores/' . $fileName;
+                        $storeLogoPath = '/uploads/stores/' . $fileName;
                     }
                 }
 
@@ -280,7 +280,7 @@ class AuthController {
                 'message' => 'Logout successful'
             ]);
         } else {
-            header('Location: /resources/views/auth/login_test.php');
+            header('Location: /login');
             exit();
         }
     }
