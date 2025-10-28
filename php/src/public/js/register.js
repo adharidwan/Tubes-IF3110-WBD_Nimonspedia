@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const formData = new FormData(form);
 
       try {
-        const response = await fetch("/api.php?action=register", {
+        const response = await fetch("/api/auth/register", {
           method: "POST",
           body: formData,
         });
