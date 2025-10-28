@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+class Cart {
+    private $conn;
+    private $table = 'cart_items';
+
+    public function __construct() {
+        $database = new \Database();
+        $this->conn = $database->getConnection();
+    }
+
+    public function getByBuyerId($buyerId) {
+        $query = "
+            SELECT c.cart_item_id, c.product_id, c.quantity,
+                   p.product_name, p.price, p.main_image_path,
+                   (p.price * c.quantity) AS total_price
+            FROM {$this->table} c
+            JOIN products p ON c.product_id = p.product_id
+            WHERE c.buyer_id = :buyer_id
+        ";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':buyer_id', $buyerId);
+        $stmt->execute();
+
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function add($buyerId, $productId, $quantity) {
+        // Cek apakah produk sudah ada
+        $checkQuery = "SELECT cart_item_id, quantity FROM {$this->table} WHERE buyer_id = :buyer_id AND product_id = :product_id";
+        $checkStmt = $this->conn->prepare($checkQuery);
+        $checkStmt->execute([
+            ':buyer_id' => $buyerId,
+            ':product_id' => $productId
+        ]);
+        $existing = $checkStmt->fetch(\PDO::FETCH_ASSOC);
+
+        if ($existing) {
+            $newQty = $existing['quantity'] + $quantity;
+            $updateQuery = "UPDATE {$this->table} SET quantity = :quantity WHERE cart_item_id = :id";
+            $updateStmt = $this->conn->prepare($updateQuery);
+            return $updateStmt->execute([
+                ':quantity' => $newQty,
+                ':id' => $existing['cart_item_id']
+            ]);
+        } else {
+            $insertQuery = "INSERT INTO {$this->table} (buyer_id, product_id, quantity) VALUES (:buyer_id, :product_id, :quantity)";
+            $insertStmt = $this->conn->prepare($insertQuery);
+            return $insertStmt->execute([
+                ':buyer_id' => $buyerId,
+                ':product_id' => $productId,
+                ':quantity' => $quantity
+            ]);
+        }
+    }
+
+    public function updateQuantity($buyerId, $productId, $quantity) {
+        $query = "UPDATE {$this->table} SET quantity = :quantity WHERE buyer_id = :buyer_id AND product_id = :product_id";
+        $stmt = $this->conn->prepare($query);
+        return $stmt->execute([
+            ':quantity' => $quantity,
+            ':buyer_id' => $buyerId,
+            ':product_id' => $productId
+        ]);
+    }
+
+    public function remove($buyerId, $productId) {
+        $query = "DELETE FROM {$this->table} WHERE buyer_id = :buyer_id AND product_id = :product_id";
+        $stmt = $this->conn->prepare($query);
+        return $stmt->execute([
+            ':buyer_id' => $buyerId,
+            ':product_id' => $productId
+        ]);
+    }
+
+    public function clear($buyerId) {
+        $query = "DELETE FROM {$this->table} WHERE buyer_id = :buyer_id";
+        $stmt = $this->conn->prepare($query);
+        return $stmt->execute([':buyer_id' => $buyerId]);
+    }
+}
