@@ -1,0 +1,152 @@
+<nav class="buyer-nav">
+    <div class="buyer-nav-container">
+        <div class="buyer-nav-logo">
+            <a href="/buyer/home">
+                <img src="/image/logo.png" alt="Nimonspedia Logo">
+            </a>
+        </div>
+
+        <div class="buyer-nav-search">
+            <div class="search-input-wrapper">
+                <input type="text" id="navSearchInput" placeholder="Cari produk, toko, atau kategori...">
+                <button id="navSearchBtn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="filter-dropdown" id="filterDropdown">
+            <button class="filter-btn" id="filterBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+                Filter
+            </button>
+            <div class="filter-content">
+                <label>Kategori</label>
+                <select id="navCategoryFilter">
+                    <option value="">Semua Kategori</option>
+                </select>
+                
+                <label>Rentang Harga</label>
+                <div class="price-range">
+                    <input type="number" id="navMinPrice" placeholder="Min">
+                    <span>-</span>
+                    <input type="number" id="navMaxPrice" placeholder="Maks">
+                </div>
+                
+                <button id="applyFilterBtn">Terapkan Filter</button>
+            </div>
+        </div>
+
+        <div class="buyer-nav-actions">
+            <a href="/buyer/cart" class="nav-cart" id="navCart">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="21" r="1"></circle>
+                    <circle cx="20" cy="21" r="1"></circle>
+                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                </svg>
+                <span class="cart-badge" id="cartBadge" style="display: none;">0</span>
+            </a>
+
+            <div class="profile-dropdown" id="profileDropdown" style="display: none;">
+                <button class="profile-btn" id="profileBtn">
+                    <div class="profile-avatar" id="profileAvatar">U</div>
+                    <span class="profile-name" id="profileName">User</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+                <div class="profile-menu">
+                    <a href="/buyer/profile">Profil Saya</a>
+                    <a href="/buyer/orders">Pesanan Saya</a>
+                    <button class="logout" id="logoutBtn">Keluar</button>
+                </div>
+            </div>
+
+            <div class="auth-buttons" id="authButtons">
+                <button class="btn-login" onclick="window.location.href='/login'">Login</button>
+                <button class="btn-register" onclick="window.location.href='/register'">Register</button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    checkAuthStatus();
+
+    const filterDropdown = document.getElementById('filterDropdown');
+    const filterBtn = document.getElementById('filterBtn');
+    filterBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        filterDropdown.classList.toggle('active');
+    });
+
+    const profileDropdown = document.getElementById('profileDropdown');
+    const profileBtn = document.getElementById('profileBtn');
+    profileBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        profileDropdown.classList.toggle('active');
+    });
+
+    document.addEventListener('click', () => {
+        filterDropdown?.classList.remove('active');
+        profileDropdown?.classList.remove('active');
+    });
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    logoutBtn?.addEventListener('click', async () => {
+        try {
+            const res = await fetch('/api/auth/logout', { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                window.location.href = '/login';
+            }
+        } catch (err) {
+            alert('Gagal logout. Coba lagi.');
+        }
+    });
+
+    loadCartCount();
+});
+
+async function checkAuthStatus() {
+    try {
+        const res = await fetch('/api/auth/check');
+        const data = await res.json();
+        
+        if (data.success && data.user) {
+            // authorized user
+            document.getElementById('authButtons').style.display = 'none';
+            document.getElementById('profileDropdown').style.display = 'block';
+            document.getElementById('profileName').textContent = data.user.name;
+            document.getElementById('profileAvatar').textContent = data.user.name.charAt(0).toUpperCase();
+        } else {
+            // guest
+            document.getElementById('authButtons').style.display = 'flex';
+            document.getElementById('profileDropdown').style.display = 'none';
+        }
+    } catch (err) {
+        console.error('Error checking auth status:', err);
+    }
+}
+
+async function loadCartCount() {
+    try {
+        const res = await fetch('/api/cart/count');
+        const data = await res.json();
+        
+        if (data.success && data.count > 0) {
+            const badge = document.getElementById('cartBadge');
+            badge.textContent = data.count;
+            badge.style.display = 'block';
+        }
+    } catch (err) {
+        console.error('Error loading cart count:', err);
+    }
+}
+</script>

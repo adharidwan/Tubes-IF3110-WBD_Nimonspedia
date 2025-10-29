@@ -309,4 +309,31 @@ class AuthController {
             exit();
         }
     }
+
+    public function checkAuth() {
+        header('Content-Type: application/json');
+        
+        $userId = Session::get('user_id');
+        
+        if ($userId) {
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'message' => 'User is authenticated',
+                'user' => [
+                    'id' => Session::get('user_id'),
+                    'name' => Session::get('name'),
+                    'email' => Session::get('email'),
+                    'role' => Session::get('role')
+                ]
+            ]);
+        } else {
+            http_response_code(200);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Not authenticated'
+            ]);
+        }
+    }
+    
 }

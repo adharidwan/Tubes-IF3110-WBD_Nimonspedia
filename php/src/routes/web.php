@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\CartController;
@@ -81,7 +82,7 @@ Router::post('/api/auth/login', AuthController::class, 'login');
 Router::post('/api/auth/register', AuthController::class, 'register');
 Router::get('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class]);
 Router::post('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class, CSRFMiddleware::class]);
-
+Router::get('/api/auth/check', AuthController::class, 'checkAuth');
 
 Router::get('/api/products', ProductController::class, 'index');          
 Router::get('/api/products/{id}', ProductController::class, 'show');       
@@ -95,6 +96,7 @@ Router::get('/api/cart', CartController::class, 'index', [AuthMiddleware::class]
 Router::post('/api/cart/update', CartController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::post('/api/cart/remove', CartController::class, 'remove', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::post('/api/cart/clear', CartController::class, 'clear', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::get('/api/cart/count', CartController::class, 'getCount');
 
 Router::get('/api/orders', OrderController::class, 'index', [AuthMiddleware::class]);
 Router::post('/api/orders/checkout', OrderController::class, 'checkout', [AuthMiddleware::class, CSRFMiddleware::class]);
@@ -114,6 +116,7 @@ Router::post('/api/seller/orders/{id}/approve', SellerOrderController::class, 'a
 Router::post('/api/seller/orders/{id}/reject', SellerOrderController::class, 'reject', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::post('/api/seller/orders/{id}/ship', SellerOrderController::class, 'ship', [AuthMiddleware::class, CSRFMiddleware::class]);
 
+Router::get('/api/categories', CategoryController::class, 'getAll');
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();

@@ -124,4 +124,40 @@ class CartController {
         http_response_code(200);
         echo json_encode(['success' => true, 'message' => 'Cart cleared']);
     }
+
+    public function getCount() {
+        header('Content-Type: application/json');
+        
+        $userId = Session::get('user_id');
+        
+        if (!$userId) {
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'count' => 0
+            ]);
+            return;
+        }
+        
+        try {
+            $items = $this->cart->getByBuyerId($userId);
+            $totalCount = 0;
+            
+            foreach ($items as $item) {
+                $totalCount += $item['quantity'];
+            }
+            
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'count' => $totalCount
+            ]);
+        } catch (\Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to get cart count'
+            ]);
+        }
+    }
 }
