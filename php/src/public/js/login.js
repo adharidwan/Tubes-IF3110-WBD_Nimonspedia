@@ -6,7 +6,9 @@ document.addEventListener("DOMContentLoaded", function () {
     togglePassword.addEventListener("click", function () {
       const type = passwordInput.type === "password" ? "text" : "password";
       passwordInput.type = type;
-      this.textContent = type === "password" ? "👁️" : "🙈"; // ganti icon
+      const icon = this.querySelector('.password-icon');
+      icon.src = type === "text" ? "/image/icon/eye-off.svg" : "/image/icon/eye.svg";
+      icon.alt = type === "text" ? "Hide password" : "Show password";
     });
   }
 

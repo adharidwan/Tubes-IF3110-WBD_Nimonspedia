@@ -17,43 +17,59 @@ AuthMiddleware::redirectIfAuthenticated();
 
 <div class="auth-wrapper">
     <div class="auth-container">
-        <div class="auth-card">
-            <div class="auth-header">
-                <div class="auth-logo">Nimonspedia</div>
-                <h1 class="auth-title">Selamat Datang</h1>
-                <p class="auth-subtitle">Masuk untuk melanjutkan</p>
+        <!-- Left Side - Brand -->
+        <div class="auth-left">
+            <div class="auth-brand">
+                <div class="auth-logo">
+                    <img src="/image/logo.png" alt="Nimonspedia Logo">
+                </div>
+                <p class="auth-tagline">Jual Beli Mudah Hanya di Nimonspedia</p>
+                <p class="auth-description">
+                    Gabung dan rasakan kemudahan bertransaksi di Nimonspedia. 
+                    Belanja produk dari berbagai toko atau buka toko sendiri!
+                </p>
             </div>
-            
-            <div class="auth-body">
-                <div id="message"></div>
+        </div>
+
+        <!-- Right Side - Form -->
+        <div class="auth-right">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1 class="auth-title">Selamat Datang</h1>
+                    <p class="auth-subtitle">Masuk untuk melanjutkan</p>
+                </div>
                 
-                <form id="loginForm" class="auth-form">
-                    <div class="form-group">
-                        <label for="email" class="form-label">Email</label>
-                        <input type="email" id="email" name="email" class="form-control" required>
-                        <span class="form-error" id="email-error"></span>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="password" class="form-label">Password</label>
-                        <div class="password-input-group">
-                            <input type="password" id="password" name="password" class="form-control" required>
-                            <button type="button" class="password-toggle" id="togglePassword">
-                                <span class="password-icon">'icon'</span> <!-- ganti icon -->
-                            </button>
+                <div class="auth-body">
+                    <div id="message"></div>
+                    
+                    <form id="loginForm" class="auth-form">
+                        <div class="form-group">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" id="email" name="email" class="form-control" required>
+                            <span class="form-error" id="email-error"></span>
                         </div>
-                        <span class="form-error" id="password-error"></span>
-                    </div>
 
-                    <button type="submit" class="btn btn-primary btn-block">
-                        <span class="btn-text">Masuk</span>
-                        <span class="btn-spinner" style="display: none;">⌛</span>
-                    </button>
-                </form>
-            </div>
+                        <div class="form-group">
+                            <label for="password" class="form-label">Password</label>
+                            <div class="password-input-group">
+                                <input type="password" id="password" name="password" class="form-control" required>
+                                <button type="button" class="password-toggle" id="togglePassword">
+                                    <img src="/image/icon/eye.svg" alt="Show password" class="password-icon">
+                                </button>
+                            </div>
+                            <span class="form-error" id="password-error"></span>
+                        </div>
 
-            <div class="auth-footer">
-                <p>Belum punya akun? <a href="/register">Daftar sekarang</a></p>
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <span class="btn-text">Masuk</span>
+                            <span class="btn-spinner"></span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="auth-footer">
+                    <p>Belum punya akun? <a href="/register">Daftar sekarang</a></p>
+                </div>
             </div>
         </div>
     </div>

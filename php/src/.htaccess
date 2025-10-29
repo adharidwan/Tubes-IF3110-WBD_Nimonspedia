@@ -11,6 +11,7 @@ RewriteBase /
 RewriteRule ^css/(.*)$ public/css/$1 [L]
 RewriteRule ^js/(.*)$ public/js/$1 [L]
 RewriteRule ^uploads/(.*)$ public/uploads/$1 [L]
+RewriteRule ^image/(.*)$ public/image/$1 [L]
 
 # Route API requests ke index.php (handled by Router class)
 RewriteCond %{REQUEST_URI} ^/api/

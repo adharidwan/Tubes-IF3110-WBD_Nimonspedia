@@ -1,0 +1,57 @@
+/* Role - Pemilihan role Buyer/Seller */
+
+.role-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+}
+
+.role-card {
+  padding: var(--spacing-md);
+  border: 2px solid var(--color-gray-300);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  background: var(--color-white);
+}
+
+.role-card:hover {
+  border-color: var(--color-primary);
+  background: var(--color-gray-50);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.role-card.active {
+  border-color: var(--color-primary);
+  background: rgba(37, 99, 235, 0.05);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.role-name {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  margin-bottom: var(--spacing-xs);
+}
+
+.role-description {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+.role-card.active .role-name {
+  color: var(--color-primary);
+}
+
+.role-card.active .role-description {
+  color: var(--color-primary-dark);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .role-selector {
+    grid-template-columns: 1fr;
+  }
+}

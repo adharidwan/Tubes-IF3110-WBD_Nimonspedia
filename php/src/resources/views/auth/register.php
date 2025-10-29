@@ -12,23 +12,36 @@ AuthMiddleware::redirectIfAuthenticated();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register - Nimonspedia</title>
     <link rel="stylesheet" href="/css/main.css">
-    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+    <link href="https://cdn.quilljs.com/2.0.3/quill.snow.css" rel="stylesheet">
 </head>
 <body>
 
 <div class="auth-wrapper">
     <div class="auth-container">
-        <div class="auth-card">
-            <div class="auth-header">
-                <div class="auth-logo">Nimonspedia</div>
-                <h1 class="auth-title">Daftar Akun</h1>
-                <p class="auth-subtitle">Bergabung dengan Nimonspedia</p>
+        <div class="auth-left">
+            <div class="auth-brand">
+                <div class="auth-logo">
+                    <img src="/image/logo.png" alt="Nimonspedia Logo">
+                </div>
+                <p class="auth-tagline">Mulai Berjualan atau Belanja Sekarang</p>
+                <p class="auth-description">
+                    Bergabunglah dengan ribuan pengguna Nimonspedia. 
+                    Daftar sebagai pembeli untuk belanja atau sebagai penjual untuk memulai bisnis Anda!
+                </p>
             </div>
-            
-            <div class="auth-body">
-                <div id="message"></div>
+        </div>
+
+        <div class="auth-right">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1 class="auth-title">Daftar Akun</h1>
+                    <p class="auth-subtitle">Bergabung dengan Nimonspedia</p>
+                </div>
                 
-                <form id="registerForm" class="auth-form" enctype="multipart/form-data">
+                <div class="auth-body">
+                    <div id="message"></div>
+                    
+                    <form id="registerForm" class="auth-form" enctype="multipart/form-data">
                     <div class="form-group full-width">
                         <label class="form-label">Pilih Jenis Akun</label>
                         <div class="role-selector">
@@ -69,7 +82,7 @@ AuthMiddleware::redirectIfAuthenticated();
                             <input type="password" id="password" name="password" class="form-control" 
                                    placeholder="Minimal 8 karakter" required>
                             <button type="button" class="password-toggle" id="togglePassword">
-                                <span class="password-icon">👁️</span> <!-- ganti icon -->
+                                <img src="/image/icon/eye.svg" alt="Show password" class="password-icon">
                             </button>
                         </div>
                         <small class="form-help">Min. 8 karakter, harus mengandung huruf besar, huruf kecil, angka, dan simbol</small>
@@ -82,15 +95,13 @@ AuthMiddleware::redirectIfAuthenticated();
                             <input type="password" id="confirm_password" name="confirm_password" class="form-control" 
                                    placeholder="Ulangi password" required>
                             <button type="button" class="password-toggle" id="toggleConfirmPassword">
-                                <span class="password-icon">👁️</span> <!-- ganti icon -->
+                                <img src="/image/icon/eye.svg" alt="Show password" class="password-icon">
                             </button>
                         </div>
                         <span class="form-error" id="confirm_password-error"></span>
                     </div>
 
                     <div id="sellerFields" class="seller-section full-width" style="display: none;">
-                        <h3 class="seller-section-title">Informasi Toko</h3>
-                        
                         <div class="seller-fields-grid">
                             <div class="form-group">
                                 <label for="store_name" class="form-label">Nama Toko</label>
@@ -106,43 +117,34 @@ AuthMiddleware::redirectIfAuthenticated();
                                     <label for="store_logo" class="file-label">
                                         <span class="file-text">Pilih file logo toko</span>
                                     </label>
-                                    <div class="file-preview" id="logoPreview"></div>
                                 </div>
                                 <span class="form-error" id="store_logo-error"></span>
                             </div>
 
                             <div class="form-group full-width">
                                 <label for="store_description" class="form-label">Deskripsi Toko</label>
-                                <div id="editor-container" style="height: 200px;"></div>
-                                <textarea id="store_description" name="store_description" style="display:none;"></textarea>
+                                <textarea id="store_description" name="store_description" rows="2"></textarea>
                                 <span class="form-error" id="store_description-error"></span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-group full-width">
-                        <div class="checkbox-wrapper">
-                            <input type="checkbox" id="terms" name="terms" required>
-                            <label for="terms">Saya setuju dengan <a href="/terms">Syarat & Ketentuan</a></label>
-                        </div>
-                        <span class="form-error" id="terms-error"></span>
-                    </div>
-
                     <button type="submit" class="btn btn-primary btn-block full-width">
                         <span class="btn-text">Daftar</span>
-                        <span class="btn-spinner" style="display: none;">⌛</span>
+                        <span class="btn-spinner"></span>
                     </button>
-                </form>
-            </div>
+                    </form>
+                </div>
 
-            <div class="auth-footer">
-                <p>Sudah punya akun? <a href="/login">Masuk</a></p>
+                <div class="auth-footer">
+                    <p>Sudah punya akun? <a href="/login">Masuk</a></p>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+<script src="https://cdn.quilljs.com/2.0.3/quill.js"></script>
 <script src="/js/register.js"></script>
 </body>
 </html>

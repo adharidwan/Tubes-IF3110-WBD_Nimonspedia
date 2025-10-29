@@ -1,8 +1,8 @@
 document.addEventListener("DOMContentLoaded", function () {
   let quill = null;
   const editorContainer = document.getElementById("editor-container");
-  
-  if (editorContainer) {
+
+  if (editorContainer && typeof Quill !== "undefined") {
     quill = new Quill("#editor-container", {
       theme: "snow",
       placeholder: "Tulis deskripsi toko Anda...",
@@ -59,7 +59,9 @@ document.addEventListener("DOMContentLoaded", function () {
     togglePassword.addEventListener("click", function () {
       const type = passwordInput.type === "password" ? "text" : "password";
       passwordInput.type = type;
-      this.querySelector(".password-icon").textContent = type === "password" ? "👁️" : "🙈"; //ganti icon
+      const icon = this.querySelector(".password-icon");
+      icon.src = type === "text" ? "/image/icon/eye-off.svg" : "/image/icon/eye.svg";
+      icon.alt = type === "text" ? "Hide password" : "Show password";
     });
   }
 
@@ -67,7 +69,9 @@ document.addEventListener("DOMContentLoaded", function () {
     toggleConfirmPassword.addEventListener("click", function () {
       const type = confirmPasswordInput.type === "password" ? "text" : "password";
       confirmPasswordInput.type = type;
-      this.querySelector(".password-icon").textContent = type === "password" ? "👁️" : "🙈"; //ganti icon
+      const icon = this.querySelector(".password-icon");
+      icon.src = type === "text" ? "/image/icon/eye-off.svg" : "/image/icon/eye.svg";
+      icon.alt = type === "text" ? "Hide password" : "Show password";
     });
   }
 
@@ -94,7 +98,7 @@ document.addEventListener("DOMContentLoaded", function () {
       messageDiv.innerHTML = "";
 
       const formData = new FormData(form);
-      
+
       if (role === "SELLER" && quill) {
         const description = quill.root.innerHTML;
         formData.set("store_description", description);
