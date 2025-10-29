@@ -3,26 +3,27 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
 use App\Http\Middleware\AuthMiddleware;
+use App\Http\Middleware\CSRFMiddleware;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 
 class Router {
     private static $routes = [];
 
-    public static function post($uri, $controller, $action) {
-        self::$routes['POST'][$uri] = ['controller' => $controller, 'action' => $action];
+    public static function post($uri, $controller, $action, $middleware = []) {
+        self::$routes['POST'][$uri] = ['controller' => $controller, 'action' => $action, 'middleware' => $middleware];
     }
 
-    public static function get($uri, $controller, $action) {
-        self::$routes['GET'][$uri] = ['controller' => $controller, 'action' => $action];
+    public static function get($uri, $controller, $action, $middleware = []) {
+        self::$routes['GET'][$uri] = ['controller' => $controller, 'action' => $action, 'middleware' => $middleware];
     }
 
-    public static function put($uri, $controller, $action) {
-        self::$routes['PUT'][$uri] = ['controller' => $controller, 'action' => $action];
+    public static function put($uri, $controller, $action, $middleware = []) {
+        self::$routes['PUT'][$uri] = ['controller' => $controller, 'action' => $action, 'middleware' => $middleware];
     }
 
-    public static function delete($uri, $controller, $action) {
-        self::$routes['DELETE'][$uri] = ['controller' => $controller, 'action' => $action];
+    public static function delete($uri, $controller, $action, $middleware = []) {
+        self::$routes['DELETE'][$uri] = ['controller' => $controller, 'action' => $action, 'middleware' => $middleware];
     }
 
     public static function dispatch() {
@@ -34,6 +35,15 @@ class Router {
             $pattern = preg_replace('#\{[a-zA-Z0-9_]+\}#', '([a-zA-Z0-9_-]+)', $routeUri);
             if (preg_match("#^{$pattern}$#", $uri, $matches)) {
                 array_shift($matches);
+                
+                // Run middleware
+                if (!empty($route['middleware'])) {
+                    foreach ($route['middleware'] as $middleware) {
+                        $middlewareInstance = new $middleware();
+                        $middlewareInstance->handle();
+                    }
+                }
+                
                 $controller = new $route['controller']();
                 $action = $route['action'];
                 return $controller->$action(...$matches);
@@ -43,6 +53,15 @@ class Router {
         // Cek route tanpa parameter
         if (isset(self::$routes[$method][$uri])) {
             $route = self::$routes[$method][$uri];
+            
+            // Run middleware
+            if (!empty($route['middleware'])) {
+                foreach ($route['middleware'] as $middleware) {
+                    $middlewareInstance = new $middleware();
+                    $middlewareInstance->handle();
+                }
+            }
+            
             $controller = new $route['controller']();
             $action = $route['action'];
             return $controller->$action();
@@ -55,27 +74,27 @@ class Router {
 }
 
 
-Router::post('/api/auth/login', AuthController::class, 'login');
-Router::post('/api/auth/register', AuthController::class, 'register');
-Router::get('/api/auth/logout', AuthController::class, 'logout');
-Router::post('/api/auth/logout', AuthController::class, 'logout');
+Router::post('/api/auth/login', AuthController::class, 'login', [CSRFMiddleware::class]);
+Router::post('/api/auth/register', AuthController::class, 'register', [CSRFMiddleware::class]);
+Router::get('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class]);
+Router::post('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class, CSRFMiddleware::class]);
 
 
 Router::get('/api/products', ProductController::class, 'index');          
 Router::get('/api/products/{id}', ProductController::class, 'show');       
-Router::post('/api/products', ProductController::class, 'store');          
-Router::put('/api/products/{id}', ProductController::class, 'update');     
-Router::delete('/api/products/{id}', ProductController::class, 'destroy');
+Router::post('/api/products', ProductController::class, 'store', [AuthMiddleware::class, CSRFMiddleware::class]);          
+Router::put('/api/products/{id}', ProductController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);     
+Router::delete('/api/products/{id}', ProductController::class, 'destroy', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::get('/api/products/search', ProductController::class, 'search');  
 
-Router::post('/api/cart', ProductController::class, 'addToCart');
-Router::get('/api/cart', CartController::class, 'index');
-Router::post('/api/cart/update', CartController::class, 'update');
-Router::post('/api/cart/remove', CartController::class, 'remove');
-Router::post('/api/cart/clear', CartController::class, 'clear');
+Router::post('/api/cart', ProductController::class, 'addToCart', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::get('/api/cart', CartController::class, 'index', [AuthMiddleware::class]);
+Router::post('/api/cart/update', CartController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::post('/api/cart/remove', CartController::class, 'remove', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::post('/api/cart/clear', CartController::class, 'clear', [AuthMiddleware::class, CSRFMiddleware::class]);
 
-Router::get('/api/orders', OrderController::class, 'index');
-Router::post('/api/orders/checkout', OrderController::class, 'checkout');
+Router::get('/api/orders', OrderController::class, 'index', [AuthMiddleware::class]);
+Router::post('/api/orders/checkout', OrderController::class, 'checkout', [AuthMiddleware::class, CSRFMiddleware::class]);
 
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {

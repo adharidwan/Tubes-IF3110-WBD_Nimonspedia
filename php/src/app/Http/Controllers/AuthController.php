@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Store;
 use App\Helpers\Session;
 use App\Helpers\Validation;
+use App\Helpers\Sanitizer;
 use Exception;
 
 class AuthController {
@@ -69,6 +70,9 @@ class AuthController {
                 return;
             }
 
+            // Regenerate session ID to prevent session fixation
+            Session::regenerate();
+            
             // Set session
             Session::set('user_id', $user->user_id);
             Session::set('email', $user->email);
@@ -146,6 +150,9 @@ class AuthController {
             if ($role === 'SELLER') {
                 $storeName = trim($_POST['store_name'] ?? '');
                 $storeDescription = $_POST['store_description'] ?? '';
+                
+                // Sanitize rich text dari Quill.js untuk mencegah XSS
+                $storeDescription = Sanitizer::sanitizeRichText($storeDescription);
 
                 $this->validation->validateRequired($storeName, 'Store Name');
                 $this->validation->validateMaxLength($storeName, 100, 'Store Name');
@@ -215,8 +222,14 @@ class AuthController {
                         mkdir($uploadDir, 0755, true);
                     }
 
-                    $fileExtension = pathinfo($_FILES['store_logo']['name'], PATHINFO_EXTENSION);
-                    $fileName = 'store_' . $user->user_id . '_' . time() . '.' . $fileExtension;
+                    // Validate dengan magic bytes
+                    $validType = Sanitizer::validateImageMagicBytes($_FILES['store_logo']['tmp_name']);
+                    if (!$validType) {
+                        throw new Exception('Invalid image file');
+                    }
+                    
+                    // Sanitize filename
+                    $fileName = Sanitizer::sanitizeFilename($_FILES['store_logo']['name']);
                     $targetPath = $uploadDir . $fileName;
 
                     if (move_uploaded_file($_FILES['store_logo']['tmp_name'], $targetPath)) {

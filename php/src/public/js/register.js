@@ -1,4 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
+  // Get CSRF token from meta tag
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
+
   let quill = null;
   const editorContainer = document.getElementById("editor-container");
 
@@ -104,9 +107,15 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.set("store_description", description);
       }
 
+      // Add CSRF token
+      formData.append("csrf_token", csrfToken);
+
       try {
         const response = await fetch("/api/auth/register", {
           method: "POST",
+          headers: {
+            "X-CSRF-Token": csrfToken,
+          },
           body: formData,
         });
 

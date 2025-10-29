@@ -1,4 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
+  // Get CSRF token from meta tag
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
+
   const togglePassword = document.getElementById("togglePassword");
   const passwordInput = document.getElementById("password");
 
@@ -6,7 +9,7 @@ document.addEventListener("DOMContentLoaded", function () {
     togglePassword.addEventListener("click", function () {
       const type = passwordInput.type === "password" ? "text" : "password";
       passwordInput.type = type;
-      const icon = this.querySelector('.password-icon');
+      const icon = this.querySelector(".password-icon");
       icon.src = type === "text" ? "/image/icon/eye-off.svg" : "/image/icon/eye.svg";
       icon.alt = type === "text" ? "Hide password" : "Show password";
     });
@@ -28,12 +31,16 @@ document.addEventListener("DOMContentLoaded", function () {
       const formData = {
         email: document.getElementById("email").value,
         password: document.getElementById("password").value,
+        csrf_token: csrfToken,
       };
 
       try {
         const response = await fetch("/api/auth/login", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken,
+          },
           body: JSON.stringify(formData),
         });
 

@@ -3,10 +3,38 @@
 namespace App\Helpers;
 
 class Session {
+    private const SESSION_LIFETIME = 1800; // 30 minutes
+    
     public static function start() {
         if (session_status() === PHP_SESSION_NONE) {
+            // Security configurations
+            ini_set('session.cookie_httponly', 1);
+            ini_set('session.use_only_cookies', 1);
+            ini_set('session.cookie_secure', isset($_SERVER['HTTPS']) ? 1 : 0);
+            ini_set('session.cookie_samesite', 'Strict');
+            
             session_start();
+            
+            // Check session timeout
+            self::checkTimeout();
         }
+    }
+    
+    public static function regenerate() {
+        self::start();
+        session_regenerate_id(true);
+    }
+    
+    private static function checkTimeout() {
+        if (self::has('last_activity')) {
+            $elapsed = time() - self::get('last_activity');
+            if ($elapsed > self::SESSION_LIFETIME) {
+                self::destroy();
+                return false;
+            }
+        }
+        self::set('last_activity', time());
+        return true;
     }
 
     public static function destroy() {
