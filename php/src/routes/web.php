@@ -74,8 +74,8 @@ class Router {
 }
 
 
-Router::post('/api/auth/login', AuthController::class, 'login', [CSRFMiddleware::class]);
-Router::post('/api/auth/register', AuthController::class, 'register', [CSRFMiddleware::class]);
+Router::post('/api/auth/login', AuthController::class, 'login');
+Router::post('/api/auth/register', AuthController::class, 'register');
 Router::get('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class]);
 Router::post('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class, CSRFMiddleware::class]);
 

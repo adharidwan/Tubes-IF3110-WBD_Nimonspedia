@@ -88,4 +88,12 @@ class CSRF {
         $token = self::generateToken();
         return '<meta name="csrf-token" content="' . htmlspecialchars($token) . '">';
     }
+    
+    public static function regenerateToken() {
+        Session::start();
+        $token = bin2hex(random_bytes(32));
+        Session::set(self::TOKEN_NAME, $token);
+        Session::set(self::TOKEN_NAME . '_time', time());
+        return $token;
+    }
 }

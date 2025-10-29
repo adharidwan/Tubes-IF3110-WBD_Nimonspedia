@@ -1,7 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-  // Get CSRF token from meta tag
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
-
   let quill = null;
   const editorContainer = document.getElementById("editor-container");
 
@@ -107,21 +104,23 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.set("store_description", description);
       }
 
-      // Add CSRF token
-      formData.append("csrf_token", csrfToken);
-
       try {
         const response = await fetch("/api/auth/register", {
           method: "POST",
-          headers: {
-            "X-CSRF-Token": csrfToken,
-          },
           body: formData,
         });
 
         const data = await response.json();
 
         if (data.success) {
+          // Update CSRF token untuk session baru (setelah register)
+          if (data.csrf_token) {
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            if (csrfMeta) {
+              csrfMeta.setAttribute("content", data.csrf_token);
+            }
+          }
+
           messageDiv.innerHTML = '<div class="alert alert-success">Registrasi berhasil! Mengalihkan...</div>';
 
           setTimeout(() => {

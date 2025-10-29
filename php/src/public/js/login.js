@@ -1,7 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-  // Get CSRF token from meta tag
-  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute("content");
-
   const togglePassword = document.getElementById("togglePassword");
   const passwordInput = document.getElementById("password");
 
@@ -31,7 +28,6 @@ document.addEventListener("DOMContentLoaded", function () {
       const formData = {
         email: document.getElementById("email").value,
         password: document.getElementById("password").value,
-        csrf_token: csrfToken,
       };
 
       try {
@@ -39,7 +35,6 @@ document.addEventListener("DOMContentLoaded", function () {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-CSRF-Token": csrfToken,
           },
           body: JSON.stringify(formData),
         });
@@ -47,6 +42,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const data = await response.json();
 
         if (data.success) {
+          if (data.csrf_token) {
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            if (csrfMeta) {
+              csrfMeta.setAttribute("content", data.csrf_token);
+            }
+          }
+
           messageDiv.innerHTML = '<div class="alert alert-success">Login berhasil! Mengalihkan...</div>';
 
           setTimeout(() => {

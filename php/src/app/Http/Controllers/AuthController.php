@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\Sanitizer;
+use App\Helpers\CSRF;
 use Exception;
 
 class AuthController {
@@ -73,6 +74,9 @@ class AuthController {
             // Regenerate session ID to prevent session fixation
             Session::regenerate();
             
+            // Regenerate CSRF token untuk session baru
+            CSRF::regenerateToken();
+            
             // Set session
             Session::set('user_id', $user->user_id);
             Session::set('email', $user->email);
@@ -97,6 +101,7 @@ class AuthController {
             echo json_encode([
                 'success' => true,
                 'message' => 'Login successful',
+                'csrf_token' => CSRF::getToken(), // Return new token
                 'data' => [
                     'user_id' => $user->user_id,
                     'email' => $user->email,
@@ -254,6 +259,12 @@ class AuthController {
 
             $this->db->commit();
 
+            // Regenerate session ID untuk security
+            Session::regenerate();
+            
+            // Regenerate CSRF token untuk session baru
+            CSRF::regenerateToken();
+
             // Auto-login after registration
             Session::set('user_id', $user->user_id);
             Session::set('email', $user->email);
@@ -264,6 +275,7 @@ class AuthController {
             echo json_encode([
                 'success' => true,
                 'message' => 'Registration successful',
+                'csrf_token' => CSRF::getToken(), // Return new token
                 'data' => [
                     'user_id' => $user->user_id,
                     'email' => $user->email,
