@@ -8,7 +8,7 @@ use App\Helpers\Session;
 use App\Helpers\Validation;
 use Exception;
 
-class ProductController {
+class BuyerProductController {
     private $db;
     private $validation;
 

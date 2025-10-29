@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\ProductController;
+use App\Http\Controllers\BuyerProductController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\SellerController;
@@ -84,14 +84,14 @@ Router::get('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware
 Router::post('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::get('/api/auth/check', AuthController::class, 'checkAuth');
 
-Router::get('/api/products', ProductController::class, 'index');          
-Router::get('/api/products/{id}', ProductController::class, 'show');       
-Router::post('/api/products', ProductController::class, 'store', [AuthMiddleware::class, CSRFMiddleware::class]);          
-Router::put('/api/products/{id}', ProductController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);     
-Router::delete('/api/products/{id}', ProductController::class, 'destroy', [AuthMiddleware::class, CSRFMiddleware::class]);
-Router::get('/api/products/search', ProductController::class, 'search');  
+Router::get('/api/products', BuyerProductController::class, 'index');          
+Router::get('/api/products/{id}', BuyerProductController::class, 'show');       
+Router::post('/api/products', BuyerProductController::class, 'store', [AuthMiddleware::class, CSRFMiddleware::class]);          
+Router::put('/api/products/{id}', BuyerProductController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);     
+Router::delete('/api/products/{id}', BuyerProductController::class, 'destroy', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::get('/api/products/search', BuyerProductController::class, 'search');  
 
-Router::post('/api/cart', ProductController::class, 'addToCart', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::post('/api/cart', BuyerProductController::class, 'addToCart', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::get('/api/cart', CartController::class, 'index', [AuthMiddleware::class]);
 Router::post('/api/cart/update', CartController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::post('/api/cart/remove', CartController::class, 'remove', [AuthMiddleware::class, CSRFMiddleware::class]);

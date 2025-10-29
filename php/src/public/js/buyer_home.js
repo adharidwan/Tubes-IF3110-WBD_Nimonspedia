@@ -29,19 +29,24 @@ async function fetchProducts() {
     const res = await fetch(`/api/products?${params.toString()}`);
     const data = await res.json();
 
-    if (!data.success || data.data.length === 0) {
+    if (!data.success || !data.data || data.data.length === 0) {
       grid.innerHTML = `<p class="loading-text">Tidak ada produk ditemukan.</p>`;
       return;
     }
 
     renderProducts(data.data);
-    renderPagination(data.pagination);
+
+    // TODO: Adjust ini pogination dengan backend cuks
+    if (data.pagination) {
+      renderPagination(data.pagination);
+    } else {
+      document.getElementById('pagination').innerHTML = '';
+    }
   } catch (err) {
     grid.innerHTML = `<p class="loading-text">Gagal memuat produk.</p>`;
     console.error(err);
   }
 }
-
 function renderProducts(products) {
   const grid = document.getElementById('productGrid');
   grid.innerHTML = '';
@@ -50,19 +55,20 @@ function renderProducts(products) {
     const card = document.createElement('div');
     card.className = `product-card ${p.stock <= 0 ? 'out-of-stock' : ''}`;
     card.innerHTML = `
-      <img src="${p.image_url}" alt="${p.name}" onerror="this.src='/image/placeholder.jpg'">
+      <img src="${p.main_image_path ?? '/image/placeholder.jpg'}" alt="${p.product_name}">
       <div class="card-body">
-        <h4>${p.name}</h4>
+        <h4>${p.product_name}</h4>
         <p class="price">Rp ${p.price.toLocaleString('id-ID')}</p>
-        <p class="store">${p.store_name}</p>
+        <p class="store">Toko ID: ${p.store_id}</p>
       </div>
     `;
     card.addEventListener('click', () => {
-      window.location.href = `/buyer/product/${p.id}`;
+      window.location.href = `/buyer/product/${p.product_id}`;
     });
     grid.appendChild(card);
   });
 }
+
 
 function renderPagination(pagination) {
   const container = document.getElementById('pagination');
