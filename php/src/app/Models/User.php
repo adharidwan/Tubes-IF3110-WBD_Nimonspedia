@@ -165,4 +165,20 @@ class User {
 
         return false;
     }
+
+    public function adjustBalance($user_id, $amount) {
+        $query = "UPDATE " . $this->table . " 
+                  SET balance = balance + :amount 
+                  WHERE user_id = :user_id";
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':amount', $amount, PDO::PARAM_INT);
+            $stmt->bindParam(':user_id', $user_id, PDO::PARAM_INT);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("User adjustBalance error: " . $e->getMessage());
+            throw new Exception("Gagal mengupdate balance user");
+        }
+    }
 }

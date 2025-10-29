@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
-use App\Http\Middleware\AuthMiddleware;
-use App\Http\Middleware\CSRFMiddleware;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\SellerController;
+use App\Http\Controllers\SellerProductController;
+use App\Http\Controllers\SellerOrderController;
+use App\Http\Middleware\AuthMiddleware;
+use App\Http\Middleware\CSRFMiddleware;
 
 class Router {
     private static $routes = [];
@@ -97,7 +100,21 @@ Router::get('/api/orders', OrderController::class, 'index', [AuthMiddleware::cla
 Router::post('/api/orders/checkout', OrderController::class, 'checkout', [AuthMiddleware::class, CSRFMiddleware::class]);
 
 
+Router::get('/api/seller/dashboard', SellerController::class, 'getDashboardData', [AuthMiddleware::class]);
+
+Router::get('/api/categories', SellerProductController::class, 'getCategories', [AuthMiddleware::class]);
+Router::get('/api/seller/products', SellerProductController::class, 'index', [AuthMiddleware::class]);
+Router::post('/api/seller/products', SellerProductController::class, 'store', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::post('/api/seller/products/{id}', SellerProductController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::delete('/api/seller/products/{id}', SellerProductController::class, 'destroy', [AuthMiddleware::class, CSRFMiddleware::class]);
+
+Router::get('/api/seller/orders', SellerOrderController::class, 'index', [AuthMiddleware::class]);
+Router::get('/api/seller/orders/{id}', SellerOrderController::class, 'show', [AuthMiddleware::class]);
+Router::post('/api/seller/orders/{id}/approve', SellerOrderController::class, 'approve', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::post('/api/seller/orders/{id}/reject', SellerOrderController::class, 'reject', [AuthMiddleware::class, CSRFMiddleware::class]);
+Router::post('/api/seller/orders/{id}/ship', SellerOrderController::class, 'ship', [AuthMiddleware::class, CSRFMiddleware::class]);
+
+
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();
 }
-

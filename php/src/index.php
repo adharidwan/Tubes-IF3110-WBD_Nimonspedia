@@ -15,6 +15,10 @@ $viewRoutes = [
     '/register' => __DIR__ . '/resources/views/auth/register.php',
     '/buyer/home' => __DIR__ . '/resources/views/buyer/home.php',
     '/seller/dashboard' => __DIR__ . '/resources/views/seller/dashboard.php',
+    '/seller/products' => __DIR__ . '/resources/views/seller/products.php',
+    '/seller/products/add' => __DIR__ . '/resources/views/seller/product_form.php',
+    '/seller/products/edit' => __DIR__ . '/resources/views/seller/product_form.php',
+    '/seller/orders' => __DIR__ . '/resources/views/seller/orders.php',
 ];
 
 // Check if it's an API route
@@ -23,13 +27,9 @@ if (strpos($uri, '/api/') === 0) {
     exit;
 }
 
-// Check view routes
+// Serve matching view
 if (isset($viewRoutes[$uri])) {
-    if (is_callable($viewRoutes[$uri])) {
-        $viewRoutes[$uri]();
-    } else {
-        require $viewRoutes[$uri];
-    }
+    require $viewRoutes[$uri];
 } else {
     http_response_code(404);
     echo '404 - Page Not Found';
