@@ -1,0 +1,284 @@
+<?php
+
+namespace App\Models;
+
+use PDO;
+use PDOException;
+use Exception;
+
+class Product
+{
+    private $conn;
+    private $table = 'products';
+
+    public $product_id;
+    public $store_id;
+    public $product_name;
+    public $description;
+    public $price;
+    public $stock;
+    public $created_at;
+    public $updated_at;
+    public $deleted_at;
+    public $main_image_path;
+
+    public function __construct() {
+        $database = new \Database();
+        $this->conn = $database->getConnection();
+    }
+
+    public function getAll() {
+        $query = "SELECT * FROM {$this->table} WHERE deleted_at IS NULL ORDER BY created_at DESC";
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function findById($id) {
+        $query = "
+            SELECT p.*, s.store_name, ci.category_id 
+            FROM {$this->table} p
+            JOIN stores s ON p.store_id = s.store_id
+            LEFT JOIN category_items ci ON p.product_id = ci.product_id
+            WHERE p.product_id = :id AND p.deleted_at IS NULL 
+            LIMIT 1
+        ";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':id', $id);
+        $stmt->execute();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    public function search($keyword) {
+        $query = "SELECT * FROM {$this->table} WHERE product_name ILIKE :keyword AND deleted_at IS NULL ORDER BY created_at DESC";
+        $stmt = $this->conn->prepare($query);
+        $like = "%{$keyword}%";
+        $stmt->bindParam(':keyword', $like);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function reduceStock($productId, $qty) {
+        $query = "UPDATE {$this->table} SET stock = stock - :qty WHERE product_id = :id AND stock >= :qty";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':qty', $qty);
+        $stmt->bindParam(':id', $productId);
+        return $stmt->execute();
+    }
+
+    public function getStoreProductCount($store_id) {
+        $query = "SELECT COUNT(product_id) as total 
+                  FROM " . $this->table . " 
+                  WHERE store_id = :store_id AND deleted_at IS NULL";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':store_id', $store_id);
+        $stmt->execute();
+        
+        return $stmt->fetchColumn();
+    }
+
+    public function getLowStockCount($store_id, $threshold = 10) {
+        $query = "SELECT COUNT(product_id) as total 
+                  FROM " . $this->table . " 
+                  WHERE store_id = :store_id AND stock < :threshold AND deleted_at IS NULL";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':store_id', $store_id);
+        $stmt->bindParam(':threshold', $threshold);
+        $stmt->execute();
+        
+        return $stmt->fetchColumn();
+    }
+
+    public function getStoreProductCount($store_id) {
+        $query = "SELECT COUNT(product_id) as total 
+                  FROM " . $this->table . " 
+                  WHERE store_id = :store_id AND deleted_at IS NULL";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':store_id', $store_id);
+        $stmt->execute();
+        
+        return $stmt->fetchColumn();
+    }
+
+    public function getLowStockCount($store_id, $threshold = 10) {
+        $query = "SELECT COUNT(product_id) as total 
+                  FROM " . $this->table . " 
+                  WHERE store_id = :store_id AND stock < :threshold AND deleted_at IS NULL";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':store_id', $store_id);
+        $stmt->bindParam(':threshold', $threshold);
+        $stmt->execute();
+        
+        return $stmt->fetchColumn();
+    }
+
+    public function getByStoreId($store_id, $search = '', $category_id = null) {
+        $query = "
+            SELECT 
+                p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
+                c.name as category_name
+            FROM " . $this->table . " p
+            LEFT JOIN category_items ci ON p.product_id = ci.product_id
+            LEFT JOIN categories c ON ci.category_id = c.category_id
+            WHERE p.store_id = :store_id 
+              AND p.deleted_at IS NULL
+        ";
+
+        if (!empty($search)) {
+            $query .= " AND p.product_name ILIKE :search";
+        }
+        if (!empty($category_id)) {
+            // Pastikan category_id adalah integer
+            $category_id = (int)$category_id;
+            $query .= " AND c.category_id = :category_id";
+        }
+        $query .= " ORDER BY p.created_at DESC";
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':store_id', $store_id);
+            if (!empty($search)) {
+                $search_param = "%{$search}%";
+                $stmt->bindParam(':search', $search_param);
+            }
+            if (!empty($category_id)) {
+                $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
+            }
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Product getByStoreId error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    public function create($data) {
+        $query = "
+            INSERT INTO " . $this->table . " 
+            (store_id, product_name, description, price, stock, main_image_path)
+            VALUES 
+            (:store_id, :product_name, :description, :price, :stock, :main_image_path)
+            RETURNING product_id
+        ";
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':store_id', $data['store_id']);
+            $stmt->bindParam(':product_name', $data['product_name']);
+            $stmt->bindParam(':description', $data['description']);
+            $stmt->bindParam(':price', $data['price']);
+            $stmt->bindParam(':stock', $data['stock']);
+            $stmt->bindParam(':main_image_path', $data['main_image_path']);
+            
+            if ($stmt->execute()) {
+                $result = $stmt->fetch(PDO::FETCH_ASSOC);
+                return $result['product_id'];
+            }
+            return false;
+        } catch (PDOException $e) {
+            error_log("Product create error: " . $e->getMessage());
+            throw new Exception("Gagal membuat produk");
+        }
+    }
+
+    public function setCategory($product_id, $category_id) {
+        // Hapus kategori lama dulu (jika ada)
+        $this->conn->prepare("DELETE FROM category_items WHERE product_id = :pid")
+                   ->execute([':pid' => $product_id]);
+        
+        // Tambah kategori baru
+        $query = "INSERT INTO category_items (category_id, product_id) VALUES (:cid, :pid)";
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':cid', $category_id);
+        $stmt->bindParam(':pid', $product_id);
+        return $stmt->execute();
+    }
+
+    public function update($product_id, $store_id, $data) {
+        $query = "
+            UPDATE " . $this->table . " SET 
+                product_name = :product_name,
+                description = :description,
+                price = :price,
+                stock = :stock
+        ";
+        // Hanya update gambar jika ada gambar baru
+        if (isset($data['main_image_path'])) {
+            $query .= ", main_image_path = :main_image_path";
+        }
+        $query .= " WHERE product_id = :product_id AND store_id = :store_id";
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':product_name', $data['product_name']);
+            $stmt->bindParam(':description', $data['description']);
+            $stmt->bindParam(':price', $data['price']);
+            $stmt->bindParam(':stock', $data['stock']);
+            $stmt->bindParam(':product_id', $product_id);
+            $stmt->bindParam(':store_id', $store_id);
+
+            if (isset($data['main_image_path'])) {
+                $stmt->bindParam(':main_image_path', $data['main_image_path']);
+            }
+            
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Product update error: " . $e->getMessage());
+            throw new Exception("Gagal mengupdate produk");
+        }
+    }
+
+    public function softDelete($product_id, $store_id) {
+        $query = "
+            UPDATE " . $this->table . " 
+            SET deleted_at = CURRENT_TIMESTAMP 
+            WHERE product_id = :product_id AND store_id = :store_id
+        ";
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':product_id', $product_id);
+            $stmt->bindParam(':store_id', $store_id);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Product softDelete error: " . $e->getMessage());
+            throw new Exception("Gagal menghapus produk");
+        }
+    }
+
+    public function adjustStock($product_id, $quantity_change) {
+        // Validasi: pastikan stok tidak menjadi negatif jika mengurangi
+        if ($quantity_change < 0) {
+            $checkQuery = "SELECT stock FROM {$this->table} WHERE product_id = :product_id";
+            $checkStmt = $this->conn->prepare($checkQuery);
+            $checkStmt->bindParam(':product_id', $product_id, PDO::PARAM_INT);
+            $checkStmt->execute();
+            $currentStock = $checkStmt->fetchColumn();
+            
+            if ($currentStock === false || $currentStock < abs($quantity_change)) {
+                 // throw new Exception("Stok tidak mencukupi untuk product_id: {$product_id}");
+                 // Atau return false agar bisa ditangani controllernya
+                 error_log("Stok tidak mencukupi untuk product_id: {$product_id}. Stok saat ini: {$currentStock}, Perubahan: {$quantity_change}");
+                 return false;
+            }
+        }
+
+        $query = "UPDATE " . $this->table . " 
+                  SET stock = stock + :quantity 
+                  WHERE product_id = :product_id";
+        
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':quantity', $quantity_change, PDO::PARAM_INT);
+            $stmt->bindParam(':product_id', $product_id, PDO::PARAM_INT);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Product adjustStock error: " . $e->getMessage());
+            throw new Exception("Gagal mengupdate stok produk");
+        }
+    }
+}
+
