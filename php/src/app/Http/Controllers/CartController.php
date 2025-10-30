@@ -25,19 +25,36 @@ class CartController {
         return $buyerId;
     }
 
+    private function getJsonInput() {
+        $input = json_decode(file_get_contents('php://input'), true);
+        return $input ?? [];
+    }
+
     public function index() {
         header('Content-Type: application/json');
         $buyerId = $this->requireBuyer();
-        $items = $this->cart->getByBuyerId($buyerId);
-        http_response_code(200);
-        echo json_encode(['success' => true, 'data' => $items]);
+        
+        try {
+            $items = $this->cart->getByBuyerId($buyerId);
+            http_response_code(200);
+            echo json_encode(['success' => true, 'data' => $items]);
+        } catch (\Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to load cart',
+                'error' => $e->getMessage()
+            ]);
+        }
     }
 
     public function add() {
         header('Content-Type: application/json');
         $buyerId = $this->requireBuyer();
-        $productId = $_POST['product_id'] ?? null;
-        $quantity = (int)($_POST['quantity'] ?? 1);
+        
+        $input = $this->getJsonInput();
+        $productId = $input['product_id'] ?? null;
+        $quantity = (int)($input['quantity'] ?? 1);
 
         $this->validation->validateRequired($productId, 'Product ID');
         $this->validation->validateRequired($quantity, 'Quantity');
@@ -67,8 +84,10 @@ class CartController {
     public function update() {
         header('Content-Type: application/json');
         $buyerId = $this->requireBuyer();
-        $productId = $_POST['product_id'] ?? null;
-        $quantity = (int)($_POST['quantity'] ?? 1);
+        
+        $input = $this->getJsonInput();
+        $productId = $input['product_id'] ?? null;
+        $quantity = (int)($input['quantity'] ?? 1);
 
         $this->validation->validateRequired($productId, 'Product ID');
         $this->validation->validateRequired($quantity, 'Quantity');
@@ -98,7 +117,9 @@ class CartController {
     public function remove() {
         header('Content-Type: application/json');
         $buyerId = $this->requireBuyer();
-        $productId = $_POST['product_id'] ?? null;
+        
+        $input = $this->getJsonInput();
+        $productId = $input['product_id'] ?? null;
 
         $this->validation->validateRequired($productId, 'Product ID');
 

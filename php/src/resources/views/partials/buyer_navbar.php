@@ -3,6 +3,7 @@
         <div class="buyer-nav-logo">
             <a href="/buyer/home">
                 <img src="/image/logo.png" alt="Nimonspedia Logo">
+                <span>Nimonspedia</span>
             </a>
         </div>
 
@@ -101,7 +102,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const logoutBtn = document.getElementById('logoutBtn');
     logoutBtn?.addEventListener('click', async () => {
         try {
-            const res = await fetch('/api/auth/logout', { method: 'POST' });
+            const res = await fetch('/api/auth/logout', { 
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            });
             const data = await res.json();
             if (data.success) {
                 window.location.href = '/login';
@@ -120,13 +126,11 @@ async function checkAuthStatus() {
         const data = await res.json();
         
         if (data.success && data.user) {
-            // authorized user
             document.getElementById('authButtons').style.display = 'none';
             document.getElementById('profileDropdown').style.display = 'block';
             document.getElementById('profileName').textContent = data.user.name;
             document.getElementById('profileAvatar').textContent = data.user.name.charAt(0).toUpperCase();
         } else {
-            // guest
             document.getElementById('authButtons').style.display = 'flex';
             document.getElementById('profileDropdown').style.display = 'none';
         }

@@ -104,7 +104,6 @@ Router::post('/api/orders/checkout', OrderController::class, 'checkout', [AuthMi
 
 Router::get('/api/seller/dashboard', SellerController::class, 'getDashboardData', [AuthMiddleware::class]);
 
-Router::get('/api/categories', SellerProductController::class, 'getCategories', [AuthMiddleware::class]);
 Router::get('/api/seller/products', SellerProductController::class, 'index', [AuthMiddleware::class]);
 Router::post('/api/seller/products', SellerProductController::class, 'store', [AuthMiddleware::class, CSRFMiddleware::class]);
 Router::post('/api/seller/products/{id}', SellerProductController::class, 'update', [AuthMiddleware::class, CSRFMiddleware::class]);

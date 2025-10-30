@@ -1,33 +1,44 @@
 <?php
-
 namespace App\Models;
-
 class Cart {
     private $conn;
     private $table = 'cart_items';
-
+    
     public function __construct() {
         $database = new \Database();
         $this->conn = $database->getConnection();
     }
-
+    
     public function getByBuyerId($buyerId) {
-        $query = "
-            SELECT c.cart_item_id, c.product_id, c.quantity,
-                   p.product_name, p.price, p.main_image_path, p.store_id,
-                   (p.price * c.quantity) AS total_price
-            FROM {$this->table} c
-            JOIN products p ON c.product_id = p.product_id
-            WHERE c.buyer_id = :buyer_id
-        ";
-
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':buyer_id', $buyerId);
-        $stmt->execute();
-
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        try {
+            $query = "
+                SELECT 
+                    c.cart_item_id, 
+                    c.product_id, 
+                    c.quantity,
+                    p.product_name AS name, 
+                    p.price, 
+                    p.main_image_path AS image_url, 
+                    p.stock,
+                    p.store_id,
+                    s.store_name,
+                    (p.price * c.quantity) AS total_price
+                FROM {$this->table} c
+                JOIN products p ON c.product_id = p.product_id
+                JOIN stores s ON p.store_id = s.store_id
+                WHERE c.buyer_id = :buyer_id
+                ORDER BY c.created_at DESC
+            ";
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':buyer_id', $buyerId);
+            $stmt->execute();
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            error_log('Cart getByBuyerId error: ' . $e->getMessage());
+            throw $e;
+        }
     }
-
+    
     public function add($buyerId, $productId, $quantity) {
         $checkQuery = "SELECT cart_item_id, quantity FROM {$this->table} WHERE buyer_id = :buyer_id AND product_id = :product_id";
         $checkStmt = $this->conn->prepare($checkQuery);
@@ -36,7 +47,7 @@ class Cart {
             ':product_id' => $productId
         ]);
         $existing = $checkStmt->fetch(\PDO::FETCH_ASSOC);
-
+        
         if ($existing) {
             $newQty = $existing['quantity'] + $quantity;
             $updateQuery = "UPDATE {$this->table} SET quantity = :quantity WHERE cart_item_id = :id";
@@ -46,7 +57,7 @@ class Cart {
                 ':id' => $existing['cart_item_id']
             ]);
         } else {
-            $insertQuery = "INSERT INTO {$this->table} (buyer_id, product_id, quantity) VALUES (:buyer_id, :product_id, :quantity)";
+            $insertQuery = "INSERT INTO {$this->table} (buyer_id, product_id, quantity, created_at) VALUES (:buyer_id, :product_id, :quantity, NOW())";
             $insertStmt = $this->conn->prepare($insertQuery);
             return $insertStmt->execute([
                 ':buyer_id' => $buyerId,
@@ -55,7 +66,7 @@ class Cart {
             ]);
         }
     }
-
+    
     public function updateQuantity($buyerId, $productId, $quantity) {
         $query = "UPDATE {$this->table} SET quantity = :quantity WHERE buyer_id = :buyer_id AND product_id = :product_id";
         $stmt = $this->conn->prepare($query);
@@ -65,7 +76,7 @@ class Cart {
             ':product_id' => $productId
         ]);
     }
-
+    
     public function remove($buyerId, $productId) {
         $query = "DELETE FROM {$this->table} WHERE buyer_id = :buyer_id AND product_id = :product_id";
         $stmt = $this->conn->prepare($query);
@@ -74,26 +85,26 @@ class Cart {
             ':product_id' => $productId
         ]);
     }
-
+    
     public function clear($buyerId) {
         $query = "DELETE FROM {$this->table} WHERE buyer_id = :buyer_id";
         $stmt = $this->conn->prepare($query);
         return $stmt->execute([':buyer_id' => $buyerId]);
     }
-
+    
     public function checkStock($productId, $quantity) {
         $stmt = $this->conn->prepare("SELECT stock FROM products WHERE product_id = :product_id");
         $stmt->execute([':product_id' => $productId]);
         $product = $stmt->fetch(\PDO::FETCH_ASSOC);
-
+        
         if (!$product) {
             return ['success' => false, 'message' => 'Product not found'];
         }
-
+        
         if ($quantity > $product['stock']) {
             return ['success' => false, 'message' => 'Quantity exceeds available stock'];
         }
-
+        
         return ['success' => true];
     }
 }
