@@ -20,7 +20,6 @@ $pageTitle = "Beranda Pembeli";
     <p class="loading-text">Memuat produk...</p>
   </section>
 
-  <!-- Pagination -->
   <div class="pagination" id="pagination"></div>
 </main>
 

@@ -94,10 +94,6 @@ if (!$productId) {
         </div>
     </main>
 
-    <footer>
-        <p>© 2025 Nimonspedia. Semua hak cipta dilindungi.</p>
-    </footer>
-
     <script>
         const PRODUCT_ID = <?= json_encode($productId); ?>;
     </script>

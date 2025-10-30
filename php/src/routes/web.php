@@ -91,7 +91,7 @@ Router::put('/api/products/{id}', BuyerProductController::class, 'update', [Auth
 Router::delete('/api/products/{id}', BuyerProductController::class, 'destroy', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::get('/api/products/search', BuyerProductController::class, 'search');  
 
-Router::post('/api/cart', BuyerProductController::class, 'addToCart', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+Router::post('/api/cart', CartController::class, 'add', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::get('/api/cart', CartController::class, 'index', [AuthMiddleware::class]);
 Router::post('/api/cart/update', CartController::class, 'update', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/cart/remove', CartController::class, 'remove', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
