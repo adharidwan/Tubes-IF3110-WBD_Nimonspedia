@@ -21,19 +21,46 @@ class BuyerProductController {
     public function index() {
         header('Content-Type: application/json');
         try {
+            $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+            $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 12;
+            
+            if (!in_array($limit, [4, 8, 12, 20])) {
+                $limit = 12;
+            }
+            
+            $offset = ($page - 1) * $limit;
+            
+            $search = isset($_GET['search']) ? trim($_GET['search']) : '';
+            $category_id = isset($_GET['category_id']) ? intval($_GET['category_id']) : null;
+            $min_price = isset($_GET['min_price']) ? intval($_GET['min_price']) : null;
+            $max_price = isset($_GET['max_price']) ? intval($_GET['max_price']) : null;
+            
             $product = new Product();
-            $products = $product->getAll();
+            
+            $totalCount = $product->getCount($search, $category_id, $min_price, $max_price);
+            $totalPages = ceil($totalCount / $limit);
+            
+            $products = $product->getPaginated($page, $limit, $search, $category_id, $min_price, $max_price);
 
             http_response_code(200);
             echo json_encode([
                 'success' => true,
-                'data' => $products
+                'data' => $products,
+                'pagination' => [
+                    'current_page' => $page,
+                    'per_page' => $limit,
+                    'total' => $totalCount,
+                    'total_pages' => $totalPages,
+                    'has_prev' => $page > 1,
+                    'has_next' => $page < $totalPages
+                ]
             ]);
         } catch (Exception $e) {
             http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'message' => 'Failed to fetch products'
+                'message' => 'Failed to fetch products',
+                'error' => $e->getMessage()
             ]);
         }
     }

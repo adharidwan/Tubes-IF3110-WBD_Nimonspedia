@@ -1,28 +1,28 @@
 let debounceTimeout;
 let currentPage = 1;
 
-const navSearchInput = document.getElementById('navSearchInput');
-const navCategoryFilter = document.getElementById('navCategoryFilter');
-const navMinPrice = document.getElementById('navMinPrice');
-const navMaxPrice = document.getElementById('navMaxPrice');
-const navSearchBtn = document.getElementById('navSearchBtn');
-const applyFilterBtn = document.getElementById('applyFilterBtn');
+const navSearchInput = document.getElementById("navSearchInput");
+const navCategoryFilter = document.getElementById("navCategoryFilter");
+const navMinPrice = document.getElementById("navMinPrice");
+const navMaxPrice = document.getElementById("navMaxPrice");
+const navSearchBtn = document.getElementById("navSearchBtn");
+const applyFilterBtn = document.getElementById("applyFilterBtn");
 
 async function fetchProducts(shouldScroll = false) {
-  const search = navSearchInput?.value.trim() || '';
-  const category = navCategoryFilter?.value || '';
-  const minPrice = navMinPrice?.value || '';
-  const maxPrice = navMaxPrice?.value || '';
+  const search = navSearchInput?.value.trim() || "";
+  const categoryId = navCategoryFilter?.value || "";
+  const minPrice = navMinPrice?.value || "";
+  const maxPrice = navMaxPrice?.value || "";
 
-  const params = new URLSearchParams({
-    search,
-    category,
-    min_price: minPrice,
-    max_price: maxPrice,
-    page: currentPage
-  });
+  const params = new URLSearchParams();
+  params.append("page", currentPage);
 
-  const grid = document.getElementById('productGrid');
+  if (search) params.append("search", search);
+  if (categoryId) params.append("category_id", categoryId);
+  if (minPrice) params.append("min_price", minPrice);
+  if (maxPrice) params.append("max_price", maxPrice);
+
+  const grid = document.getElementById("productGrid");
   grid.innerHTML = `<p class="loading-text">Memuat produk...</p>`;
 
   try {
@@ -31,7 +31,7 @@ async function fetchProducts(shouldScroll = false) {
 
     if (!data.success || !data.data || data.data.length === 0) {
       grid.innerHTML = `<p class="loading-text">Tidak ada produk ditemukan.</p>`;
-      document.getElementById('pagination').innerHTML = '';
+      document.getElementById("pagination").innerHTML = "";
       return;
     }
 
@@ -40,30 +40,27 @@ async function fetchProducts(shouldScroll = false) {
     if (data.pagination) {
       renderPagination(data.pagination);
     } else {
-      document.getElementById('pagination').innerHTML = '';
+      document.getElementById("pagination").innerHTML = "";
     }
 
     if (shouldScroll) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   } catch (err) {
     grid.innerHTML = `<p class="loading-text">Gagal memuat produk.</p>`;
-    document.getElementById('pagination').innerHTML = '';
+    document.getElementById("pagination").innerHTML = "";
   }
 }
 
 function renderProducts(products) {
-  const grid = document.getElementById('productGrid');
-  grid.innerHTML = '';
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = "";
 
-  products.forEach(p => {
-    const card = document.createElement('div');
-    card.className = `product-card ${p.stock <= 0 ? 'out-of-stock' : ''}`;
+  products.forEach((p) => {
+    const card = document.createElement("div");
+    card.className = `product-card ${p.stock <= 0 ? "out-of-stock" : ""}`;
 
-    const imageSrc =
-      p.main_image_path && p.main_image_path.trim() !== ''
-        ? p.main_image_path
-        : '/images/no-image.png';
+    const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" ? p.main_image_path : "/images/no-image.png";
 
     card.innerHTML = `
       <img 
@@ -73,13 +70,13 @@ function renderProducts(products) {
       >
       <div class="card-body">
         <h4>${p.product_name}</h4>
-        <p class="price">Rp ${p.price.toLocaleString('id-ID')}</p>
-        <p class="store">${p.store_name || 'Toko ID: ' + p.store_id}</p>
+        <p class="price">Rp ${p.price.toLocaleString("id-ID")}</p>
+        <p class="store">${p.store_name || "Toko ID: " + p.store_id}</p>
         <p class="stock">Stok: ${p.stock}</p>
       </div>
     `;
 
-    card.addEventListener('click', () => {
+    card.addEventListener("click", () => {
       window.location.href = `/buyer/product/${p.product_id}`;
     });
 
@@ -88,33 +85,96 @@ function renderProducts(products) {
 }
 
 function renderPagination(pagination) {
-  const container = document.getElementById('pagination');
-  container.innerHTML = '';
+  const container = document.getElementById("pagination");
+  container.innerHTML = "";
 
   if (pagination.total_pages <= 1) return;
 
-  for (let i = 1; i <= pagination.total_pages; i++) {
-    const btn = document.createElement('button');
-    btn.textContent = i;
-    btn.className = i === pagination.current_page ? 'active' : '';
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      currentPage = i;
+  const prevBtn = document.createElement("button");
+  prevBtn.innerHTML = "&laquo; Prev";
+  prevBtn.className = "pagination-arrow";
+  prevBtn.disabled = !pagination.has_prev;
+  prevBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (pagination.has_prev) {
+      currentPage--;
       fetchProducts(true);
-    });
+    }
+  });
+  container.appendChild(prevBtn);
+
+  const maxVisible = 5;
+  let startPage = Math.max(1, pagination.current_page - Math.floor(maxVisible / 2));
+  let endPage = Math.min(pagination.total_pages, startPage + maxVisible - 1);
+
+  if (endPage - startPage + 1 < maxVisible) {
+    startPage = Math.max(1, endPage - maxVisible + 1);
+  }
+
+  if (startPage > 1) {
+    const firstBtn = createPageButton(1, pagination);
+    container.appendChild(firstBtn);
+
+    if (startPage > 2) {
+      const dots = document.createElement("span");
+      dots.textContent = "...";
+      dots.className = "pagination-dots";
+      container.appendChild(dots);
+    }
+  }
+
+  for (let i = startPage; i <= endPage; i++) {
+    const btn = createPageButton(i, pagination);
     container.appendChild(btn);
   }
+
+  if (endPage < pagination.total_pages) {
+    if (endPage < pagination.total_pages - 1) {
+      const dots = document.createElement("span");
+      dots.textContent = "...";
+      dots.className = "pagination-dots";
+      container.appendChild(dots);
+    }
+
+    const lastBtn = createPageButton(pagination.total_pages, pagination);
+    container.appendChild(lastBtn);
+  }
+
+  const nextBtn = document.createElement("button");
+  nextBtn.innerHTML = "Next &raquo;";
+  nextBtn.className = "pagination-arrow";
+  nextBtn.disabled = !pagination.has_next;
+  nextBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (pagination.has_next) {
+      currentPage++;
+      fetchProducts(true);
+    }
+  });
+  container.appendChild(nextBtn);
+}
+
+function createPageButton(pageNum, pagination) {
+  const btn = document.createElement("button");
+  btn.textContent = pageNum;
+  btn.className = pageNum === pagination.current_page ? "active" : "";
+  btn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    currentPage = pageNum;
+    fetchProducts(true);
+  });
+  return btn;
 }
 
 async function loadCategories() {
   try {
-    const res = await fetch('/api/categories');
+    const res = await fetch("/api/categories");
     const data = await res.json();
 
     if (data.success && data.data) {
-      data.data.forEach(cat => {
-        const option = document.createElement('option');
+      data.data.forEach((cat) => {
+        const option = document.createElement("option");
         option.value = cat.category_id;
         option.textContent = cat.category_name;
         navCategoryFilter.appendChild(option);
@@ -123,7 +183,7 @@ async function loadCategories() {
   } catch (err) {}
 }
 
-navSearchInput?.addEventListener('input', () => {
+navSearchInput?.addEventListener("input", () => {
   clearTimeout(debounceTimeout);
   debounceTimeout = setTimeout(() => {
     currentPage = 1;
@@ -131,19 +191,19 @@ navSearchInput?.addEventListener('input', () => {
   }, 500);
 });
 
-navSearchBtn?.addEventListener('click', () => {
+navSearchBtn?.addEventListener("click", () => {
   currentPage = 1;
   fetchProducts(false);
 });
 
-applyFilterBtn?.addEventListener('click', () => {
+applyFilterBtn?.addEventListener("click", () => {
   currentPage = 1;
   fetchProducts(false);
-  document.getElementById('filterDropdown')?.classList.remove('active');
+  document.getElementById("filterDropdown")?.classList.remove("active");
 });
 
-navSearchInput?.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') {
+navSearchInput?.addEventListener("keypress", (e) => {
+  if (e.key === "Enter") {
     e.preventDefault();
     currentPage = 1;
     fetchProducts(false);

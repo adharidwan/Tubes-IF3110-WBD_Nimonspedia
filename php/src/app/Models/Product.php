@@ -255,5 +255,102 @@ class Product
             throw new Exception("Gagal mengupdate stok produk");
         }
     }
+
+    public function getCount($search = '', $category_id = null, $min_price = null, $max_price = null) {
+        $query = "SELECT COUNT(DISTINCT p.product_id) as total 
+                  FROM {$this->table} p
+                  LEFT JOIN category_items ci ON p.product_id = ci.product_id
+                  LEFT JOIN stores s ON p.store_id = s.store_id
+                  WHERE p.deleted_at IS NULL";
+        
+        $params = [];
+        
+        if (!empty($search)) {
+            $query .= " AND (p.product_name ILIKE :search OR s.store_name ILIKE :search)";
+            $params[':search'] = "%{$search}%";
+        }
+        
+        if ($category_id) {
+            $query .= " AND ci.category_id = :category_id";
+            $params[':category_id'] = $category_id;
+        }
+        
+        if ($min_price !== null) {
+            $query .= " AND p.price >= :min_price";
+            $params[':min_price'] = $min_price;
+        }
+        
+        if ($max_price !== null) {
+            $query .= " AND p.price <= :max_price";
+            $params[':max_price'] = $max_price;
+        }
+        
+        try {
+            $stmt = $this->conn->prepare($query);
+            foreach ($params as $key => $value) {
+                $stmt->bindValue($key, $value);
+            }
+            $stmt->execute();
+            return $stmt->fetchColumn();
+        } catch (PDOException $e) {
+            error_log("Product getCount error: " . $e->getMessage());
+            return 0;
+        }
+    }
+
+    public function getPaginated($page = 1, $limit = 12, $search = '', $category_id = null, $min_price = null, $max_price = null) {
+        $offset = ($page - 1) * $limit;
+        
+        $query = "SELECT DISTINCT p.product_id, p.product_name, p.description, p.price, p.stock, 
+                  p.main_image_path, p.created_at, s.store_name, s.store_id,
+                  STRING_AGG(DISTINCT c.name, ', ') as categories
+                  FROM {$this->table} p
+                  LEFT JOIN category_items ci ON p.product_id = ci.product_id
+                  LEFT JOIN categories c ON ci.category_id = c.category_id
+                  LEFT JOIN stores s ON p.store_id = s.store_id
+                  WHERE p.deleted_at IS NULL";
+        
+        $params = [];
+        
+        if (!empty($search)) {
+            $query .= " AND (p.product_name ILIKE :search OR s.store_name ILIKE :search)";
+            $params[':search'] = "%{$search}%";
+        }
+        
+        if ($category_id) {
+            $query .= " AND ci.category_id = :category_id";
+            $params[':category_id'] = $category_id;
+        }
+        
+        if ($min_price !== null) {
+            $query .= " AND p.price >= :min_price";
+            $params[':min_price'] = $min_price;
+        }
+        
+        if ($max_price !== null) {
+            $query .= " AND p.price <= :max_price";
+            $params[':max_price'] = $max_price;
+        }
+        
+        $query .= " GROUP BY p.product_id, p.product_name, p.description, p.price, p.stock, 
+                    p.main_image_path, p.created_at, s.store_name, s.store_id
+                    ORDER BY p.created_at DESC
+                    LIMIT :limit OFFSET :offset";
+        
+        try {
+            $stmt = $this->conn->prepare($query);
+            foreach ($params as $key => $value) {
+                $stmt->bindValue($key, $value);
+            }
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log("Product getPaginated error: " . $e->getMessage());
+            return [];
+        }
+    }
 }
+
 
