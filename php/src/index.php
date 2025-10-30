@@ -14,6 +14,7 @@ $viewRoutes = [
     '/login' => __DIR__ . '/resources/views/auth/login.php',
     '/register' => __DIR__ . '/resources/views/auth/register.php',
     '/buyer/home' => __DIR__ . '/resources/views/buyer/home.php',
+    '/buyer/cart' => __DIR__ . '/resources/views/buyer/cart.php',
     '/seller/dashboard' => __DIR__ . '/resources/views/seller/dashboard.php',
     '/seller/products' => __DIR__ . '/resources/views/seller/products.php',
     '/seller/products/add' => __DIR__ . '/resources/views/seller/product_form.php',
