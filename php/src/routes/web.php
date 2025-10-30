@@ -1,10 +1,11 @@
 <?php
 
+use App\Http\Controllers\BuyerOrderController;
+use App\Http\Controllers\BuyerController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BuyerProductController;
 use App\Http\Controllers\CartController;
-use App\Http\Controllers\OrderController;
 use App\Http\Controllers\SellerController;
 use App\Http\Controllers\SellerProductController;
 use App\Http\Controllers\SellerOrderController;
@@ -115,6 +116,9 @@ Router::get('/api/seller/orders/{id}', SellerOrderController::class, 'show', [Au
 Router::post('/api/seller/orders/{id}/approve', SellerOrderController::class, 'approve', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/seller/orders/{id}/reject', SellerOrderController::class, 'reject', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/seller/orders/{id}/ship', SellerOrderController::class, 'ship', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+Router::get('/api/buyer/orders', BuyerOrderController::class, 'index', [AuthMiddleware::class]);
+Router::get('/api/buyer/orders/{id}', BuyerOrderController::class, 'show', [AuthMiddleware::class]);
+Router::post('/api/buyer/orders/checkout', BuyerOrderController::class, 'checkout', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 
 Router::get('/api/categories', CategoryController::class, 'getAll');
 
@@ -122,6 +126,8 @@ Router::get('/api/profile', ProfileController::class, 'show', [AuthMiddleware::c
 Router::post('/api/profile/update', ProfileController::class, 'update', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/profile/store/update', ProfileController::class, 'updateStore', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/profile/password', ProfileController::class, 'changePassword', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+
+Router::get('/api/buyer/balance', BuyerController::class, 'getBalance', [AuthMiddleware::class]);
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();
