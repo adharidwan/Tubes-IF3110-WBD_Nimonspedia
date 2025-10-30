@@ -22,6 +22,12 @@ $viewRoutes = [
     '/seller/orders' => __DIR__ . '/resources/views/seller/orders.php',
 ];
 
+if (preg_match('#^/buyer/product/(\d+)$#', $uri, $matches)) {
+    $_GET['id'] = $matches[1];
+    require __DIR__ . '/resources/views/product/product_detail.php';
+    exit;
+}
+
 // Check if it's an API route
 if (strpos($uri, '/api/') === 0) {
     Router::dispatch();
