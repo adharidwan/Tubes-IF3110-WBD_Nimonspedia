@@ -67,9 +67,6 @@ $pageTitle = "Keranjang Belanja";
   </div>
 </main>
 
-<footer>
-  <p>© 2025 Nimonspedia. Semua hak cipta dilindungi.</p>
-</footer>
 
 <script src="/js/buyer_cart.js"></script>
 </body>
