@@ -180,7 +180,7 @@ class DatabaseSeeder {
             $description = "<p>" . $this->faker->paragraph(5) . "</p>";
             $price = $this->faker->numberBetween(10000, 10000000);
             $stock = $this->faker->numberBetween(0, 500);
-            $mainImagePath = "/uploads/products/product_" . ($i + 1) . ".jpg";
+            $mainImagePath = "/image/logo.png";
 
             $stmt->bindParam(':store_id', $storeId);
             $stmt->bindParam(':product_name', $productName);
