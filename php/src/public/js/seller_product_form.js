@@ -5,7 +5,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Inisialisasi Quill Editor
     const quill = new Quill('#editor-container', {
         theme: 'snow',
-        placeholder: 'Tulis deskripsi produk... (maks 1000 karakter)',
         modules: {
             toolbar: [
                 ['bold', 'italic', 'underline'],

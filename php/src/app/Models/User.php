@@ -181,4 +181,56 @@ class User {
             throw new Exception("Gagal mengupdate balance user");
         }
     }
+
+    public function findById($user_id) {
+        try {
+            $query = "SELECT user_id, email, password, role, name, address, balance, created_at, updated_at 
+                      FROM " . $this->table . " 
+                      WHERE user_id = :user_id 
+                      LIMIT 1";
+
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':user_id', $user_id, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->rowCount() > 0) {
+                return $stmt->fetch(PDO::FETCH_ASSOC);
+            }
+
+            return null;
+        } catch (PDOException $e) {
+            error_log("User findById error: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    public function updateFields($user_id, $data) {
+        $allowedFields = ['name', 'address', 'password'];
+        $setClauses = [];
+        $params = [':user_id' => $user_id];
+
+        foreach ($data as $field => $value) {
+            if (in_array($field, $allowedFields)) {
+                $setClauses[] = "$field = :$field";
+                $params[":$field"] = $value;
+            }
+        }
+
+        if (empty($setClauses)) {
+            return false;
+        }
+
+        $query = "UPDATE " . $this->table . " 
+                  SET " . implode(', ', $setClauses) . ", 
+                      updated_at = CURRENT_TIMESTAMP 
+                  WHERE user_id = :user_id";
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            return $stmt->execute($params);
+        } catch (PDOException $e) {
+            error_log("User updateFields error: " . $e->getMessage());
+            return false;
+        }
+    }
 }

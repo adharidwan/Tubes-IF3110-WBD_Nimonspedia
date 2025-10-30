@@ -15,11 +15,13 @@ $viewRoutes = [
     '/register' => __DIR__ . '/resources/views/auth/register.php',
     '/buyer/home' => __DIR__ . '/resources/views/buyer/home.php',
     '/buyer/cart' => __DIR__ . '/resources/views/buyer/cart.php',
+    '/buyer/profile' => __DIR__ . '/resources/views/buyer/profile.php',
     '/seller/dashboard' => __DIR__ . '/resources/views/seller/dashboard.php',
     '/seller/products' => __DIR__ . '/resources/views/seller/products.php',
     '/seller/products/add' => __DIR__ . '/resources/views/seller/product_form.php',
     '/seller/products/edit' => __DIR__ . '/resources/views/seller/product_form.php',
     '/seller/orders' => __DIR__ . '/resources/views/seller/orders.php',
+    '/seller/profile' => __DIR__ . '/resources/views/seller/profile.php',
 ];
 
 if (preg_match('#^/buyer/product/(\d+)$#', $uri, $matches)) {

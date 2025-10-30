@@ -10,6 +10,7 @@
             <li><a href="/seller/dashboard">Dashboard</a></li>
             <li><a href="/seller/products">Produk</a></li>
             <li><a href="/seller/orders">Orders</a></li>
+            <li><a href="/seller/profile">Profil & Toko</a></li>
         </ul>
         <div class="seller-nav-user">
             <div class="seller-nav-balance">
@@ -29,7 +30,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if(logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             try {
-                const response = await fetch('/api/auth/logout', { method: 'POST' });
+                const response = await fetch('/api/auth/logout', { method: 'GET' });
                 const data = await response.json();
                 if(data.success) {
                     window.location.href = '/login';

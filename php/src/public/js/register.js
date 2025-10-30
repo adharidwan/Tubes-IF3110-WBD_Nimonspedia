@@ -5,7 +5,6 @@ document.addEventListener("DOMContentLoaded", function () {
   if (editorContainer && typeof Quill !== "undefined") {
     quill = new Quill("#editor-container", {
       theme: "snow",
-      placeholder: "Tulis deskripsi toko Anda...",
       modules: {
         toolbar: [
           [{ header: [1, 2, false] }],

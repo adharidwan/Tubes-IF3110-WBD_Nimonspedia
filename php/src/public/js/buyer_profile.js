@@ -1,0 +1,320 @@
+let profileData = null;
+let currentAction = null;
+let isEditingProfile = false;
+
+document.addEventListener("DOMContentLoaded", function () {
+  loadProfile();
+  initializeEventListeners();
+});
+
+function initializeEventListeners() {
+  // Profile edit/save/cancel buttons
+  document.getElementById("btnEditProfile")?.addEventListener("click", enableProfileEdit);
+  document.getElementById("btnCancelProfile")?.addEventListener("click", cancelProfileEdit);
+
+  // Profile form submit
+  document.getElementById("profileForm")?.addEventListener("submit", handleProfileSubmit);
+
+  // Password form submit
+  document.getElementById("passwordForm")?.addEventListener("submit", handlePasswordSubmit);
+
+  // Password visibility toggles
+  document.querySelectorAll(".password-toggle").forEach((btn) => {
+    btn.addEventListener("click", function () {
+      const targetId = this.getAttribute("data-target");
+      const input = document.getElementById(targetId);
+
+      if (input.type === "password") {
+        input.type = "text";
+        this.querySelector("img").src = "/image/icon/eye-off.svg";
+      } else {
+        input.type = "password";
+        this.querySelector("img").src = "/image/icon/eye.svg";
+      }
+    });
+  });
+
+  // Modal controls
+  document.getElementById("closeConfirmModal")?.addEventListener("click", cancelModal);
+  document.getElementById("cancelConfirmBtn")?.addEventListener("click", cancelModal);
+  document.getElementById("confirmActionBtn")?.addEventListener("click", executeConfirmedAction);
+
+  // Close modal on outside click
+  document.getElementById("confirmModal")?.addEventListener("click", function (e) {
+    if (e.target === this) {
+      cancelModal();
+    }
+  });
+}
+
+async function loadProfile() {
+  try {
+    const res = await fetch("/api/profile");
+    const data = await res.json();
+
+    if (data.success && data.data) {
+      profileData = data.data;
+      populateForm();
+    } else {
+      showNotification("Gagal memuat data profil", "error");
+    }
+  } catch (err) {
+    console.error("Error loading profile:", err);
+    showNotification("Terjadi kesalahan saat memuat profil", "error");
+  }
+}
+
+function populateForm() {
+  document.getElementById("name").value = profileData.name || "";
+  document.getElementById("email").value = profileData.email || "";
+  document.getElementById("address").value = profileData.address || "";
+}
+
+function enableProfileEdit() {
+  isEditingProfile = true;
+
+  // Enable form fields
+  document.getElementById("name").disabled = false;
+  document.getElementById("address").disabled = false;
+
+  // Toggle buttons
+  document.getElementById("btnEditProfile").style.display = "none";
+  document.getElementById("btnSaveProfile").style.display = "inline-block";
+  document.getElementById("btnCancelProfile").style.display = "inline-block";
+}
+
+function cancelProfileEdit() {
+  isEditingProfile = false;
+
+  // Restore original data
+  populateForm();
+
+  // Clear any errors
+  clearErrors();
+
+  // Disable form fields
+  document.getElementById("name").disabled = true;
+  document.getElementById("address").disabled = true;
+
+  // Toggle buttons
+  document.getElementById("btnEditProfile").style.display = "inline-block";
+  document.getElementById("btnSaveProfile").style.display = "none";
+  document.getElementById("btnCancelProfile").style.display = "none";
+}
+
+function handleProfileSubmit(e) {
+  e.preventDefault();
+  clearErrors();
+
+  const name = document.getElementById("name").value.trim();
+  const address = document.getElementById("address").value.trim();
+
+  // Client-side validation
+  let hasError = false;
+
+  if (!name) {
+    showFieldError("name", "Nama tidak boleh kosong");
+    hasError = true;
+  }
+
+  if (!address) {
+    showFieldError("address", "Alamat tidak boleh kosong");
+    hasError = true;
+  }
+
+  if (hasError) return;
+
+  // Show confirmation modal
+  currentAction = async () => {
+    await updateProfile({ name, address });
+  };
+
+  showConfirmModal("Konfirmasi Perubahan", "Apakah Anda yakin ingin menyimpan perubahan profil?");
+}
+
+async function updateProfile(data) {
+  const btn = document.getElementById("btnSaveProfile");
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("/api/profile/update", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      showNotification("Profil berhasil diperbarui", "success");
+
+      // Reload profile data from server to get fresh data
+      await loadProfile();
+
+      // Update navbar name if exists
+      const profileName = document.getElementById("profileName");
+      const profileAvatar = document.getElementById("profileAvatar");
+      if (profileName) profileName.textContent = data.name;
+      if (profileAvatar) profileAvatar.textContent = data.name.charAt(0).toUpperCase();
+
+      // Exit edit mode
+      cancelProfileEdit();
+    } else {
+      if (result.errors) {
+        Object.keys(result.errors).forEach((field) => {
+          showFieldError(field, result.errors[field]);
+        });
+      } else {
+        showNotification(result.message || "Gagal memperbarui profil", "error");
+      }
+    }
+  } catch (err) {
+    console.error("Error updating profile:", err);
+    showNotification("Terjadi kesalahan saat memperbarui profil", "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function handlePasswordSubmit(e) {
+  e.preventDefault();
+  clearErrors();
+
+  const currentPassword = document.getElementById("current_password").value;
+  const newPassword = document.getElementById("new_password").value;
+  const confirmPassword = document.getElementById("confirm_password").value;
+
+  // Client-side validation
+  let hasError = false;
+
+  if (!currentPassword) {
+    showFieldError("current_password", "Password lama harus diisi");
+    hasError = true;
+  }
+
+  if (!newPassword) {
+    showFieldError("new_password", "Password baru harus diisi");
+    hasError = true;
+  } else if (!isValidPassword(newPassword)) {
+    showFieldError("new_password", "Password minimal 8 karakter, harus mengandung huruf besar, huruf kecil, angka, dan simbol");
+    hasError = true;
+  }
+
+  if (!confirmPassword) {
+    showFieldError("confirm_password", "Konfirmasi password harus diisi");
+    hasError = true;
+  } else if (newPassword !== confirmPassword) {
+    showFieldError("confirm_password", "Konfirmasi password tidak cocok");
+    hasError = true;
+  }
+
+  if (hasError) return;
+
+  // Show confirmation modal
+  currentAction = async () => {
+    await changePassword({
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword,
+    });
+  };
+
+  showConfirmModal(
+    "Konfirmasi Ubah Password",
+    "Apakah Anda yakin ingin mengubah password? Anda akan tetap login setelah perubahan."
+  );
+}
+
+async function changePassword(data) {
+  const btn = document.getElementById("btnChangePassword");
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("/api/profile/password", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      showNotification("Password berhasil diubah", "success");
+
+      // Clear password form
+      document.getElementById("passwordForm").reset();
+    } else {
+      if (result.errors) {
+        Object.keys(result.errors).forEach((field) => {
+          showFieldError(field, result.errors[field]);
+        });
+      } else {
+        showNotification(result.message || "Gagal mengubah password", "error");
+      }
+    }
+  } catch (err) {
+    console.error("Error changing password:", err);
+    showNotification("Terjadi kesalahan saat mengubah password", "error");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function isValidPassword(password) {
+  // Min 8 chars, must contain: uppercase, lowercase, number, symbol
+  const minLength = password.length >= 8;
+  const hasUpper = /[A-Z]/.test(password);
+  const hasLower = /[a-z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSymbol = /[^A-Za-z0-9]/.test(password);
+
+  return minLength && hasUpper && hasLower && hasNumber && hasSymbol;
+}
+
+function showConfirmModal(title, message) {
+  document.getElementById("confirmModalTitle").textContent = title;
+  document.getElementById("confirmModalMessage").textContent = message;
+  document.getElementById("confirmModal").classList.add("show");
+}
+
+function closeModal() {
+  document.getElementById("confirmModal").classList.remove("show");
+}
+
+function cancelModal() {
+  closeModal();
+  currentAction = null; // Reset action when cancelled
+}
+
+async function executeConfirmedAction() {
+  if (currentAction && typeof currentAction === "function") {
+    const actionToExecute = currentAction;
+    currentAction = null; // Reset after saving reference
+    closeModal();
+    await actionToExecute();
+  }
+}
+
+function showFieldError(field, message) {
+  const errorElement = document.getElementById(`${field}-error`);
+  if (errorElement) {
+    errorElement.textContent = message;
+  }
+}
+
+function clearErrors() {
+  document.querySelectorAll(".form-error").forEach((el) => {
+    el.textContent = "";
+  });
+}
+
+function showNotification(message, type = "success") {
+  // Use global toast function from toast.php component
+  if (typeof window.showToast === "function") {
+    window.showToast(message, type);
+  }
+}

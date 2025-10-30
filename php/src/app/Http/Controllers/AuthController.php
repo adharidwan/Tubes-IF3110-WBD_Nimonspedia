@@ -295,18 +295,21 @@ class AuthController {
     }
 
     public function logout() {
-        Session::destroy();
+        header('Content-Type: application/json');
         
-        if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && 
-            strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
-            header('Content-Type: application/json');
+        try {
+            Session::destroy();
+            
             echo json_encode([
                 'success' => true,
                 'message' => 'Logout successful'
             ]);
-        } else {
-            header('Location: /login');
-            exit();
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Logout failed'
+            ]);
         }
     }
 

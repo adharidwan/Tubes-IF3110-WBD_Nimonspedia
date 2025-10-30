@@ -105,8 +105,7 @@ document.addEventListener('DOMContentLoaded', function() {
     logoutBtn?.addEventListener('click', async () => {
         try {
             const res = await fetch('/api/auth/logout', { 
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'}
+                method: 'GET'
             });
             const data = await res.json();
             if (data.success) {

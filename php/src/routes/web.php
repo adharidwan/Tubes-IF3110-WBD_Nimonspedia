@@ -8,6 +8,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\SellerController;
 use App\Http\Controllers\SellerProductController;
 use App\Http\Controllers\SellerOrderController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CSRFMiddleware;
 
@@ -116,6 +117,11 @@ Router::post('/api/seller/orders/{id}/reject', SellerOrderController::class, 're
 Router::post('/api/seller/orders/{id}/ship', SellerOrderController::class, 'ship', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 
 Router::get('/api/categories', CategoryController::class, 'getAll');
+
+Router::get('/api/profile', ProfileController::class, 'show', [AuthMiddleware::class]);
+Router::post('/api/profile/update', ProfileController::class, 'update', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+Router::post('/api/profile/store/update', ProfileController::class, 'updateStore', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+Router::post('/api/profile/password', ProfileController::class, 'changePassword', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();
