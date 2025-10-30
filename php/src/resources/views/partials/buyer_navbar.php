@@ -44,6 +44,8 @@
         </div>
 
         <div class="buyer-nav-actions">
+            <div class="nav-balance" id="navBalance">Rp 0</div>
+
             <a href="/buyer/cart" class="nav-cart" id="navCart">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="9" cy="21" r="1"></circle>
@@ -104,9 +106,7 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const res = await fetch('/api/auth/logout', { 
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                }
+                headers: {'Content-Type': 'application/json'}
             });
             const data = await res.json();
             if (data.success) {
@@ -118,13 +118,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     loadCartCount();
+    loadBalance();
 });
 
 async function checkAuthStatus() {
     try {
         const res = await fetch('/api/auth/check');
         const data = await res.json();
-        
         if (data.success && data.user) {
             document.getElementById('authButtons').style.display = 'none';
             document.getElementById('profileDropdown').style.display = 'block';
@@ -143,7 +143,6 @@ async function loadCartCount() {
     try {
         const res = await fetch('/api/cart/count');
         const data = await res.json();
-        
         if (data.success && data.count > 0) {
             const badge = document.getElementById('cartBadge');
             badge.textContent = data.count;
@@ -151,6 +150,18 @@ async function loadCartCount() {
         }
     } catch (err) {
         console.error('Error loading cart count:', err);
+    }
+}
+
+async function loadBalance() {
+    try {
+        const res = await fetch('/api/user/balance');
+        const data = await res.json();
+        if (data.success && data.balance !== undefined) {
+            document.getElementById('navBalance').textContent = "Rp " + data.balance.toLocaleString('id-ID');
+        }
+    } catch (err) {
+        console.error('Error loading balance:', err);
     }
 }
 </script>

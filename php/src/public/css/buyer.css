@@ -484,6 +484,15 @@ a {
   font-size: 15px;
 }
 
+.nav-balance {
+  font-weight: 600;
+  color: #0055D4;
+  padding: 8px 12px;
+  border: 1px solid #0055D4;
+  border-radius: 6px;
+  background: #E6F0FF;
+  font-size: 14px;
+}
 
 @media (max-width: 992px) {
   .buyer-nav-container {
