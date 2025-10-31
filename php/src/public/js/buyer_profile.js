@@ -4,6 +4,7 @@ let isEditingProfile = false;
 
 document.addEventListener("DOMContentLoaded", function () {
   loadProfile();
+  loadBalance();
   initializeEventListeners();
 });
 
@@ -44,6 +45,17 @@ function initializeEventListeners() {
     if (e.target === this) {
       cancelModal();
     }
+  });
+
+  // Top-up form submit
+  document.getElementById("topUpForm")?.addEventListener("submit", handleTopUpSubmit);
+
+  // Quick amount buttons
+  document.querySelectorAll(".quick-amount").forEach((btn) => {
+    btn.addEventListener("click", function () {
+      const amount = this.getAttribute("data-amount");
+      document.getElementById("top_up_amount").value = amount;
+    });
   });
 }
 
@@ -316,5 +328,86 @@ function showNotification(message, type = "success") {
   // Use global toast function from toast.php component
   if (typeof window.showToast === "function") {
     window.showToast(message, type);
+  }
+}
+
+async function loadBalance() {
+  try {
+    const res = await fetch("/api/buyer/balance");
+    const data = await res.json();
+
+    if (data.success && data.balance !== undefined) {
+      const balanceElement = document.getElementById("currentBalance");
+      if (balanceElement) {
+        balanceElement.textContent = "Rp " + data.balance.toLocaleString("id-ID");
+      }
+    }
+  } catch (err) {
+    console.error("Error loading balance:", err);
+  }
+}
+
+async function handleTopUpSubmit(e) {
+  e.preventDefault();
+  clearErrors();
+
+  const btn = document.getElementById("btnTopUp");
+  const amount = parseInt(document.getElementById("top_up_amount").value);
+
+  // Validate amount
+  if (!amount || amount <= 0) {
+    showFieldError("amount", "Jumlah harus lebih dari 0");
+    return;
+  }
+
+  if (amount < 10000) {
+    showFieldError("amount", "Jumlah minimum top-up adalah Rp 10.000");
+    return;
+  }
+
+  if (amount > 10000000) {
+    showFieldError("amount", "Jumlah maksimum top-up adalah Rp 10.000.000");
+    return;
+  }
+
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("/api/buyer/topup", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ amount: amount }),
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      showNotification("Top-up berhasil! Saldo Anda telah ditambahkan", "success");
+
+      // Update balance display
+      if (result.balance !== undefined) {
+        const balanceElement = document.getElementById("currentBalance");
+        if (balanceElement) {
+          balanceElement.textContent = "Rp " + result.balance.toLocaleString("id-ID");
+        }
+
+        // Update navbar balance if the function exists
+        if (typeof loadBalance === "function") {
+          loadBalance();
+        }
+      }
+
+      // Reset form
+      document.getElementById("topUpForm").reset();
+    } else {
+      showNotification(result.message || "Gagal melakukan top-up", "error");
+    }
+  } catch (err) {
+    console.error("Error during top-up:", err);
+    showNotification("Terjadi kesalahan saat melakukan top-up", "error");
+  } finally {
+    btn.disabled = false;
   }
 }
