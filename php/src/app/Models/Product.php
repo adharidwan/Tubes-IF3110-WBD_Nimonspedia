@@ -92,7 +92,7 @@ class Product
         return $stmt->fetchColumn();
     }
 
-    public function getByStoreId($store_id, $search = '', $category_id = null) {
+    public function getByStoreId($store_id, $search = '', $category_ids = null) {
         $query = "
             SELECT 
                 p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
@@ -104,30 +104,42 @@ class Product
               AND p.deleted_at IS NULL
         ";
 
+        $params = [':store_id' => (int)$store_id];
+
         if (!empty($search)) {
             $query .= " AND p.product_name ILIKE :search";
+            $params[':search'] = "%{$search}%";
         }
-        if (!empty($category_id)) {
-            // Pastikan category_id adalah integer
-            $category_id = (int)$category_id;
-            $query .= " AND c.category_id = :category_id";
+        
+        if (!empty($category_ids) && is_array($category_ids)) {
+            $placeholders = [];
+            foreach ($category_ids as $index => $cid) {
+                $placeholder = ":cat_id_{$index}";
+                $placeholders[] = $placeholder;
+                $params[$placeholder] = (int)$cid;
+            }
+            $query .= " AND c.category_id IN (" . implode(',', $placeholders) . ")";
         }
+        
         $query .= " ORDER BY p.created_at DESC";
 
         try {
             $stmt = $this->conn->prepare($query);
-            $stmt->bindParam(':store_id', $store_id);
-            if (!empty($search)) {
-                $search_param = "%{$search}%";
-                $stmt->bindParam(':search', $search_param);
+            
+            foreach ($params as $key => $value) {
+                if (is_int($value)) {
+                    $stmt->bindValue($key, $value, PDO::PARAM_INT);
+                } else {
+                    $stmt->bindValue($key, $value);
+                }
             }
-            if (!empty($category_id)) {
-                $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
-            }
+            
             $stmt->execute();
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         } catch (PDOException $e) {
             error_log("Product getByStoreId error: " . $e->getMessage());
+            error_log("Query: " . $query);
+            error_log("Params: " . print_r($params, true));
             return [];
         }
     }

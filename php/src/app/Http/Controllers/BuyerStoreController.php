@@ -54,9 +54,17 @@ class BuyerStoreController {
 
         try {
             $search = $_GET['search'] ?? '';
-            $categoryId = $_GET['category'] ?? null;
 
-            $products = $this->product->getByStoreId($storeId, $search, $categoryId);
+            $categoryIds = null;
+            if (isset($_GET['category_id'])) {
+                if (is_array($_GET['category_id'])) {
+                    $categoryIds = array_map('intval', array_filter($_GET['category_id']));
+                } else {
+                    $categoryIds = [intval($_GET['category_id'])];
+                }
+            }
+
+            $products = $this->product->getByStoreId($storeId, $search, $categoryIds);
 
             http_response_code(200);
             echo json_encode([

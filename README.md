@@ -51,9 +51,6 @@ docker compose exec php php database/seeders/DatabaseSeeder.php
 php/src/
 ├── index.php          # Router (entry point)
 ├── .htaccess         # Routing config
-├── composer.json     # Dependencies (FakerPHP)
-├── composer.lock     # Lock file
-├── vendor/           # Composer dependencies (auto-generated, not in git)
 ├── config/           # Database config
 ├── app/
 │   ├── Http/

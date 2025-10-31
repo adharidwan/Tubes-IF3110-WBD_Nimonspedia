@@ -1,6 +1,5 @@
 <?php
 
-// Manual seeding without Faker/Composer dependency
 require_once __DIR__ . '/../../config/database.php';
 
 class DatabaseSeeder {

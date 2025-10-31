@@ -11,6 +11,7 @@ async function loadStoreDetail() {
       renderStoreInfo();
       loadProducts();
       loadCategories();
+      setupDropdownToggle();
     } else {
       showError();
     }
@@ -18,6 +19,25 @@ async function loadStoreDetail() {
     console.error("Error loading store:", err);
     showError();
   }
+}
+
+function setupDropdownToggle() {
+  const dropdown = document.getElementById("storeCategoryDropdown");
+  const filterBtn = document.getElementById("storeCategoryFilterBtn");
+
+  filterBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    dropdown.classList.toggle("active");
+  });
+
+  const filterContent = dropdown?.querySelector(".filter-content");
+  filterContent?.addEventListener("click", (e) => {
+    e.stopPropagation();
+  });
+
+  document.addEventListener("click", () => {
+    dropdown?.classList.remove("active");
+  });
 }
 
 function renderStoreInfo() {
@@ -55,17 +75,28 @@ function createLoadingSkeleton(count = 12) {
 
 async function loadProducts() {
   const search = document.getElementById("searchInput").value.trim();
-  const category = document.getElementById("categoryFilter").value;
+
+  const categoryCheckboxes = document.querySelectorAll('#storeCategoryFilter input[type="checkbox"]:checked');
+  const categoryIds = Array.from(categoryCheckboxes).map((cb) => cb.value);
+
+  console.log("Selected category IDs:", categoryIds);
 
   const params = new URLSearchParams();
   if (search) params.append("search", search);
-  if (category) params.append("category", category);
+  if (categoryIds.length > 0) {
+    categoryIds.forEach((id) => params.append("category_id[]", id));
+  }
+
+  const apiUrl = `/api/buyer/stores/${STORE_ID}/products?${params.toString()}`;
+  console.log("API URL:", apiUrl);
 
   const grid = document.getElementById("productsGrid");
   grid.innerHTML = createLoadingSkeleton(12);
 
   try {
-    const res = await ajaxGet(`/api/buyer/stores/${STORE_ID}/products?${params.toString()}`);
+    const res = await ajaxGet(apiUrl);
+
+    console.log("API Response:", res);
 
     if (res.ok && res.data.success) {
       allProducts = res.data.data;
@@ -140,17 +171,63 @@ async function loadCategories() {
 
     if (res.ok && res.data.success) {
       categories = res.data.data;
-      const select = document.getElementById("categoryFilter");
+      const container = document.getElementById("storeCategoryFilter");
 
+      // Clear existing content
+      container.innerHTML = "";
+
+      // Render category checkboxes
       res.data.data.forEach((cat) => {
-        const option = document.createElement("option");
-        option.value = cat.category_id;
-        option.textContent = cat.name;
-        select.appendChild(option);
+        const div = document.createElement("div");
+        div.className = "category-checkbox-item";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = `store_cat_${cat.category_id}`;
+        checkbox.value = cat.category_id;
+        checkbox.name = "store_category";
+
+        const label = document.createElement("label");
+        label.htmlFor = `store_cat_${cat.category_id}`;
+        label.textContent = cat.category_name;
+
+        div.appendChild(checkbox);
+        div.appendChild(label);
+        container.appendChild(div);
+
+        // Add change listener to checkbox
+        checkbox.addEventListener("change", () => {
+          updateCategoryLabel();
+          loadProducts();
+        });
+
+        // Clicking the div (not checkbox or label) toggles checkbox
+        div.addEventListener("click", (e) => {
+          if (e.target !== checkbox && e.target !== label) {
+            checkbox.checked = !checkbox.checked;
+            updateCategoryLabel();
+            loadProducts();
+          }
+        });
       });
     }
   } catch (err) {
     console.error("Error loading categories:", err);
+  }
+}
+
+function updateCategoryLabel() {
+  const checkboxes = document.querySelectorAll('#storeCategoryFilter input[type="checkbox"]:checked');
+  const label = document.getElementById("categoryFilterLabel");
+
+  if (checkboxes.length === 0) {
+    label.textContent = "Semua Kategori";
+  } else if (checkboxes.length === 1) {
+    const categoryId = parseInt(checkboxes[0].value);
+    const category = categories.find((cat) => cat.category_id === categoryId);
+    label.textContent = category ? category.category_name : "Kategori Dipilih";
+  } else {
+    label.textContent = `${checkboxes.length} Kategori Dipilih`;
   }
 }
 
@@ -166,10 +243,6 @@ document.getElementById("searchInput")?.addEventListener("input", () => {
 });
 
 document.getElementById("searchBtn")?.addEventListener("click", () => {
-  loadProducts();
-});
-
-document.getElementById("categoryFilter")?.addEventListener("change", () => {
   loadProducts();
 });
 
