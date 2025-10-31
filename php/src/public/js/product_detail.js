@@ -1,12 +1,24 @@
 let product = null;
 let maxStock = 0;
+let isLoggedIn = false;
 
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
+  await checkProductAuth(); 
   loadProduct();
   document.getElementById('btnDecrease')?.addEventListener('click', decreaseQuantity);
   document.getElementById('btnIncrease')?.addEventListener('click', increaseQuantity);
   document.getElementById('btnAddToCart')?.addEventListener('click', addToCart);
 });
+
+async function checkProductAuth() {
+  try {
+    const res = await fetch('/api/auth/check');
+    const data = await res.json();
+    isLoggedIn = data.success && data.user;
+  } catch {
+    isLoggedIn = false;
+  }
+}
 
 async function loadProduct() {
   const loadingState = document.getElementById('loadingState');
@@ -49,7 +61,9 @@ function renderProduct() {
   document.getElementById('productName').textContent = product.product_name;
   document.getElementById('productPrice').textContent = `Rp ${product.price.toLocaleString('id-ID')}`;
   document.getElementById('storeName').textContent = product.store_name;
+  document.getElementById('storeDescription').textContent = product.store_description || 'Tidak ada deskripsi toko';
   document.getElementById('productCategory').textContent = product.category_name || 'Uncategorized';
+  
   const stockElement = document.getElementById('productStock');
   stockElement.textContent = product.stock;
   if (product.stock === 0) {
@@ -58,12 +72,29 @@ function renderProduct() {
   } else if (product.stock < 5) {
     stockElement.classList.add('low-stock');
   }
-  document.getElementById('productDescription').textContent = product.description || 'Tidak ada deskripsi';
+  
+  const descriptionElement = document.getElementById('productDescription');
+  descriptionElement.innerHTML = product.description || '<p>Tidak ada deskripsi</p>';
+  
   updateQuantityButtons();
+  
+  // Handle guest user vs logged in user
   const addToCartBtn = document.getElementById('btnAddToCart');
-  if (product.stock === 0) {
-    addToCartBtn.disabled = true;
-    addToCartBtn.textContent = 'Stok Habis';
+  const guestMessage = document.getElementById('guestMessage');
+  
+  console.log('Rendering product - isLoggedIn:', isLoggedIn); // Debug log
+  
+  if (isLoggedIn) {
+    addToCartBtn.style.display = 'flex';
+    guestMessage.style.display = 'none';
+    
+    if (product.stock === 0) {
+      addToCartBtn.disabled = true;
+      addToCartBtn.textContent = 'Stok Habis';
+    }
+  } else {
+    addToCartBtn.style.display = 'none';
+    guestMessage.style.display = 'block';
   }
 }
 
@@ -107,17 +138,39 @@ async function addToCart() {
     });
     const data = await res.json();
     if (data.success) {
-      alert('Produk berhasil ditambahkan ke keranjang!');
+      showToast('Produk berhasil ditambahkan ke keranjang!', 'success');
       updateCartBadge();
     } else {
-      alert(data.message || 'Gagal menambahkan ke keranjang');
+      showToast((data.message || 'Gagal menambahkan ke keranjang'), 'error');
     }
   } catch {
-    alert('Terjadi kesalahan saat menambahkan ke keranjang');
+    showToast('Terjadi kesalahan saat menambahkan ke keranjang', 'error');
   } finally {
     addToCartBtn.disabled = false;
     addToCartBtn.innerHTML = originalText;
   }
+}
+
+function showToast(message, type = 'info') {
+  // Remove existing toast if any
+  const existingToast = document.querySelector('.toast-notification');
+  if (existingToast) {
+    existingToast.remove();
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast-notification toast-${type}`;
+  toast.textContent = message;
+  document.body.appendChild(toast);
+
+  // Trigger animation
+  setTimeout(() => toast.classList.add('show'), 10);
+
+  // Auto remove after 3 seconds
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
 }
 
 async function updateCartBadge() {

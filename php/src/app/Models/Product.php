@@ -36,7 +36,7 @@ class Product
 
     public function findById($id) {
         $query = "
-            SELECT p.*, s.store_name, ci.category_id, c.name as category_name
+            SELECT p.*, s.store_name, s.store_description, ci.category_id, c.name as category_name
             FROM {$this->table} p
             JOIN stores s ON p.store_id = s.store_id
             LEFT JOIN category_items ci ON p.product_id = ci.product_id

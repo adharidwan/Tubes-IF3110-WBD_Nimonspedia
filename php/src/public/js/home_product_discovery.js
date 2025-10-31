@@ -102,8 +102,7 @@ function renderProducts(products) {
     `;
 
     card.addEventListener("click", () => {
-      // Redirect to register if not logged in, or to product detail
-      window.location.href = `/register?redirect=/buyer/product/${p.product_id}`;
+      window.location.href = `/product/${p.product_id}`;
     });
 
     grid.appendChild(card);

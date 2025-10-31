@@ -6,7 +6,7 @@ $pageTitle = "Detail Produk";
 $productId = $_GET['id'] ?? null;
 
 if (!$productId) {
-    header('Location: /buyer/home');
+    header('Location: /');
     exit;
 }
 ?>
@@ -30,7 +30,7 @@ if (!$productId) {
 
         <div id="errorState" class="error-state" style="display: none;">
             <p>Produk tidak ditemukan</p>
-            <a href="/buyer/home" class="btn-back">Kembali ke Beranda</a>
+            <a href="/" class="btn-back">Kembali ke Beranda</a>
         </div>
 
         <div id="productContent" class="product-content" style="display: none;">
@@ -51,6 +51,11 @@ if (!$productId) {
                     <div class="product-store">
                         <span class="store-label">Toko:</span>
                         <span id="storeName" class="store-name"></span>
+                    </div>
+
+                    <div class="store-description">
+                        <span class="store-desc-label">Deskripsi Toko:</span>
+                        <p id="storeDescription" class="store-desc-text"></p>
                     </div>
 
                     <div class="product-stock">
@@ -74,7 +79,7 @@ if (!$productId) {
                         </div>
 
                         <div class="action-buttons">
-                            <button id="btnAddToCart" class="btn-add-cart">
+                            <button id="btnAddToCart" class="btn-add-cart" style="display: none;">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="9" cy="21" r="1"></circle>
                                     <circle cx="20" cy="21" r="1"></circle>
@@ -82,6 +87,11 @@ if (!$productId) {
                                 </svg>
                                 Tambah ke Keranjang
                             </button>
+                            
+                            <div id="guestMessage" class="guest-login-message" style="display: none;">
+                                <p>Login untuk menambahkan produk ke keranjang</p>
+                                <a href="/login" class="btn-login-guest">Login Sekarang</a>
+                            </div>
                         </div>
                     </div>
                 </div>

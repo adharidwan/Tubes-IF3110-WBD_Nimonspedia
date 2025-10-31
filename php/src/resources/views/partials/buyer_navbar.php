@@ -1,7 +1,7 @@
 <nav class="buyer-nav">
     <div class="buyer-nav-container">
         <div class="buyer-nav-logo">
-            <a href="/buyer/home">
+            <a href="/" id="logoLink">
                 <img src="/image/logo.png" alt="Nimonspedia Logo">
                 <span>Nimonspedia</span>
             </a>
@@ -139,9 +139,13 @@ async function checkAuthStatus() {
             document.getElementById('profileDropdown').style.display = 'block';
             document.getElementById('profileName').textContent = data.user.name;
             document.getElementById('profileAvatar').textContent = data.user.name.charAt(0).toUpperCase();
+            // Update logo link for logged in user
+            document.getElementById('logoLink').href = '/buyer/home';
         } else {
             document.getElementById('authButtons').style.display = 'flex';
             document.getElementById('profileDropdown').style.display = 'none';
+            // Keep logo link to home for guest
+            document.getElementById('logoLink').href = '/';
         }
     } catch (err) {
         console.error('Error checking auth status:', err);

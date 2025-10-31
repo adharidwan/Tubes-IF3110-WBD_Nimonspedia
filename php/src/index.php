@@ -26,6 +26,12 @@ $viewRoutes = [
     '/seller/profile' => __DIR__ . '/resources/views/seller/profile.php',
 ];
 
+if (preg_match('#^/product/(\d+)$#', $uri, $matches)) {
+    $_GET['id'] = $matches[1];
+    require __DIR__ . '/resources/views/product/product_detail.php';
+    exit;
+}
+
 if (preg_match('#^/buyer/product/(\d+)$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     require __DIR__ . '/resources/views/product/product_detail.php';
