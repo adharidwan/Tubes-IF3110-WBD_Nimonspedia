@@ -4,95 +4,220 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Cart;
+use App\Models\User;
+use App\Models\Store;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 
-class OrderController {
+class BuyerOrderController {
     private $order;
     private $cart;
+    private $user;
+    private $store;
     private $validation;
+    private $conn;
 
     public function __construct() {
         $this->order = new Order();
         $this->cart = new Cart();
+        $this->user = new User();
+        $this->store = new Store();
         $this->validation = new Validation();
+        
+        $database = new \Database();
+        $this->conn = $database->getConnection();
+    }
+
+    private function requireBuyer() {
+        $userId = Session::get('user_id');
+        $role = Session::get('role');
+        
+        if (!$userId || $role !== 'BUYER') {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Access denied. Buyer only.'
+            ]);
+            exit();
+        }
+        
+        return $userId;
     }
 
     public function index() {
         header('Content-Type: application/json');
+        
+        $buyerId = $this->requireBuyer();
 
-        $buyerId = Session::get('user_id');
-        if (!$buyerId) {
-            http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-            return;
+        try {
+            $orders = $this->order->getOrdersByBuyer($buyerId);
+            
+            foreach ($orders as &$order) {
+                $order['items'] = $this->order->getOrderItems($order['order_id']);
+            }
+
+            http_response_code(200);
+            echo json_encode(['success' => true, 'data' => $orders]);
+        } catch (\Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to fetch orders'
+            ]);
         }
+    }
 
-        $orders = $this->order->getOrdersByBuyer($buyerId);
-        foreach ($orders as &$order) {
-            $order['items'] = $this->order->getOrderItems($order['order_id']);
+    public function show($orderId) {
+        header('Content-Type: application/json');
+        
+        $buyerId = $this->requireBuyer();
+
+        try {
+            $order = $this->order->getOrderByIdForBuyer($orderId);
+            
+            if (!$order) {
+                http_response_code(404);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Order not found'
+                ]);
+                return;
+            }
+
+            if ($order['buyer_id'] != $buyerId) {
+                http_response_code(403);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Access denied'
+                ]);
+                return;
+            }
+
+            $order['items'] = $this->order->getOrderItemsWithDetails($orderId);
+
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'data' => $order
+            ]);
+        } catch (\Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to fetch order'
+            ]);
         }
-
-        http_response_code(200);
-        echo json_encode(['success' => true, 'data' => $orders]);
     }
 
     public function checkout() {
         header('Content-Type: application/json');
+        
+        $buyerId = $this->requireBuyer();
 
-        $buyerId = Session::get('user_id');
-        if (!$buyerId) {
-            http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-            return;
-        }
+        try {
+            $this->conn->beginTransaction();
 
-        $user = $this->order->getUserAddress($buyerId);
-        $shippingAddress = $user['address'] ?? null;
-        if (!$shippingAddress) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Shipping address not found']);
-            return;
-        }
-
-        $cartItems = $this->cart->getByBuyerId($buyerId);
-        if (empty($cartItems)) {
-            http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Cart is empty']);
-            return;
-        }
-
-        $groupedByStore = [];
-        foreach ($cartItems as $item) {
-            $groupedByStore[$item['store_id']][] = $item;
-        }
-
-        $createdOrders = [];
-        foreach ($groupedByStore as $storeId => $items) {
-            $totalPrice = 0;
-            foreach ($items as $i) {
-                $totalPrice += $i['price'] * $i['quantity'];
+            $userData = $this->user->findById($buyerId);
+            
+            if (!$userData) {
+                $this->conn->rollBack();
+                http_response_code(404);
+                echo json_encode(['success' => false, 'message' => 'User not found']);
+                return;
             }
 
-            $orderId = $this->order->createOrder($buyerId, $storeId, $totalPrice, $shippingAddress);
-            foreach ($items as $i) {
-                $this->order->addItem($orderId, $i['product_id'], $i['quantity'], $i['price']);
+            $shippingAddress = $userData['address'] ?? null;
+            
+            if (!$shippingAddress) {
+                $this->conn->rollBack();
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Shipping address not found']);
+                return;
             }
 
-            $createdOrders[] = [
-                'order_id' => $orderId,
-                'store_id' => $storeId,
-                'total_price' => $totalPrice
-            ];
+            $cartItems = $this->cart->getByBuyerId($buyerId);
+            
+            if (empty($cartItems)) {
+                $this->conn->rollBack();
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Cart is empty']);
+                return;
+            }
+
+            $groupedByStore = [];
+            $grandTotal = 0;
+            
+            foreach ($cartItems as $item) {
+                $groupedByStore[$item['store_id']][] = $item;
+            }
+
+            foreach ($groupedByStore as $storeId => $items) {
+                $storeTotal = 0;
+                foreach ($items as $i) {
+                    $storeTotal += $i['price'] * $i['quantity'];
+                }
+                $grandTotal += $storeTotal;
+            }
+
+            $adminFee = (int)ceil($grandTotal * 0.01);
+            $totalPayment = $grandTotal + $adminFee;
+
+            if ($userData['balance'] < $totalPayment) {
+                $this->conn->rollBack();
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Insufficient balance',
+                    'required' => $totalPayment,
+                    'current_balance' => (int)$userData['balance']
+                ]);
+                return;
+            }
+
+            $this->user->adjustBalance($buyerId, -$totalPayment);
+
+            $createdOrders = [];
+            
+            foreach ($groupedByStore as $storeId => $items) {
+                $storeTotal = 0;
+                foreach ($items as $i) {
+                    $storeTotal += $i['price'] * $i['quantity'];
+                }
+
+                $orderId = $this->order->createOrder($buyerId, $storeId, $storeTotal, $shippingAddress);
+                
+                foreach ($items as $i) {
+                    $this->order->addItem($orderId, $i['product_id'], $i['quantity'], $i['price']);
+                }
+
+                $createdOrders[] = [
+                    'order_id' => $orderId,
+                    'store_id' => $storeId,
+                    'total_price' => $storeTotal
+                ];
+            }
+
+            $this->cart->clear($buyerId);
+
+            $this->conn->commit();
+
+            http_response_code(201);
+            echo json_encode([
+                'success' => true,
+                'message' => 'Orders created successfully',
+                'orders' => $createdOrders,
+                'total_payment' => $totalPayment,
+                'admin_fee' => $adminFee
+            ]);
+
+        } catch (\Exception $e) {
+            $this->conn->rollBack();
+            error_log("Checkout error: " . $e->getMessage());
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to process checkout'
+            ]);
         }
-
-        $this->cart->clear($buyerId);
-
-        http_response_code(201);
-        echo json_encode([
-            'success' => true,
-            'message' => 'Orders created successfully',
-            'orders' => $createdOrders
-        ]);
     }
 }

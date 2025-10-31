@@ -164,7 +164,7 @@ async function loadCartCount() {
 
 async function loadBalance() {
     try {
-        const res = await fetch('/api/user/balance');
+        const res = await fetch('/api/buyer/balance');
         const data = await res.json();
         if (data.success && data.balance !== undefined) {
             document.getElementById('navBalance').textContent = "Rp " + data.balance.toLocaleString('id-ID');

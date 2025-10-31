@@ -95,42 +95,46 @@ class BuyerController {
         ]);
     }
 
-    public function updateProfile() {
+    public function getBalance() {
         header('Content-Type: application/json');
 
         $buyerId = Session::get('user_id');
         if (!$buyerId) {
             http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-            return;
-        }
-
-        $name = $_POST['name'] ?? null;
-        $address = $_POST['address'] ?? null;
-        $phone = $_POST['phone'] ?? null;
-
-        $this->validation->validateRequired($name, 'Name');
-        $this->validation->validateRequired($address, 'Address');
-        $this->validation->validateRequired($phone, 'Phone');
-
-        if ($this->validation->hasErrors()) {
-            http_response_code(400);
             echo json_encode([
                 'success' => false,
-                'message' => $this->validation->getFirstError(),
-                'errors' => $this->validation->getErrors()
+                'message' => 'Unauthorized'
             ]);
             return;
         }
 
-        $success = $this->user->updateProfile($buyerId, $name, $address, $phone);
+        try {
+            $user = new User();
+            $data = $user->findById($buyerId);
 
-        if ($success) {
+            if (!$data) {
+                http_response_code(404);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'User not found'
+                ]);
+                return;
+            }
+
+            $balance = isset($data['balance']) ? (int)$data['balance'] : 0;
+
             http_response_code(200);
-            echo json_encode(['success' => true, 'message' => 'Profile updated successfully']);
-        } else {
+            echo json_encode([
+                'success' => true,
+                'balance' => $balance
+            ]);
+        } catch (\Exception $e) {
             http_response_code(500);
-            echo json_encode(['success' => false, 'message' => 'Failed to update profile']);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to get balance'
+            ]);
         }
     }
+
 }
