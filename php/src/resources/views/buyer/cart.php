@@ -15,9 +15,13 @@ $pageTitle = "Keranjang Belanja";
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/buyer.css">
   <link rel="stylesheet" href="/css/cart.css">
+  <link rel="stylesheet" href="/css/modal_confirm.css">
+  <link rel="stylesheet" href="/css/modal_alert.css">
 </head>
 <body>
 <?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
+<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
+<?php require_once __DIR__ . '/../components/modal_alert.php'; ?>
 
 <main class="cart-container">
   <h1 class="page-title">Keranjang</h1>
@@ -67,8 +71,9 @@ $pageTitle = "Keranjang Belanja";
   </div>
 </main>
 
-
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/modal_confirm.js"></script>
+<script src="/js/modal_alert.js"></script>
 <script src="/js/buyer_cart.js"></script>
 </body>
 </html>

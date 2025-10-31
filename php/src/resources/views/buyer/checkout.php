@@ -20,9 +20,13 @@ $pageTitle = "Checkout";
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/buyer.css">
     <link rel="stylesheet" href="/css/checkout.css">
+    <link rel="stylesheet" href="/css/modal_confirm.css">
+    <link rel="stylesheet" href="/css/modal_alert.css">
 </head>
 <body>
 <?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
+<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
+<?php require_once __DIR__ . '/../components/modal_alert.php'; ?>
 
 <main class="checkout-container">
     <div class="checkout-wrapper">
@@ -103,6 +107,8 @@ $pageTitle = "Checkout";
 </div>
 
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/modal_confirm.js"></script>
+<script src="/js/modal_alert.js"></script>
 <script src="/js/checkout.js"></script>
 </body>
 </html>

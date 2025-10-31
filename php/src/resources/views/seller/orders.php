@@ -11,11 +11,13 @@ $pageTitle = "Pesanan";
     <meta name="viewport" content="width=device-width, initial-scale-1.0">
     <title><?php echo $pageTitle; ?> - Nimonspedia Seller Center</title>
     <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/modal_confirm.css">
 </head>
 <body>
 
 <div class="seller-wrapper">
     <?php require_once __DIR__ . '/../partials/seller_navbar.php'; ?>
+    <?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
 
     <!-- Konten Halaman -->
     <main class="seller-content">
@@ -115,6 +117,7 @@ $pageTitle = "Pesanan";
 
 
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/modal_confirm.js"></script>
 <script src="/js/seller_orders.js"></script>
 </body>
 </html>

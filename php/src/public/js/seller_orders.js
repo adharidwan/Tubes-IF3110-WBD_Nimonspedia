@@ -244,7 +244,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // --- API Call Functions (Actions) ---
 
   async function handleApprove(orderId) {
-    if (!confirm("Anda yakin ingin menyetujui pesanan ini?")) return;
+    const confirmed = await showConfirm({
+      title: "Setujui Pesanan",
+      message: "Apakah Anda yakin ingin menyetujui pesanan ini?",
+      details: "Setelah disetujui, pesanan akan diproses dan siap untuk dikirim.",
+      confirmText: "Ya, Setujui",
+      cancelText: "Batal",
+      type: "primary",
+    });
+
+    if (!confirmed) return;
 
     try {
       const res = await ajaxPost(`/api/seller/orders/${orderId}/approve`);

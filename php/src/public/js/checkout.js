@@ -103,41 +103,75 @@ document.getElementById("addressForm")?.addEventListener("submit", async (e) => 
       document.getElementById("userName").textContent = name;
       document.getElementById("userAddress").textContent = address;
       document.getElementById("addressModal").classList.remove("active");
-      alert("Alamat berhasil diperbarui");
+      await showAlert({
+        message: "Alamat berhasil diperbarui",
+        type: "success",
+      });
     } else {
-      alert(res.data.message || "Gagal mengupdate alamat");
+      await showAlert({
+        message: res.data.message || "Gagal mengupdate alamat",
+        type: "error",
+      });
     }
   } catch (err) {
     console.error("Error updating address:", err);
-    alert("Terjadi kesalahan");
+    await showAlert({
+      message: "Terjadi kesalahan",
+      type: "error",
+    });
   }
 });
 
 document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
   if (cartItems.length === 0) {
-    alert("Keranjang kosong");
+    await showAlert({
+      message: "Keranjang kosong",
+      type: "warning",
+    });
     return;
   }
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const adminFee = Math.ceil(subtotal * 0.01);
   const total = subtotal + adminFee;
   if (userBalance < total) {
-    alert("Saldo tidak mencukupi. Silakan top up terlebih dahulu.");
+    await showAlert({
+      message: "Saldo tidak mencukupi. Silakan top up terlebih dahulu.",
+      type: "warning",
+    });
     return;
   }
-  const confirmOrder = confirm(`Total pembayaran: Rp ${total.toLocaleString("id-ID")}\nLanjutkan pesanan?`);
-  if (!confirmOrder) return;
+
+  const confirmed = await showConfirm({
+    title: "Konfirmasi Pembayaran",
+    message: "Apakah Anda yakin ingin melanjutkan pembayaran?",
+    details: `<strong>Total Pembayaran:</strong><br>Rp ${total.toLocaleString("id-ID")}`,
+    confirmText: "Ya, Bayar",
+    cancelText: "Batal",
+    type: "primary",
+  });
+
+  if (!confirmed) return;
+
   try {
     const res = await ajaxPost("/api/buyer/orders/checkout", { payment_method: "balance" });
     if (res.ok && res.data.success) {
-      alert("Pesanan berhasil dibuat!");
+      await showAlert({
+        message: "Pesanan berhasil dibuat!",
+        type: "success",
+      });
       window.location.href = "/buyer/orders";
     } else {
-      alert(res.data.message || "Gagal membuat pesanan");
+      await showAlert({
+        message: res.data.message || "Gagal membuat pesanan",
+        type: "error",
+      });
     }
   } catch (err) {
     console.error("Error checkout:", err);
-    alert("Terjadi kesalahan saat checkout");
+    await showAlert({
+      message: "Terjadi kesalahan saat checkout",
+      type: "error",
+    });
   }
 });
 

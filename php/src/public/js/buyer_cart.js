@@ -31,7 +31,7 @@ async function loadCart() {
       return;
     }
 
-    cartItems = data.data;
+    cartItems = res.data.data;
     selectedItems = new Set(cartItems.filter((item) => item.is_selected).map((item) => item.product_id));
 
     emptyState.style.display = "none";
@@ -214,15 +214,29 @@ async function updateQuantity(productId, newQuantity) {
         updateCartBadge(getTotalItems());
       }
     } else {
-      alert(res.data.message || "Gagal mengupdate jumlah");
+      await showAlert({
+        message: res.data.message || "Gagal mengupdate jumlah",
+        type: "error",
+      });
     }
   } catch (err) {
-    alert("Terjadi kesalahan saat mengupdate jumlah");
+    await showAlert({
+      message: "Terjadi kesalahan saat mengupdate jumlah",
+      type: "error",
+    });
   }
 }
 
 async function removeItem(productId) {
-  if (!confirm("Hapus produk dari keranjang?")) return;
+  const confirmed = await showConfirm({
+    title: "Hapus dari Keranjang",
+    message: "Apakah Anda yakin ingin menghapus produk ini dari keranjang?",
+    confirmText: "Ya, Hapus",
+    cancelText: "Batal",
+    type: "danger",
+  });
+
+  if (!confirmed) return;
 
   try {
     const res = await ajaxPost("/api/cart/remove", {
@@ -244,10 +258,16 @@ async function removeItem(productId) {
         updateCartBadge(getTotalItems());
       }
     } else {
-      alert(res.data.message || "Gagal menghapus item");
+      await showAlert({
+        message: res.data.message || "Gagal menghapus item",
+        type: "error",
+      });
     }
   } catch (err) {
-    alert("Terjadi kesalahan saat menghapus item");
+    await showAlert({
+      message: "Terjadi kesalahan saat menghapus item",
+      type: "error",
+    });
   }
 }
 
@@ -287,13 +307,19 @@ async function handleCheckout() {
   const selectedCartItems = cartItems.filter((item) => selectedItems.has(item.product_id));
 
   if (selectedCartItems.length === 0) {
-    alert("Pilih produk yang ingin dibeli");
+    await showAlert({
+      message: "Pilih produk yang ingin dibeli",
+      type: "warning",
+    });
     return;
   }
 
   const outOfStock = selectedCartItems.filter((item) => item.stock === 0);
   if (outOfStock.length > 0) {
-    alert("Beberapa produk yang dipilih habis. Silakan hapus atau batalkan pilihan produk tersebut.");
+    await showAlert({
+      message: "Beberapa produk yang dipilih habis. Silakan hapus atau batalkan pilihan produk tersebut.",
+      type: "warning",
+    });
     return;
   }
 
