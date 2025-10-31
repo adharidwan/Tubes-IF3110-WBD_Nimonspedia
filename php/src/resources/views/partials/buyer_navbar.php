@@ -7,41 +7,6 @@
             </a>
         </div>
 
-        <div class="buyer-nav-search">
-            <div class="search-input-wrapper">
-                <input type="text" id="navSearchInput" placeholder="Cari produk, toko, atau kategori...">
-                <button id="navSearchBtn">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <path d="m21 21-4.35-4.35"></path>
-                    </svg>
-                </button>
-            </div>
-        </div>
-
-        <div class="filter-dropdown" id="filterDropdown">
-            <button class="filter-btn" id="filterBtn">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                </svg>
-                Filter
-            </button>
-            <div class="filter-content">
-                <label>Kategori (Pilih beberapa)</label>
-                <div id="navCategoryFilter" class="category-checkbox-group">
-                </div>
-                
-                <label>Rentang Harga</label>
-                <div class="price-range">
-                    <input type="number" id="navMinPrice" placeholder="Min">
-                    <span>-</span>
-                    <input type="number" id="navMaxPrice" placeholder="Maks">
-                </div>
-                
-                <button id="applyFilterBtn">Terapkan Filter</button>
-            </div>
-        </div>
-
         <div class="buyer-nav-actions">
             <div class="nav-balance" id="navBalance">Rp 0</div>
 
@@ -82,18 +47,6 @@
 document.addEventListener('DOMContentLoaded', function() {
     checkAuthStatus();
 
-    const filterDropdown = document.getElementById('filterDropdown');
-    const filterBtn = document.getElementById('filterBtn');
-    filterBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        filterDropdown.classList.toggle('active');
-    });
-
-    const filterContent = filterDropdown?.querySelector('.filter-content');
-    filterContent?.addEventListener('click', (e) => {
-        e.stopPropagation();
-    });
-
     const profileDropdown = document.getElementById('profileDropdown');
     const profileBtn = document.getElementById('profileBtn');
     profileBtn?.addEventListener('click', (e) => {
@@ -107,7 +60,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     document.addEventListener('click', () => {
-        filterDropdown?.classList.remove('active');
         profileDropdown?.classList.remove('active');
     });
 

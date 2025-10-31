@@ -16,6 +16,41 @@ $pageTitle = "Beranda Pembeli";
 <?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
 
 <main class="buyer-home-container">
+  <div class="home-search-filter-section">
+    <div class="home-search-wrapper">
+      <input type="text" id="homeSearchInput" placeholder="Cari produk, toko, atau kategori...">
+      <button id="homeSearchBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+      </button>
+    </div>
+    
+    <div class="home-filter-dropdown" id="homeFilterDropdown">
+      <button class="home-filter-btn" id="homeFilterBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        <span id="homeFilterLabel">Filter</span>
+      </button>
+      <div class="home-filter-content">
+        <label>Kategori (Pilih beberapa)</label>
+        <div id="homeCategoryFilter" class="category-checkbox-group">
+        </div>
+        
+        <label>Rentang Harga</label>
+        <div class="price-range">
+          <input type="number" id="homeMinPrice" placeholder="Min" min="0">
+          <span>-</span>
+          <input type="number" id="homeMaxPrice" placeholder="Maks" min="0">
+        </div>
+        
+        <button id="homeApplyFilterBtn" class="btn-apply-filter">Terapkan Filter</button>
+      </div>
+    </div>
+  </div>
+
   <section id="productGrid" class="product-grid">
     <p class="loading-text">Memuat produk...</p>
   </section>

@@ -289,6 +289,97 @@
 .category-checkbox-group::-webkit-scrollbar-thumb:hover {
   background: #a1a1a1;
 }
+
+/* Price Range Filter */
+.price-range {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.price-range input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.price-range span {
+  color: #666;
+  font-weight: 500;
+}
+
+.btn-apply-filter {
+  width: 100%;
+  background: #0055d4;
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.btn-apply-filter:hover {
+  background: #003da0;
+}
+
+/* Pagination */
+.pagination {
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #666;
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.page-btn {
+  padding: 8px 14px;
+  border: 2px solid #e0e0e0;
+  background: white;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+  min-width: 40px;
+}
+
+.page-btn:hover {
+  border-color: #0055d4;
+  color: #0055d4;
+  background: #f0f4ff;
+}
+
+.page-btn.active {
+  background: #0055d4;
+  color: white;
+  border-color: #0055d4;
+}
+
+.page-dots {
+  padding: 0 5px;
+  color: #999;
+  font-weight: 600;
+}
+
 /* Scrollbar styling for category filter */
 .category-filter::-webkit-scrollbar {
   width: 8px;

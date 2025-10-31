@@ -1,19 +1,19 @@
 let debounceTimeout;
 let currentPage = 1;
 
-const navSearchInput = document.getElementById("navSearchInput");
-const navCategoryFilter = document.getElementById("navCategoryFilter");
-const navMinPrice = document.getElementById("navMinPrice");
-const navMaxPrice = document.getElementById("navMaxPrice");
-const navSearchBtn = document.getElementById("navSearchBtn");
-const applyFilterBtn = document.getElementById("applyFilterBtn");
+const homeSearchInput = document.getElementById("homeSearchInput");
+const homeCategoryFilter = document.getElementById("homeCategoryFilter");
+const homeMinPrice = document.getElementById("homeMinPrice");
+const homeMaxPrice = document.getElementById("homeMaxPrice");
+const homeSearchBtn = document.getElementById("homeSearchBtn");
+const homeApplyFilterBtn = document.getElementById("homeApplyFilterBtn");
 
 async function fetchProducts(shouldScroll = false) {
-  const search = navSearchInput?.value.trim() || "";
-  const minPrice = navMinPrice?.value || "";
-  const maxPrice = navMaxPrice?.value || "";
+  const search = homeSearchInput?.value.trim() || "";
+  const minPrice = homeMinPrice?.value || "";
+  const maxPrice = homeMaxPrice?.value || "";
 
-  const categoryCheckboxes = document.querySelectorAll('#navCategoryFilter input[type="checkbox"]:checked');
+  const categoryCheckboxes = document.querySelectorAll('#homeCategoryFilter input[type="checkbox"]:checked');
   const categoryIds = Array.from(categoryCheckboxes).map((cb) => cb.value);
 
   const params = new URLSearchParams();
@@ -30,6 +30,8 @@ async function fetchProducts(shouldScroll = false) {
 
   const newUrl = `${window.location.pathname}?${params.toString()}`;
   window.history.pushState({ page: currentPage }, "", newUrl);
+
+  updateFilterLabel();
 
   const grid = document.getElementById("productGrid");
   grid.innerHTML = createLoadingSkeleton(12); // Loading skeleton
@@ -196,7 +198,7 @@ async function loadCategories() {
     const res = await ajaxGet("/api/categories");
 
     if (res.ok && res.data.success && res.data.data) {
-      const container = navCategoryFilter;
+      const container = homeCategoryFilter;
       container.innerHTML = ""; // Clear existing content
 
       res.data.data.forEach((cat) => {
@@ -217,9 +219,14 @@ async function loadCategories() {
         div.appendChild(label);
         container.appendChild(div);
 
+        checkbox.addEventListener("change", () => {
+          updateFilterLabel();
+        });
+
         div.addEventListener("click", (e) => {
-          if (e.target !== checkbox) {
+          if (e.target !== checkbox && e.target !== label) {
             checkbox.checked = !checkbox.checked;
+            checkbox.dispatchEvent(new Event("change"));
           }
         });
       });
@@ -229,7 +236,48 @@ async function loadCategories() {
   }
 }
 
-navSearchInput?.addEventListener("input", () => {
+function updateFilterLabel() {
+  const categoryCheckboxes = document.querySelectorAll('#homeCategoryFilter input[type="checkbox"]:checked');
+  const label = document.getElementById("homeFilterLabel");
+  const minPrice = homeMinPrice?.value || "";
+  const maxPrice = homeMaxPrice?.value || "";
+
+  let parts = [];
+
+  if (categoryCheckboxes.length > 0) {
+    parts.push(`${categoryCheckboxes.length} Kategori`);
+  }
+
+  if (minPrice || maxPrice) {
+    parts.push("Harga");
+  }
+
+  if (parts.length === 0) {
+    label.textContent = "Filter";
+  } else {
+    label.textContent = parts.join(", ");
+  }
+}
+
+// Setup dropdown toggle
+const homeFilterDropdown = document.getElementById("homeFilterDropdown");
+const homeFilterBtn = document.getElementById("homeFilterBtn");
+
+homeFilterBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  homeFilterDropdown?.classList.toggle("active");
+});
+
+const homeFilterContent = homeFilterDropdown?.querySelector(".home-filter-content");
+homeFilterContent?.addEventListener("click", (e) => {
+  e.stopPropagation();
+});
+
+document.addEventListener("click", () => {
+  homeFilterDropdown?.classList.remove("active");
+});
+
+homeSearchInput?.addEventListener("input", () => {
   clearTimeout(debounceTimeout);
   debounceTimeout = setTimeout(() => {
     currentPage = 1;
@@ -237,18 +285,18 @@ navSearchInput?.addEventListener("input", () => {
   }, 500);
 });
 
-navSearchBtn?.addEventListener("click", () => {
+homeSearchBtn?.addEventListener("click", () => {
   currentPage = 1;
   fetchProducts(false);
 });
 
-applyFilterBtn?.addEventListener("click", () => {
+homeApplyFilterBtn?.addEventListener("click", () => {
   currentPage = 1;
   fetchProducts(false);
-  document.getElementById("filterDropdown")?.classList.remove("active");
+  homeFilterDropdown?.classList.remove("active");
 });
 
-navSearchInput?.addEventListener("keypress", (e) => {
+homeSearchInput?.addEventListener("keypress", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
     currentPage = 1;
@@ -267,19 +315,20 @@ function loadFromURL() {
   const maxPrice = urlParams.get("max_price");
 
   if (page) currentPage = parseInt(page);
-  if (search && navSearchInput) navSearchInput.value = search;
+  if (search && homeSearchInput) homeSearchInput.value = search;
 
   if (categoryIds.length > 0) {
     setTimeout(() => {
       categoryIds.forEach((id) => {
-        const checkbox = document.querySelector(`#navCategoryFilter input[value="${id}"]`);
+        const checkbox = document.querySelector(`#homeCategoryFilter input[value="${id}"]`);
         if (checkbox) checkbox.checked = true;
       });
+      updateFilterLabel();
     }, 500);
   }
 
-  if (minPrice && navMinPrice) navMinPrice.value = minPrice;
-  if (maxPrice && navMaxPrice) navMaxPrice.value = maxPrice;
+  if (minPrice && homeMinPrice) homeMinPrice.value = minPrice;
+  if (maxPrice && homeMaxPrice) homeMaxPrice.value = maxPrice;
 }
 
 // Handle browser back/forward

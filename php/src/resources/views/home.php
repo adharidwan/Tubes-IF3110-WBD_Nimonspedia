@@ -68,7 +68,7 @@
             <div class="discovery-search">
                 <div class="search-wrapper">
                     <input type="text" id="homeSearchInput" placeholder="Cari produk..." />
-                    <button id="homeSearchBtn">🔍 Cari</button>
+                    <button id="homeSearchBtn">Cari</button>
                 </div>
                 
                 <div class="filter-group">

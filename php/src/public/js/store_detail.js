@@ -1,6 +1,8 @@
 let storeData = null;
 let allProducts = [];
 let categories = [];
+let currentPage = 1;
+const ITEMS_PER_PAGE = 12;
 
 async function loadStoreDetail() {
   try {
@@ -9,9 +11,10 @@ async function loadStoreDetail() {
     if (res.ok && res.data.success) {
       storeData = res.data.data;
       renderStoreInfo();
-      loadProducts();
+      loadFromURL();
       loadCategories();
       setupDropdownToggle();
+      setupFilterHandlers();
     } else {
       showError();
     }
@@ -19,6 +22,76 @@ async function loadStoreDetail() {
     console.error("Error loading store:", err);
     showError();
   }
+}
+
+function loadFromURL() {
+  const params = new URLSearchParams(window.location.search);
+
+  // Load search
+  const search = params.get("search");
+  if (search) {
+    document.getElementById("searchInput").value = search;
+  }
+
+  // Load price range
+  const minPrice = params.get("min_price");
+  const maxPrice = params.get("max_price");
+  if (minPrice) document.getElementById("minPrice").value = minPrice;
+  if (maxPrice) document.getElementById("maxPrice").value = maxPrice;
+
+  // Load page
+  const page = parseInt(params.get("page")) || 1;
+  currentPage = page;
+
+  // Load categories - will be checked after categories are loaded
+  loadProducts();
+}
+
+function updateURL() {
+  const params = new URLSearchParams();
+
+  const search = document.getElementById("searchInput").value.trim();
+  if (search) params.set("search", search);
+
+  const categoryCheckboxes = document.querySelectorAll('#storeCategoryFilter input[type="checkbox"]:checked');
+  const categoryIds = Array.from(categoryCheckboxes).map((cb) => cb.value);
+  if (categoryIds.length > 0) {
+    params.set("categories", categoryIds.join(","));
+  }
+
+  const minPrice = document.getElementById("minPrice").value;
+  const maxPrice = document.getElementById("maxPrice").value;
+  if (minPrice) params.set("min_price", minPrice);
+  if (maxPrice) params.set("max_price", maxPrice);
+
+  if (currentPage > 1) params.set("page", currentPage);
+
+  const newURL = `${window.location.pathname}?${params.toString()}`;
+  window.history.pushState({}, "", newURL);
+}
+
+function setupFilterHandlers() {
+  // Apply filter button
+  document.getElementById("applyStoreFilter")?.addEventListener("click", () => {
+    currentPage = 1;
+    loadProducts();
+    document.getElementById("storeCategoryDropdown").classList.remove("active");
+  });
+
+  // Price range inputs
+  document.getElementById("minPrice")?.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      currentPage = 1;
+      loadProducts();
+    }
+  });
+
+  document.getElementById("maxPrice")?.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") {
+      currentPage = 1;
+      loadProducts();
+    }
+  });
 }
 
 function setupDropdownToggle() {
@@ -75,33 +148,33 @@ function createLoadingSkeleton(count = 12) {
 
 async function loadProducts() {
   const search = document.getElementById("searchInput").value.trim();
+  const minPrice = document.getElementById("minPrice").value.trim();
+  const maxPrice = document.getElementById("maxPrice").value.trim();
 
   const categoryCheckboxes = document.querySelectorAll('#storeCategoryFilter input[type="checkbox"]:checked');
   const categoryIds = Array.from(categoryCheckboxes).map((cb) => cb.value);
 
-  console.log("Selected category IDs:", categoryIds);
-
   const params = new URLSearchParams();
   if (search) params.append("search", search);
+  if (minPrice) params.append("min_price", minPrice);
+  if (maxPrice) params.append("max_price", maxPrice);
   if (categoryIds.length > 0) {
     categoryIds.forEach((id) => params.append("category_id[]", id));
   }
-
-  const apiUrl = `/api/buyer/stores/${STORE_ID}/products?${params.toString()}`;
-  console.log("API URL:", apiUrl);
 
   const grid = document.getElementById("productsGrid");
   grid.innerHTML = createLoadingSkeleton(12);
 
   try {
-    const res = await ajaxGet(apiUrl);
-
-    console.log("API Response:", res);
+    const res = await ajaxGet(`/api/buyer/stores/${STORE_ID}/products?${params.toString()}`);
 
     if (res.ok && res.data.success) {
       allProducts = res.data.data;
       document.getElementById("productCount").textContent = res.data.data.length;
-      renderProducts(res.data.data);
+
+      updateURL();
+      renderProductsWithPagination(res.data.data);
+      updateFilterLabel();
     } else {
       grid.innerHTML = '<p class="loading-text">Gagal memuat produk</p>';
     }
@@ -109,6 +182,70 @@ async function loadProducts() {
     console.error("Error loading products:", err);
     grid.innerHTML = '<p class="loading-text">Gagal memuat produk</p>';
   }
+}
+
+function renderProductsWithPagination(products) {
+  const totalPages = Math.ceil(products.length / ITEMS_PER_PAGE);
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const paginatedProducts = products.slice(startIndex, endIndex);
+
+  renderProducts(paginatedProducts);
+  renderPagination(totalPages, products.length);
+}
+
+function renderPagination(totalPages, totalItems) {
+  const container = document.getElementById("storePagination");
+
+  if (totalPages <= 1) {
+    container.innerHTML = "";
+    return;
+  }
+
+  let html = '<div class="pagination-info">Halaman ' + currentPage + " dari " + totalPages + " (" + totalItems + " produk)</div>";
+  html += '<div class="pagination-buttons">';
+
+  // Previous button
+  if (currentPage > 1) {
+    html += '<button class="page-btn" data-page="' + (currentPage - 1) + '">‹ Sebelumnya</button>';
+  }
+
+  // Page numbers
+  let startPage = Math.max(1, currentPage - 2);
+  let endPage = Math.min(totalPages, currentPage + 2);
+
+  if (startPage > 1) {
+    html += '<button class="page-btn" data-page="1">1</button>';
+    if (startPage > 2) html += '<span class="page-dots">...</span>';
+  }
+
+  for (let i = startPage; i <= endPage; i++) {
+    const activeClass = i === currentPage ? "active" : "";
+    html += '<button class="page-btn ' + activeClass + '" data-page="' + i + '">' + i + "</button>";
+  }
+
+  if (endPage < totalPages) {
+    if (endPage < totalPages - 1) html += '<span class="page-dots">...</span>';
+    html += '<button class="page-btn" data-page="' + totalPages + '">' + totalPages + "</button>";
+  }
+
+  // Next button
+  if (currentPage < totalPages) {
+    html += '<button class="page-btn" data-page="' + (currentPage + 1) + '">Selanjutnya ›</button>';
+  }
+
+  html += "</div>";
+  container.innerHTML = html;
+
+  // Add click handlers
+  container.querySelectorAll(".page-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentPage = parseInt(btn.dataset.page);
+      renderProductsWithPagination(allProducts);
+      updateURL();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
 }
 
 function renderProducts(products) {
@@ -197,37 +334,59 @@ async function loadCategories() {
 
         // Add change listener to checkbox
         checkbox.addEventListener("change", () => {
-          updateCategoryLabel();
-          loadProducts();
+          updateFilterLabel();
         });
 
         // Clicking the div (not checkbox or label) toggles checkbox
         div.addEventListener("click", (e) => {
           if (e.target !== checkbox && e.target !== label) {
             checkbox.checked = !checkbox.checked;
-            updateCategoryLabel();
-            loadProducts();
+            updateFilterLabel();
           }
         });
       });
+
+      // Check categories from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const categoryParam = urlParams.get("categories");
+      if (categoryParam) {
+        const categoryIds = categoryParam.split(",");
+        categoryIds.forEach((id) => {
+          const checkbox = document.getElementById(`store_cat_${id}`);
+          if (checkbox) checkbox.checked = true;
+        });
+        updateFilterLabel();
+      }
     }
   } catch (err) {
     console.error("Error loading categories:", err);
   }
 }
 
-function updateCategoryLabel() {
+function updateFilterLabel() {
   const checkboxes = document.querySelectorAll('#storeCategoryFilter input[type="checkbox"]:checked');
   const label = document.getElementById("categoryFilterLabel");
+  const minPrice = document.getElementById("minPrice").value;
+  const maxPrice = document.getElementById("maxPrice").value;
 
-  if (checkboxes.length === 0) {
-    label.textContent = "Semua Kategori";
-  } else if (checkboxes.length === 1) {
+  let parts = [];
+
+  if (checkboxes.length === 1) {
     const categoryId = parseInt(checkboxes[0].value);
     const category = categories.find((cat) => cat.category_id === categoryId);
-    label.textContent = category ? category.category_name : "Kategori Dipilih";
+    parts.push(category ? category.category_name : "1 Kategori");
+  } else if (checkboxes.length > 1) {
+    parts.push(`${checkboxes.length} Kategori`);
+  }
+
+  if (minPrice || maxPrice) {
+    parts.push("Harga");
+  }
+
+  if (parts.length === 0) {
+    label.textContent = "Filter";
   } else {
-    label.textContent = `${checkboxes.length} Kategori Dipilih`;
+    label.textContent = parts.join(", ");
   }
 }
 

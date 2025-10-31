@@ -92,7 +92,7 @@ class Product
         return $stmt->fetchColumn();
     }
 
-    public function getByStoreId($store_id, $search = '', $category_ids = null) {
+    public function getByStoreId($store_id, $search = '', $category_ids = null, $min_price = null, $max_price = null) {
         $query = "
             SELECT 
                 p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
@@ -119,6 +119,16 @@ class Product
                 $params[$placeholder] = (int)$cid;
             }
             $query .= " AND c.category_id IN (" . implode(',', $placeholders) . ")";
+        }
+        
+        if ($min_price !== null) {
+            $query .= " AND p.price >= :min_price";
+            $params[':min_price'] = (int)$min_price;
+        }
+        
+        if ($max_price !== null) {
+            $query .= " AND p.price <= :max_price";
+            $params[':max_price'] = (int)$max_price;
         }
         
         $query .= " ORDER BY p.created_at DESC";

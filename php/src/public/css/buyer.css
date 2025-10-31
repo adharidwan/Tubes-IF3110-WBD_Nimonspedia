@@ -381,11 +381,171 @@ a {
   background: #003da0;
 }
 
+/* Home Search & Filter Section */
+.home-search-filter-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px 5% 20px;
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.home-search-wrapper {
+  flex: 1;
+  min-width: 300px;
+  display: flex;
+  gap: 0;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s;
+}
+
+.home-search-wrapper:focus-within {
+  border-color: #0055d4;
+  box-shadow: 0 4px 12px rgba(0, 85, 212, 0.15);
+}
+
+.home-search-wrapper input {
+  flex: 1;
+  border: none;
+  padding: 14px 18px;
+  font-size: 15px;
+  outline: none;
+  font-family: "Poppins", sans-serif;
+}
+
+.home-search-wrapper button {
+  background: #0055d4;
+  border: none;
+  padding: 14px 24px;
+  cursor: pointer;
+  transition: background 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-search-wrapper button:hover {
+  background: #003da0;
+}
+
+.home-search-wrapper button svg {
+  display: block;
+  stroke: white;
+}
+
+/* Home Filter Dropdown - Using same style as navbar filter */
+.home-filter-dropdown {
+  position: relative;
+}
+
+.home-filter-btn {
+  background: white;
+  border: 1px solid #ddd;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+  min-width: 120px;
+}
+
+.home-filter-btn:hover {
+  border-color: #0055d4;
+  color: #0055d4;
+}
+
+.home-filter-btn svg {
+  flex-shrink: 0;
+}
+
+.home-filter-content {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 15px;
+  min-width: 280px;
+  margin-top: 5px;
+  z-index: 1000;
+}
+
+.home-filter-dropdown.active .home-filter-content {
+  display: block;
+}
+
+.home-filter-content label {
+  display: block;
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.home-filter-content .category-checkbox-group {
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.home-filter-content .price-range {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.home-filter-content .price-range input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.home-filter-content .price-range span {
+  color: #666;
+  font-weight: 500;
+}
+
+.home-filter-content .btn-apply-filter {
+  width: 100%;
+  background: #0055d4;
+  color: white;
+  border: none;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.home-filter-content .btn-apply-filter:hover {
+  background: #003da0;
+}
+
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 20px;
-  padding: 40px 5%;
+  padding: 20px 5% 40px;
   max-width: 1200px;
   margin: 0 auto;
 }

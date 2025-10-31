@@ -54,6 +54,8 @@ class BuyerStoreController {
 
         try {
             $search = $_GET['search'] ?? '';
+            $minPrice = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? (int)$_GET['min_price'] : null;
+            $maxPrice = isset($_GET['max_price']) && $_GET['max_price'] !== '' ? (int)$_GET['max_price'] : null;
 
             $categoryIds = null;
             if (isset($_GET['category_id'])) {
@@ -64,7 +66,7 @@ class BuyerStoreController {
                 }
             }
 
-            $products = $this->product->getByStoreId($storeId, $search, $categoryIds);
+            $products = $this->product->getByStoreId($storeId, $search, $categoryIds, $minPrice, $maxPrice);
 
             http_response_code(200);
             echo json_encode([

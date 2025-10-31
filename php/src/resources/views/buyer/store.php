@@ -65,12 +65,21 @@ if (!$storeId) {
                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                             </svg>
-                            <span id="categoryFilterLabel">Semua Kategori</span>
+                            <span id="categoryFilterLabel">Filter</span>
                         </button>
                         <div class="filter-content">
                             <label>Kategori (Pilih beberapa)</label>
                             <div id="storeCategoryFilter" class="category-checkbox-group">
                             </div>
+                            
+                            <label>Rentang Harga</label>
+                            <div class="price-range">
+                                <input type="number" id="minPrice" placeholder="Min" min="0">
+                                <span>-</span>
+                                <input type="number" id="maxPrice" placeholder="Maks" min="0">
+                            </div>
+                            
+                            <button id="applyStoreFilter" class="btn-apply-filter">Terapkan Filter</button>
                         </div>
                     </div>
                 </div>
@@ -78,6 +87,7 @@ if (!$storeId) {
             <div id="productsGrid" class="products-grid">
                 <p class="loading-text">Memuat produk...</p>
             </div>
+            <div class="pagination" id="storePagination"></div>
         </div>
     </div>
 </main>
