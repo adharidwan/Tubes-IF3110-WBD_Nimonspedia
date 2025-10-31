@@ -279,6 +279,23 @@
   padding: 10px;
 }
 
+.store-link {
+  color: #007bff;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 500;
+}
+
+.store-link:hover {
+  color: #0056b3;
+  text-decoration: underline;
+}
+
+.store-link:active {
+  color: #004085;
+}
+
 .quantity-input::-webkit-inner-spin-button,
 .quantity-input::-webkit-outer-spin-button {
   -webkit-appearance: none;

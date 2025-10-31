@@ -57,13 +57,18 @@ function renderProduct() {
     }
   };
 
-  document.getElementById("productName").textContent = product.product_name;
-  document.getElementById("productPrice").textContent = `Rp ${product.price.toLocaleString("id-ID")}`;
-  document.getElementById("storeName").textContent = product.store_name;
-  document.getElementById("storeDescription").textContent = product.store_description || "Tidak ada deskripsi toko";
-  document.getElementById("productCategory").textContent = product.category_name || "Uncategorized";
-
-  const stockElement = document.getElementById("productStock");
+  document.getElementById('productName').textContent = product.product_name;
+  document.getElementById('productPrice').textContent = `Rp ${product.price.toLocaleString('id-ID')}`;
+  
+  // Setup store link
+  const storeLink = document.getElementById('storeLink');
+  storeLink.textContent = product.store_name;
+  storeLink.href = `/store/${product.store_id}`;
+  
+  document.getElementById('storeDescription').textContent = product.store_description || 'Tidak ada deskripsi toko';
+  document.getElementById('productCategory').textContent = product.category_name || 'Uncategorized';
+  
+  const stockElement = document.getElementById('productStock');
   stockElement.textContent = product.stock;
   if (product.stock === 0) {
     stockElement.classList.add("out-of-stock");

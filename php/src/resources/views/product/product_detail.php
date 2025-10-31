@@ -50,7 +50,7 @@ if (!$productId) {
 
                     <div class="product-store">
                         <span class="store-label">Toko:</span>
-                        <span id="storeName" class="store-name"></span>
+                        <a href="#" id="storeLink" class="store-name store-link"></a>
                     </div>
 
                     <div class="store-description">

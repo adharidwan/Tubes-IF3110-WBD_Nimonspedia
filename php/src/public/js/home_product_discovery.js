@@ -78,13 +78,10 @@ function createLoadingSkeleton(count = 8) {
 function renderProducts(products) {
   const grid = document.getElementById("homeProductGrid");
   grid.innerHTML = "";
-
   products.forEach((p) => {
     const card = document.createElement("div");
     card.className = `product-card ${p.stock <= 0 ? "out-of-stock" : ""}`;
-
     const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" ? p.main_image_path : "/images/no-image.png";
-
     card.innerHTML = `
       <img 
         src="${imageSrc}" 
@@ -95,15 +92,25 @@ function renderProducts(products) {
       <div class="card-body">
         <h4>${p.product_name}</h4>
         <p class="price">Rp ${p.price.toLocaleString("id-ID")}</p>
-        <p class="store">${p.store_name || "Toko ID: " + p.store_id}</p>
+        <p class="store store-link" data-store-id="${p.store_id}">${p.store_name || "Toko ID: " + p.store_id}</p>
         <p class="stock">Stok: ${p.stock}</p>
       </div>
     `;
-
-    card.addEventListener("click", () => {
-      window.location.href = `/product/${p.product_id}`;
+    
+    // Event listener untuk card 
+    card.addEventListener("click", (e) => {
+      if (!e.target.classList.contains('store-link')) {
+        window.location.href = `/product/${p.product_id}`;
+      }
     });
-
+    
+    // Event listener untuk nama toko
+    const storeElement = card.querySelector('.store-link');
+    storeElement.addEventListener("click", (e) => {
+      e.stopPropagation(); // stop bubbling ke card
+      window.location.href = `/store/${p.store_id}`;
+    });
+    
     grid.appendChild(card);
   });
 }
