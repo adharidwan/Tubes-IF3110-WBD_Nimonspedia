@@ -57,7 +57,7 @@ function renderProducts(items) {
         const productDiv = document.createElement("div");
         productDiv.className = "product-item";
         productDiv.innerHTML = `
-            <img src="${item.image_url}" alt="${item.name}" class="product-image" onerror="this.src="/image/placeholder.jpg"">
+            <img src="${item.image_url}" alt="${item.name}" class="product-image" onerror="this.src="/image/logo.png"">
             <div class="product-details">
                 <h4 class="product-name">${item.name}</h4>
                 <p class="product-store">${item.store_name}</p>

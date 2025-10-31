@@ -30,7 +30,7 @@ if (!$storeId) {
     <div id="storeContent" class="store-content" style="display: none;">
         <div class="store-header">
             <div class="store-logo-wrapper">
-                <img id="storeLogo" src="" alt="Store Logo" class="store-logo" onerror="this.src='/image/placeholder.jpg'">
+                <img id="storeLogo" src="" alt="Store Logo" class="store-logo" onerror="this.src='/image/logo.png'">
             </div>
             <div class="store-info">
                 <h1 id="storeName" class="store-name"></h1>

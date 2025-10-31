@@ -62,7 +62,7 @@ function renderOrders(orders) {
         displayItems.forEach(item => {
             itemsHtml += `
                 <div class="order-item">
-                    <img src="${item.main_image_path || '/image/placeholder.jpg'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/placeholder.jpg'">
+                    <img src="${item.main_image_path || '/image/logo.png'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/logo.png'">
                     <div class="item-details">
                         <div class="item-name">${item.product_name}</div>
                         <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString('id-ID')}</div>
@@ -137,7 +137,7 @@ function renderOrderDetail(order) {
         totalItems += parseInt(item.quantity);
         itemsHtml += `
             <div class="order-item">
-                <img src="${item.main_image_path || '/image/placeholder.jpg'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/placeholder.jpg'">
+                <img src="${item.main_image_path || '/image/logo.png'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/logo.png'">
                 <div class="item-details">
                     <div class="item-name">${item.product_name}</div>
                     <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString('id-ID')} = Rp ${parseInt(item.subtotal).toLocaleString('id-ID')}</div>
