@@ -38,7 +38,7 @@ if (preg_match('#^/buyer/product/(\d+)$#', $uri, $matches)) {
     exit;
 }
 
-if (preg_match('#^/buyer/store/(\d+)$#', $uri, $matches)) {
+if (preg_match('#^/store/(\d+)$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     require __DIR__ . '/resources/views/buyer/store.php';
     exit;
