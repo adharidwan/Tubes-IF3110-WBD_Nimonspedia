@@ -1,5 +1,6 @@
 let cartItems = [];
 let selectedItems = new Set();
+let updateTimeouts = {};
 
 document.addEventListener("DOMContentLoaded", function () {
   loadCart();
@@ -196,35 +197,54 @@ async function updateSelectionInDB(productId, isSelected) {
   }
 }
 
-async function updateQuantity(productId, newQuantity) {
+function updateQuantity(productId, newQuantity) {
   if (newQuantity < 1) return;
 
-  try {
-    const res = await ajaxPost("/api/cart/update", {
-      product_id: productId,
-      quantity: newQuantity,
-    });
+  const item = cartItems.find((i) => i.product_id === productId);
+  if (!item) return;
 
-    if (res.ok && res.data.success) {
-      const item = cartItems.find((i) => i.product_id === productId);
-      if (item) {
-        item.quantity = newQuantity;
-        renderCartItems();
-        updateSummary();
+  if (newQuantity > item.stock) {
+    showAlert({
+      message: `Stok tidak mencukupi. Maksimal ${item.stock} item`,
+      type: "warning",
+    });
+    return;
+  }
+
+  if (updateTimeouts[productId]) {
+    clearTimeout(updateTimeouts[productId]);
+  }
+
+  item.quantity = newQuantity;
+  renderCartItems();
+  updateSummary();
+
+  updateTimeouts[productId] = setTimeout(async () => {
+    try {
+      const res = await ajaxPost("/api/cart/update", {
+        product_id: productId,
+        quantity: newQuantity,
+      });
+
+      if (!res.ok || !res.data.success) {
+        await showAlert({
+          message: res.data.message || "Gagal mengupdate jumlah",
+          type: "error",
+        });
+        await loadCart();
+      } else {
         updateCartBadge(getTotalItems());
       }
-    } else {
+    } catch (err) {
       await showAlert({
-        message: res.data.message || "Gagal mengupdate jumlah",
+        message: "Terjadi kesalahan saat mengupdate jumlah",
         type: "error",
       });
+      await loadCart();
     }
-  } catch (err) {
-    await showAlert({
-      message: "Terjadi kesalahan saat mengupdate jumlah",
-      type: "error",
-    });
-  }
+
+    delete updateTimeouts[productId];
+  }, 600);
 }
 
 async function removeItem(productId) {
