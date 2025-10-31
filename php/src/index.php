@@ -38,6 +38,14 @@ if (preg_match('#^/buyer/product/(\d+)$#', $uri, $matches)) {
     exit;
 }
 
+if (preg_match('#^/buyer/store/(\d+)$#', $uri, $matches)) {
+    $_GET['id'] = $matches[1];
+    require __DIR__ . '/resources/views/buyer/store.php';
+    exit;
+}
+
+// Handle guest store detail (TODO)
+
 // Check if it's an API route
 if (strpos($uri, '/api/') === 0) {
     Router::dispatch();

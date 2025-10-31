@@ -1,0 +1,82 @@
+<?php
+require_once __DIR__ . '/../../../bootstrap/app.php';
+$pageTitle = "Detail Toko";
+$storeId = $_GET['id'] ?? null;
+if (!$storeId) {
+    header('Location: /buyer/home');
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $pageTitle; ?> - Nimonspedia</title>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/buyer.css">
+    <link rel="stylesheet" href="/css/store_detail.css">
+</head>
+<body>
+<?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
+<main class="store-detail-container">
+    <div id="loadingState" class="loading-state">
+        <p>Memuat detail toko...</p>
+    </div>
+    <div id="errorState" class="error-state" style="display: none;">
+        <p>Toko tidak ditemukan</p>
+        <a href="/buyer/home" class="btn-back">Kembali ke Beranda</a>
+    </div>
+    <div id="storeContent" class="store-content" style="display: none;">
+        <div class="store-header">
+            <div class="store-logo-wrapper">
+                <img id="storeLogo" src="" alt="Store Logo" class="store-logo" onerror="this.src='/image/placeholder.jpg'">
+            </div>
+            <div class="store-info">
+                <h1 id="storeName" class="store-name"></h1>
+                <p id="storeDescription" class="store-description"></p>
+                <div class="store-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Produk</span>
+                        <span id="productCount" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Bergabung</span>
+                        <span id="joinDate" class="stat-value">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="store-products-section">
+            <div class="products-header">
+                <h2 class="section-title">Produk Toko</h2>
+                <div class="products-controls">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="Cari produk di toko ini...">
+                        <button id="searchBtn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <path d="m21 21-4.35-4.35"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <select id="categoryFilter">
+                        <option value="">Semua Kategori</option>
+                    </select>
+                </div>
+            </div>
+            <div id="productsGrid" class="products-grid">
+                <p class="loading-text">Memuat produk...</p>
+            </div>
+        </div>
+    </div>
+</main>
+<footer>
+    <p>© 2025 Nimonspedia. Semua hak cipta dilindungi.</p>
+</footer>
+<script>
+    const STORE_ID = <?= json_encode($storeId); ?>;
+</script>
+<script src="/js/store_detail.js"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BuyerStoreController;
 use App\Http\Controllers\BuyerOrderController;
 use App\Http\Controllers\BuyerController;
 use App\Http\Controllers\CategoryController;
@@ -129,6 +130,9 @@ Router::post('/api/profile/password', ProfileController::class, 'changePassword'
 
 Router::get('/api/buyer/balance', BuyerController::class, 'getBalance', [AuthMiddleware::class]);
 Router::post('/api/buyer/topup', BuyerController::class, 'topUp', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+
+Router::get('/api/buyer/stores/{id}', BuyerStoreController::class, 'show', [AuthMiddleware::class]);
+Router::get('/api/buyer/stores/{id}/products', BuyerStoreController::class, 'getProducts', [AuthMiddleware::class]);
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();
