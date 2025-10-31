@@ -79,7 +79,7 @@ function renderProducts(products) {
 
   products.forEach((p) => {
     const card = document.createElement("div");
-    card.className = `product-card ${p.stock <= 0 ? "out-of-stock" : ""}`;
+    card.className = `product-card ${p.stock <= 0 ? "out-of-stack" : ""}`;
 
     const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" ? p.main_image_path : "/images/no-image.png";
 
@@ -93,7 +93,9 @@ function renderProducts(products) {
       <div class="card-body">
         <h4>${p.product_name}</h4>
         <p class="price">Rp ${p.price.toLocaleString("id-ID")}</p>
-        <p class="store">${p.store_name || "Toko ID: " + p.store_id}</p>
+        <p class="store" onclick="event.stopPropagation(); window.location.href='/buyer/store/${p.store_id}'" style="cursor: pointer; color: #0055D4; transition: all 0.2s;">
+          ${p.store_name || "Toko ID: " + p.store_id}
+        </p>
         <p class="stock">Stok: ${p.stock}</p>
       </div>
     `;
@@ -105,7 +107,6 @@ function renderProducts(products) {
     grid.appendChild(card);
   });
 }
-
 function renderPagination(pagination) {
   const container = document.getElementById("pagination");
   container.innerHTML = "";
