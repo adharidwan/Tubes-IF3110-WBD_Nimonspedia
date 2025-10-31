@@ -239,4 +239,35 @@ class Order {
         // Bind sebagai string
         return $stmt->execute([':delivery_time' => $delivery_time, ':order_id' => $order_id, ':store_id' => $store_id]);
     }
+
+    public function getOrderByIdForBuyer($order_id) {
+        $query = "
+            SELECT o.order_id, o.buyer_id, o.store_id, o.total_price, o.status, 
+                o.shipping_address, o.created_at, o.confirmed_at, o.delivery_time, 
+                o.received_at, o.reject_reason,
+                s.store_name, s.store_logo_path
+            FROM {$this->orderTable} o
+            JOIN stores s ON o.store_id = s.store_id
+            WHERE o.order_id = :order_id
+            LIMIT 1
+        ";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute([':order_id' => $order_id]);
+        return $stmt->fetch(\PDO::FETCH_ASSOC);
+    }
+
+    public function getOrderItemsWithDetails($orderId) {
+        $query = "
+            SELECT oi.product_id, oi.quantity, oi.price_at_order, oi.subtotal,
+                p.product_name, p.main_image_path
+            FROM {$this->itemTable} oi
+            JOIN products p ON oi.product_id = p.product_id
+            WHERE oi.order_id = :order_id
+        ";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute([':order_id' => $orderId]);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    }
 }

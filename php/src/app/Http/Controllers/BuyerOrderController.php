@@ -73,7 +73,7 @@ class BuyerOrderController {
         $buyerId = $this->requireBuyer();
 
         try {
-            $order = $this->order->getOrderById($orderId);
+            $order = $this->order->getOrderByIdForBuyer($orderId);
             
             if (!$order) {
                 http_response_code(404);
@@ -93,7 +93,7 @@ class BuyerOrderController {
                 return;
             }
 
-            $order['items'] = $this->order->getOrderItems($orderId);
+            $order['items'] = $this->order->getOrderItemsWithDetails($orderId);
 
             http_response_code(200);
             echo json_encode([
