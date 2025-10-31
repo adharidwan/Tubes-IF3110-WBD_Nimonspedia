@@ -83,6 +83,7 @@ $pageTitle = "Kelola Produk";
 
 <!-- Include Quill library -->
 <script src="https://cdn.quilljs.com/2.0.3/quill.js"></script>
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/seller_product_form.js"></script>
 </body>
 </html>

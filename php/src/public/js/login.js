@@ -31,31 +31,23 @@ document.addEventListener("DOMContentLoaded", function () {
       };
 
       try {
-        const response = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(formData),
-        });
+        const res = await ajaxPost("/api/auth/login", formData);
 
-        const data = await response.json();
-
-        if (data.success) {
-          if (data.csrf_token) {
+        if (res.ok && res.data.success) {
+          if (res.data.csrf_token) {
             const csrfMeta = document.querySelector('meta[name="csrf-token"]');
             if (csrfMeta) {
-              csrfMeta.setAttribute("content", data.csrf_token);
+              csrfMeta.setAttribute("content", res.data.csrf_token);
             }
           }
 
           messageDiv.innerHTML = '<div class="alert alert-success">Login berhasil! Mengalihkan...</div>';
 
           setTimeout(() => {
-            window.location.href = data.data.role === "BUYER" ? "/buyer/home" : "/seller/dashboard";
+            window.location.href = res.data.data.role === "BUYER" ? "/buyer/home" : "/seller/dashboard";
           }, 1000);
         } else {
-          messageDiv.innerHTML = `<div class="alert alert-error">${data.message}</div>`;
+          messageDiv.innerHTML = `<div class="alert alert-error">${res.data.message || "Login gagal"}</div>`;
           submitBtn.disabled = false;
           form.classList.remove("loading");
         }

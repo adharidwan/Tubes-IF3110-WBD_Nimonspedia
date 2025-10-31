@@ -68,6 +68,7 @@ $pageTitle = "Keranjang Belanja";
 </main>
 
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/buyer_cart.js"></script>
 </body>
 </html>

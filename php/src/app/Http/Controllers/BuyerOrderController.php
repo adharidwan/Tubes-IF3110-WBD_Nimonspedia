@@ -135,12 +135,12 @@ class BuyerOrderController {
                 return;
             }
 
-            $cartItems = $this->cart->getByBuyerId($buyerId);
+            $cartItems = $this->cart->getSelectedItems($buyerId);
             
             if (empty($cartItems)) {
                 $this->conn->rollBack();
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Cart is empty']);
+                echo json_encode(['success' => false, 'message' => 'No items selected for checkout']);
                 return;
             }
 
@@ -197,7 +197,7 @@ class BuyerOrderController {
                 ];
             }
 
-            $this->cart->clear($buyerId);
+            $this->cart->clearSelected($buyerId);
 
             $this->conn->commit();
 

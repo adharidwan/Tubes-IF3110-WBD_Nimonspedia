@@ -104,29 +104,28 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       try {
-        const response = await fetch("/api/auth/register", {
+        const res = await ajax("/api/auth/register", {
           method: "POST",
           body: formData,
+          isFormData: true,
         });
 
-        const data = await response.json();
-
-        if (data.success) {
+        if (res.ok && res.data.success) {
           // Update CSRF token untuk session baru (setelah register)
-          if (data.csrf_token) {
+          if (res.data.csrf_token) {
             const csrfMeta = document.querySelector('meta[name="csrf-token"]');
             if (csrfMeta) {
-              csrfMeta.setAttribute("content", data.csrf_token);
+              csrfMeta.setAttribute("content", res.data.csrf_token);
             }
           }
 
           messageDiv.innerHTML = '<div class="alert alert-success">Registrasi berhasil! Mengalihkan...</div>';
 
           setTimeout(() => {
-            window.location.href = data.data.role === "BUYER" ? "/buyer/home" : "/seller/dashboard";
+            window.location.href = res.data.data.role === "BUYER" ? "/buyer/home" : "/seller/dashboard";
           }, 1000);
         } else {
-          messageDiv.innerHTML = `<div class="alert alert-error">${data.message}</div>`;
+          messageDiv.innerHTML = `<div class="alert alert-error">${res.data.message || "Registrasi gagal"}</div>`;
           submitBtn.disabled = false;
           btnText.style.display = "inline";
           btnSpinner.style.display = "none";

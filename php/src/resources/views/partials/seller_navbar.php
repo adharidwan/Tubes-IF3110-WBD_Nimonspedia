@@ -30,9 +30,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if(logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             try {
-                const response = await fetch('/api/auth/logout', { method: 'GET' });
-                const data = await response.json();
-                if(data.success) {
+                const res = await ajaxGet('/api/auth/logout');
+                if(res.ok && res.data.success) {
                     window.location.href = '/login';
                 }
             } catch (error) {

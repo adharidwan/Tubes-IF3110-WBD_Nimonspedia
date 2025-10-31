@@ -31,7 +31,14 @@ class BuyerProductController {
             $offset = ($page - 1) * $limit;
             
             $search = isset($_GET['search']) ? trim($_GET['search']) : '';
-            $category_id = isset($_GET['category_id']) && $_GET['category_id'] !== '' ? intval($_GET['category_id']) : null;
+            
+            $category_ids = [];
+            if (isset($_GET['category_id']) && $_GET['category_id'] !== '') {
+                $category_ids = [intval($_GET['category_id'])];
+            } elseif (isset($_GET['category_id']) && is_array($_GET['category_id'])) {
+                $category_ids = array_map('intval', array_filter($_GET['category_id']));
+            }
+            
             $min_price = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? max(0, intval($_GET['min_price'])) : null;
             $max_price = isset($_GET['max_price']) && $_GET['max_price'] !== '' ? max(0, intval($_GET['max_price'])) : null;
             
@@ -44,10 +51,10 @@ class BuyerProductController {
             
             $product = new Product();
             
-            $totalCount = $product->getCount($search, $category_id, $min_price, $max_price);
+            $totalCount = $product->getCount($search, $category_ids, $min_price, $max_price);
             $totalPages = ceil($totalCount / $limit);
             
-            $products = $product->getPaginated($page, $limit, $search, $category_id, $min_price, $max_price);
+            $products = $product->getPaginated($page, $limit, $search, $category_ids, $min_price, $max_price);
 
             http_response_code(200);
             echo json_encode([

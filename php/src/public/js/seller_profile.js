@@ -103,13 +103,12 @@ function initializeEventListeners() {
 
 async function loadProfile() {
   try {
-    const res = await fetch("/api/profile");
-    const data = await res.json();
+    const res = await ajaxGet("/api/profile");
 
-    console.log("Profile data loaded:", data);
+    console.log("Profile data loaded:", res.data);
 
-    if (data.success && data.data) {
-      profileData = data.data;
+    if (res.ok && res.data.success && res.data.data) {
+      profileData = res.data.data;
       populateForm();
     } else {
       showToast("Gagal memuat data profil", "error");
@@ -266,28 +265,18 @@ async function updateStore(data) {
   btn.disabled = true;
 
   try {
-    const res = await fetch("/api/profile/store/update", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-      credentials: "same-origin", // Ensure cookies are sent
-    });
+    const res = await ajaxPost("/api/profile/store/update", data);
 
     // Check for 401 Unauthorized
     if (res.status === 401) {
-      const errorData = await res.json().catch(() => ({ message: "Unauthorized" }));
-      showToast(errorData.message || "Sesi Anda telah berakhir. Silakan login kembali.", "error");
+      showToast(res.data.message || "Sesi Anda telah berakhir. Silakan login kembali.", "error");
       setTimeout(() => {
         window.location.href = "/login";
       }, 2000);
       return;
     }
 
-    const result = await res.json();
-
-    if (result.success) {
+    if (res.ok && res.data.success) {
       showToast("Informasi toko berhasil diperbarui", "success");
 
       // Reload profile data from server to get fresh data
@@ -296,12 +285,12 @@ async function updateStore(data) {
       // Exit edit mode
       cancelStoreEdit();
     } else {
-      if (result.errors) {
-        Object.keys(result.errors).forEach((field) => {
-          showFieldError(field, result.errors[field]);
+      if (res.data.errors) {
+        Object.keys(res.data.errors).forEach((field) => {
+          showFieldError(field, res.data.errors[field]);
         });
       } else {
-        showToast(result.message || "Gagal memperbarui toko", "error");
+        showToast(res.data.message || "Gagal memperbarui toko", "error");
       }
     }
   } catch (err) {
@@ -347,17 +336,9 @@ async function updateProfile(data) {
   btn.disabled = true;
 
   try {
-    const res = await fetch("/api/profile/update", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
+    const res = await ajaxPost("/api/profile/update", data);
 
-    const result = await res.json();
-
-    if (result.success) {
+    if (res.ok && res.data.success) {
       showToast("Profil berhasil diperbarui", "success");
 
       // Reload profile data from server to get fresh data
@@ -366,12 +347,12 @@ async function updateProfile(data) {
       // Exit edit mode
       cancelProfileEdit();
     } else {
-      if (result.errors) {
-        Object.keys(result.errors).forEach((field) => {
-          showFieldError(field, result.errors[field]);
+      if (res.data.errors) {
+        Object.keys(res.data.errors).forEach((field) => {
+          showFieldError(field, res.data.errors[field]);
         });
       } else {
-        showToast(result.message || "Gagal memperbarui profil", "error");
+        showToast(res.data.message || "Gagal memperbarui profil", "error");
       }
     }
   } catch (err) {
@@ -436,28 +417,20 @@ async function changePassword(data) {
   btn.disabled = true;
 
   try {
-    const res = await fetch("/api/profile/password", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
+    const res = await ajaxPost("/api/profile/password", data);
 
-    const result = await res.json();
-
-    if (result.success) {
+    if (res.ok && res.data.success) {
       showToast("Password berhasil diubah", "success");
 
       // Clear password form
       document.getElementById("passwordForm").reset();
     } else {
-      if (result.errors) {
-        Object.keys(result.errors).forEach((field) => {
-          showFieldError(field, result.errors[field]);
+      if (res.data.errors) {
+        Object.keys(res.data.errors).forEach((field) => {
+          showFieldError(field, res.data.errors[field]);
         });
       } else {
-        showToast(result.message || "Gagal mengubah password", "error");
+        showToast(res.data.message || "Gagal mengubah password", "error");
       }
     }
   } catch (err) {

@@ -10,15 +10,21 @@ const applyFilterBtn = document.getElementById("applyFilterBtn");
 
 async function fetchProducts(shouldScroll = false) {
   const search = navSearchInput?.value.trim() || "";
-  const categoryId = navCategoryFilter?.value || "";
   const minPrice = navMinPrice?.value || "";
   const maxPrice = navMaxPrice?.value || "";
+
+  const categoryCheckboxes = document.querySelectorAll('#navCategoryFilter input[type="checkbox"]:checked');
+  const categoryIds = Array.from(categoryCheckboxes).map((cb) => cb.value);
 
   const params = new URLSearchParams();
   params.append("page", currentPage);
 
   if (search) params.append("search", search);
-  if (categoryId) params.append("category_id", categoryId);
+
+  if (categoryIds.length > 0) {
+    categoryIds.forEach((id) => params.append("category_id[]", id));
+  }
+
   if (minPrice) params.append("min_price", minPrice);
   if (maxPrice) params.append("max_price", maxPrice);
 
@@ -29,19 +35,18 @@ async function fetchProducts(shouldScroll = false) {
   grid.innerHTML = createLoadingSkeleton(12); // Loading skeleton
 
   try {
-    const res = await fetch(`/api/products?${params.toString()}`);
-    const data = await res.json();
+    const res = await ajaxGet(`/api/products?${params.toString()}`);
 
-    if (!data.success || !data.data || data.data.length === 0) {
+    if (!res.ok || !res.data.success || !res.data.data || res.data.data.length === 0) {
       grid.innerHTML = `<p class="loading-text">Tidak ada produk ditemukan.</p>`;
       document.getElementById("pagination").innerHTML = "";
       return;
     }
 
-    renderProducts(data.data);
+    renderProducts(res.data.data);
 
-    if (data.pagination) {
-      renderPagination(data.pagination);
+    if (res.data.pagination) {
+      renderPagination(res.data.pagination);
     } else {
       document.getElementById("pagination").innerHTML = "";
     }
@@ -93,7 +98,9 @@ function renderProducts(products) {
       <div class="card-body">
         <h4>${p.product_name}</h4>
         <p class="price">Rp ${p.price.toLocaleString("id-ID")}</p>
-        <p class="store" onclick="event.stopPropagation(); window.location.href='/buyer/store/${p.store_id}'" style="cursor: pointer; color: #0055D4; transition: all 0.2s;">
+        <p class="store" onclick="event.stopPropagation(); window.location.href='/buyer/store/${
+          p.store_id
+        }'" style="cursor: pointer; color: #0055D4; transition: all 0.2s;">
           ${p.store_name || "Toko ID: " + p.store_id}
         </p>
         <p class="stock">Stok: ${p.stock}</p>
@@ -192,18 +199,40 @@ function createPageButton(pageNum, pagination) {
 
 async function loadCategories() {
   try {
-    const res = await fetch("/api/categories");
-    const data = await res.json();
+    const res = await ajaxGet("/api/categories");
 
-    if (data.success && data.data) {
-      data.data.forEach((cat) => {
-        const option = document.createElement("option");
-        option.value = cat.category_id;
-        option.textContent = cat.category_name;
-        navCategoryFilter.appendChild(option);
+    if (res.ok && res.data.success && res.data.data) {
+      const container = navCategoryFilter;
+      container.innerHTML = ""; // Clear existing content
+
+      res.data.data.forEach((cat) => {
+        const div = document.createElement("div");
+        div.className = "category-checkbox-item";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = `cat_${cat.category_id}`;
+        checkbox.value = cat.category_id;
+        checkbox.name = "category_ids";
+
+        const label = document.createElement("label");
+        label.htmlFor = `cat_${cat.category_id}`;
+        label.textContent = cat.category_name;
+
+        div.appendChild(checkbox);
+        div.appendChild(label);
+        container.appendChild(div);
+
+        div.addEventListener("click", (e) => {
+          if (e.target !== checkbox) {
+            checkbox.checked = !checkbox.checked;
+          }
+        });
       });
     }
-  } catch (err) {}
+  } catch (err) {
+    console.error("Error loading categories:", err);
+  }
 }
 
 navSearchInput?.addEventListener("input", () => {
@@ -239,13 +268,22 @@ function loadFromURL() {
 
   const page = urlParams.get("page");
   const search = urlParams.get("search");
-  const categoryId = urlParams.get("category_id");
+  const categoryIds = urlParams.getAll("category_id[]");
   const minPrice = urlParams.get("min_price");
   const maxPrice = urlParams.get("max_price");
 
   if (page) currentPage = parseInt(page);
   if (search && navSearchInput) navSearchInput.value = search;
-  if (categoryId && navCategoryFilter) navCategoryFilter.value = categoryId;
+
+  if (categoryIds.length > 0) {
+    setTimeout(() => {
+      categoryIds.forEach((id) => {
+        const checkbox = document.querySelector(`#navCategoryFilter input[value="${id}"]`);
+        if (checkbox) checkbox.checked = true;
+      });
+    }, 500);
+  }
+
   if (minPrice && navMinPrice) navMinPrice.value = minPrice;
   if (maxPrice && navMaxPrice) navMaxPrice.value = maxPrice;
 }

@@ -91,6 +91,15 @@ class SellerOrderController {
                 return;
             }
 
+            $items = $this->orderModel->getItemsByOrderId($id);
+            
+            foreach ($items as $item) {
+                $reduced = $this->productModel->reduceStock($item['product_id'], $item['quantity']);
+                if (!$reduced) {
+                    throw new Exception('Gagal mengurangi stok produk');
+                }
+            }
+
             // Update status dan set timestamp confirmed_at
             $success = $this->orderModel->updateOrderStatus($id, $store_id, 'approved', 'confirmed_at');
 

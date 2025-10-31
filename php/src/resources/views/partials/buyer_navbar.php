@@ -27,10 +27,9 @@
                 Filter
             </button>
             <div class="filter-content">
-                <label>Kategori</label>
-                <select id="navCategoryFilter">
-                    <option value="">Semua Kategori</option>
-                </select>
+                <label>Kategori (Pilih beberapa)</label>
+                <div id="navCategoryFilter" class="category-checkbox-group">
+                </div>
                 
                 <label>Rentang Harga</label>
                 <div class="price-range">
@@ -78,6 +77,7 @@
     </div>
 </nav>
 
+<script src="/js/ajax-helper.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     checkAuthStatus();
@@ -114,10 +114,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const logoutBtn = document.getElementById('logoutBtn');
     logoutBtn?.addEventListener('click', async () => {
         try {
-            const res = await fetch('/api/auth/logout', { 
-                method: 'GET'
-            });
-            const data = await res.json();
+            const res = await ajaxGet('/api/auth/logout');
+            const data = res.data;
             if (data.success) {
                 window.location.href = '/login';
             }
@@ -127,13 +125,18 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     loadCartCount();
-    loadBalance();
+    loadNavbarBalance();
+    
+    // Listen for balance update events
+    document.addEventListener('balanceUpdated', function(e) {
+        updateNavbarBalance(e.detail.balance);
+    });
 });
 
 async function checkAuthStatus() {
     try {
-        const res = await fetch('/api/auth/check');
-        const data = await res.json();
+        const res = await ajaxGet('/api/auth/check');
+        const data = res.data;
         if (data.success && data.user) {
             document.getElementById('authButtons').style.display = 'none';
             document.getElementById('profileDropdown').style.display = 'block';
@@ -154,8 +157,8 @@ async function checkAuthStatus() {
 
 async function loadCartCount() {
     try {
-        const res = await fetch('/api/cart/count');
-        const data = await res.json();
+        const res = await ajaxGet('/api/cart/count');
+        const data = res.data;
         if (data.success && data.count > 0) {
             const badge = document.getElementById('cartBadge');
             badge.textContent = data.count;
@@ -166,15 +169,22 @@ async function loadCartCount() {
     }
 }
 
-async function loadBalance() {
+async function loadNavbarBalance() {
     try {
-        const res = await fetch('/api/buyer/balance');
-        const data = await res.json();
+        const res = await ajaxGet('/api/buyer/balance');
+        const data = res.data;
         if (data.success && data.balance !== undefined) {
-            document.getElementById('navBalance').textContent = "Rp " + data.balance.toLocaleString('id-ID');
+            updateNavbarBalance(data.balance);
         }
     } catch (err) {
         console.error('Error loading balance:', err);
+    }
+}
+
+function updateNavbarBalance(balance) {
+    const navBalanceElement = document.getElementById('navBalance');
+    if (navBalanceElement) {
+        navBalanceElement.textContent = "Rp " + balance.toLocaleString('id-ID');
     }
 }
 </script>

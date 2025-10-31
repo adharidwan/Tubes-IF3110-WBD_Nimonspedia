@@ -16,6 +16,7 @@ class Cart {
                     c.cart_item_id, 
                     c.product_id, 
                     c.quantity,
+                    c.is_selected,
                     p.product_name AS name, 
                     p.price, 
                     p.main_image_path AS image_url, 
@@ -106,5 +107,52 @@ class Cart {
         }
         
         return ['success' => true];
+    }
+    
+    public function updateSelection($buyerId, $productId, $isSelected) {
+        $query = "UPDATE {$this->table} SET is_selected = :is_selected WHERE buyer_id = :buyer_id AND product_id = :product_id";
+        $stmt = $this->conn->prepare($query);
+        return $stmt->execute([
+            ':is_selected' => $isSelected ? 'true' : 'false',
+            ':buyer_id' => $buyerId,
+            ':product_id' => $productId
+        ]);
+    }
+    
+    public function getSelectedItems($buyerId) {
+        try {
+            $query = "
+                SELECT 
+                    c.cart_item_id, 
+                    c.product_id, 
+                    c.quantity,
+                    c.is_selected,
+                    p.product_name AS name, 
+                    p.price, 
+                    p.main_image_path AS image_url, 
+                    p.stock,
+                    p.store_id,
+                    s.store_name,
+                    (p.price * c.quantity) AS total_price
+                FROM {$this->table} c
+                JOIN products p ON c.product_id = p.product_id
+                JOIN stores s ON p.store_id = s.store_id
+                WHERE c.buyer_id = :buyer_id AND c.is_selected = TRUE
+                ORDER BY c.created_at DESC
+            ";
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':buyer_id', $buyerId);
+            $stmt->execute();
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            error_log('Cart getSelectedItems error: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+    
+    public function clearSelected($buyerId) {
+        $query = "DELETE FROM {$this->table} WHERE buyer_id = :buyer_id AND is_selected = TRUE";
+        $stmt = $this->conn->prepare($query);
+        return $stmt->execute([':buyer_id' => $buyerId]);
     }
 }

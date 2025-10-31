@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS cart_items (
     buyer_id INTEGER NOT NULL,
     product_id INTEGER NOT NULL,
     quantity INTEGER NOT NULL DEFAULT 1,
+    is_selected BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (buyer_id) REFERENCES users(user_id) ON DELETE CASCADE,
@@ -84,6 +85,7 @@ CREATE TABLE IF NOT EXISTS cart_items (
 );
 
 CREATE INDEX idx_cart_items_buyer ON cart_items(buyer_id);
+CREATE INDEX idx_cart_items_selected ON cart_items(buyer_id, is_selected);
 
 -- Table: Orders
 CREATE TABLE IF NOT EXISTS orders (

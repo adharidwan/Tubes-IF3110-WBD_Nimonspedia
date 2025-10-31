@@ -77,6 +77,7 @@ if (!$storeId) {
 <script>
     const STORE_ID = <?= json_encode($storeId); ?>;
 </script>
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/store_detail.js"></script>
 </body>
 </html>

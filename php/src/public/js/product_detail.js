@@ -2,104 +2,103 @@ let product = null;
 let maxStock = 0;
 let isLoggedIn = false;
 
-document.addEventListener('DOMContentLoaded', async function() {
-  await checkProductAuth(); 
+document.addEventListener("DOMContentLoaded", async function () {
+  await checkProductAuth();
   loadProduct();
-  document.getElementById('btnDecrease')?.addEventListener('click', decreaseQuantity);
-  document.getElementById('btnIncrease')?.addEventListener('click', increaseQuantity);
-  document.getElementById('btnAddToCart')?.addEventListener('click', addToCart);
+  document.getElementById("btnDecrease")?.addEventListener("click", decreaseQuantity);
+  document.getElementById("btnIncrease")?.addEventListener("click", increaseQuantity);
+  document.getElementById("btnAddToCart")?.addEventListener("click", addToCart);
 });
 
 async function checkProductAuth() {
   try {
-    const res = await fetch('/api/auth/check');
-    const data = await res.json();
-    isLoggedIn = data.success && data.user;
+    const res = await ajaxGet("/api/auth/check");
+    isLoggedIn = res.ok && res.data.success && res.data.user;
   } catch {
     isLoggedIn = false;
   }
 }
 
 async function loadProduct() {
-  const loadingState = document.getElementById('loadingState');
-  const errorState = document.getElementById('errorState');
-  const productContent = document.getElementById('productContent');
+  const loadingState = document.getElementById("loadingState");
+  const errorState = document.getElementById("errorState");
+  const productContent = document.getElementById("productContent");
 
   try {
-    const res = await fetch(`/api/products/${PRODUCT_ID}`);
-    const data = await res.json();
+    const res = await ajaxGet(`/api/products/${PRODUCT_ID}`);
 
-    if (!data.success || !data.data) {
-      loadingState.style.display = 'none';
-      errorState.style.display = 'block';
+    if (!res.ok || !res.data.success || !res.data.data) {
+      loadingState.style.display = "none";
+      errorState.style.display = "block";
       return;
     }
 
-    product = data.data;
+    product = res.data.data;
     maxStock = product.stock;
 
-    loadingState.style.display = 'none';
-    productContent.style.display = 'block';
+    loadingState.style.display = "none";
+    productContent.style.display = "block";
     renderProduct();
   } catch {
-    loadingState.style.display = 'none';
-    errorState.style.display = 'block';
+    loadingState.style.display = "none";
+    errorState.style.display = "block";
   }
 }
 
 function renderProduct() {
-  const imageSrc = product.main_image_path && product.main_image_path.trim() !== '' ? product.main_image_path : '/images/no-image.png';
-  const mainImage = document.getElementById('mainImage');
+  const imageSrc =
+    product.main_image_path && product.main_image_path.trim() !== "" ? product.main_image_path : "/images/no-image.png";
+  const mainImage = document.getElementById("mainImage");
   mainImage.src = imageSrc;
-  mainImage.onerror = function() {
+  mainImage.onerror = function () {
     if (!this.dataset.fallback) {
       this.dataset.fallback = true;
-      this.src = '/images/no-image.png';
+      this.src = "/images/no-image.png";
     }
   };
 
-  document.getElementById('productName').textContent = product.product_name;
-  document.getElementById('productPrice').textContent = `Rp ${product.price.toLocaleString('id-ID')}`;
-  document.getElementById('storeName').textContent = product.store_name;
-  document.getElementById('storeDescription').textContent = product.store_description || 'Tidak ada deskripsi toko';
-  document.getElementById('productCategory').textContent = product.category_name || 'Uncategorized';
-  
-  const stockElement = document.getElementById('productStock');
+  document.getElementById("productName").textContent = product.product_name;
+  document.getElementById("productPrice").textContent = `Rp ${product.price.toLocaleString("id-ID")}`;
+  document.getElementById("storeName").textContent = product.store_name;
+  document.getElementById("storeDescription").textContent = product.store_description || "Tidak ada deskripsi toko";
+  document.getElementById("productCategory").textContent = product.category_name || "Uncategorized";
+
+  const stockElement = document.getElementById("productStock");
   stockElement.textContent = product.stock;
   if (product.stock === 0) {
-    stockElement.classList.add('out-of-stock');
-    stockElement.textContent = 'Habis';
+    stockElement.classList.add("out-of-stock");
+    stockElement.textContent = "Habis";
   } else if (product.stock < 5) {
-    stockElement.classList.add('low-stock');
+    stockElement.classList.add("low-stock");
   }
-  
-  const descriptionElement = document.getElementById('productDescription');
-  descriptionElement.innerHTML = product.description || '<p>Tidak ada deskripsi</p>';
-  
+
+  const descriptionElement = document.getElementById("productDescription");
+  descriptionElement.innerHTML = product.description || "<p>Tidak ada deskripsi</p>";
+
   updateQuantityButtons();
-  
+
   // Handle guest user vs logged in user
-  const addToCartBtn = document.getElementById('btnAddToCart');
-  const guestMessage = document.getElementById('guestMessage');
-  
-  console.log('Rendering product - isLoggedIn:', isLoggedIn); // Debug log
-  
+  const addToCartBtn = document.getElementById("btnAddToCart");
+  const guestMessage = document.getElementById("guestMessage");
+
+  console.log("Rendering product - isLoggedIn:", isLoggedIn); // Debug log
+
   if (isLoggedIn) {
-    addToCartBtn.style.display = 'flex';
-    guestMessage.style.display = 'none';
-    
+    addToCartBtn.style.display = "flex";
+    guestMessage.style.display = "none";
+
     if (product.stock === 0) {
       addToCartBtn.disabled = true;
-      addToCartBtn.textContent = 'Stok Habis';
+      addToCartBtn.textContent = "Stok Habis";
     }
   } else {
-    addToCartBtn.style.display = 'none';
-    guestMessage.style.display = 'block';
+    addToCartBtn.style.display = "none";
+    guestMessage.style.display = "block";
   }
 }
 
 function decreaseQuantity() {
-  const quantityInput = document.getElementById('quantity');
+  const quantityInput = document.getElementById("quantity");
   let currentValue = parseInt(quantityInput.value);
   if (currentValue > 1) {
     quantityInput.value = currentValue - 1;
@@ -108,7 +107,7 @@ function decreaseQuantity() {
 }
 
 function increaseQuantity() {
-  const quantityInput = document.getElementById('quantity');
+  const quantityInput = document.getElementById("quantity");
   let currentValue = parseInt(quantityInput.value);
   if (currentValue < maxStock) {
     quantityInput.value = currentValue + 1;
@@ -117,78 +116,74 @@ function increaseQuantity() {
 }
 
 function updateQuantityButtons() {
-  const quantityInput = document.getElementById('quantity');
+  const quantityInput = document.getElementById("quantity");
   const currentValue = parseInt(quantityInput.value);
-  document.getElementById('btnDecrease').disabled = currentValue <= 1;
-  document.getElementById('btnIncrease').disabled = currentValue >= maxStock || maxStock === 0;
+  document.getElementById("btnDecrease").disabled = currentValue <= 1;
+  document.getElementById("btnIncrease").disabled = currentValue >= maxStock || maxStock === 0;
 }
 
 async function addToCart() {
-  const quantity = parseInt(document.getElementById('quantity').value);
-  const addToCartBtn = document.getElementById('btnAddToCart');
+  const quantity = parseInt(document.getElementById("quantity").value);
+  const addToCartBtn = document.getElementById("btnAddToCart");
   const originalText = addToCartBtn.innerHTML;
   addToCartBtn.disabled = true;
-  addToCartBtn.textContent = 'Menambahkan...';
+  addToCartBtn.textContent = "Menambahkan...";
 
   try {
-    const res = await fetch('/api/cart', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ product_id: PRODUCT_ID, quantity })
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast('Produk berhasil ditambahkan ke keranjang!', 'success');
+    const res = await ajaxPost("/api/cart", { product_id: PRODUCT_ID, quantity });
+
+    if (res.ok && res.data.success) {
+      showToast("Produk berhasil ditambahkan ke keranjang!", "success");
       updateCartBadge();
     } else {
-      showToast((data.message || 'Gagal menambahkan ke keranjang'), 'error');
+      showToast(res.data.message || "Gagal menambahkan ke keranjang", "error");
     }
   } catch {
-    showToast('Terjadi kesalahan saat menambahkan ke keranjang', 'error');
+    showToast("Terjadi kesalahan saat menambahkan ke keranjang", "error");
   } finally {
     addToCartBtn.disabled = false;
     addToCartBtn.innerHTML = originalText;
   }
 }
 
-function showToast(message, type = 'info') {
+function showToast(message, type = "info") {
   // Remove existing toast if any
-  const existingToast = document.querySelector('.toast-notification');
+  const existingToast = document.querySelector(".toast-notification");
   if (existingToast) {
     existingToast.remove();
   }
 
-  const toast = document.createElement('div');
+  const toast = document.createElement("div");
   toast.className = `toast-notification toast-${type}`;
   toast.textContent = message;
   document.body.appendChild(toast);
 
   // Trigger animation
-  setTimeout(() => toast.classList.add('show'), 10);
+  setTimeout(() => toast.classList.add("show"), 10);
 
   // Auto remove after 3 seconds
   setTimeout(() => {
-    toast.classList.remove('show');
+    toast.classList.remove("show");
     setTimeout(() => toast.remove(), 300);
   }, 3000);
 }
 
 async function updateCartBadge() {
   try {
-    const res = await fetch('/api/cart/count');
-    const data = await res.json();
-    if (data.success) {
-      const badge = document.getElementById('cartBadge');
+    const res = await ajaxGet("/api/cart/count");
+
+    if (res.ok && res.data.success) {
+      const badge = document.getElementById("cartBadge");
       if (badge) {
-        if (data.count > 0) {
-          badge.textContent = data.count;
-          badge.style.display = 'block';
+        if (res.data.count > 0) {
+          badge.textContent = res.data.count;
+          badge.style.display = "block";
         } else {
-          badge.style.display = 'none';
+          badge.style.display = "none";
         }
       }
     }
   } catch {
-    console.error('Failed to update cart badge');
+    console.error("Failed to update cart badge");
   }
 }

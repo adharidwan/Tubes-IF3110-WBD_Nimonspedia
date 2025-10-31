@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use PDO;
-use PDOException;
+use \PDO;
+use \PDOException;
 use Exception;
 
 class Product
@@ -257,7 +257,7 @@ class Product
         }
     }
 
-    public function getCount($search = '', $category_id = null, $min_price = null, $max_price = null) {
+    public function getCount($search = '', $category_ids = null, $min_price = null, $max_price = null) {
         $query = "SELECT COUNT(DISTINCT p.product_id) as total 
                   FROM {$this->table} p
                   LEFT JOIN category_items ci ON p.product_id = ci.product_id
@@ -271,9 +271,14 @@ class Product
             $params[':search'] = "%{$search}%";
         }
         
-        if ($category_id) {
-            $query .= " AND ci.category_id = :category_id";
-            $params[':category_id'] = $category_id;
+        if ($category_ids && is_array($category_ids) && count($category_ids) > 0) {
+            $placeholders = [];
+            foreach ($category_ids as $index => $cat_id) {
+                $key = ":category_id_{$index}";
+                $placeholders[] = $key;
+                $params[$key] = $cat_id;
+            }
+            $query .= " AND ci.category_id IN (" . implode(', ', $placeholders) . ")";
         }
         
         if ($min_price !== null) {
@@ -293,13 +298,13 @@ class Product
             }
             $stmt->execute();
             return $stmt->fetchColumn();
-        } catch (PDOException $e) {
+        } catch (\PDOException $e) {
             error_log("Product getCount error: " . $e->getMessage());
             return 0;
         }
     }
 
-    public function getPaginated($page = 1, $limit = 12, $search = '', $category_id = null, $min_price = null, $max_price = null) {
+    public function getPaginated($page = 1, $limit = 12, $search = '', $category_ids = null, $min_price = null, $max_price = null) {
         $offset = ($page - 1) * $limit;
         
         $query = "SELECT DISTINCT p.product_id, p.product_name, p.description, p.price, p.stock, 
@@ -318,9 +323,14 @@ class Product
             $params[':search'] = "%{$search}%";
         }
         
-        if ($category_id) {
-            $query .= " AND ci.category_id = :category_id";
-            $params[':category_id'] = $category_id;
+        if ($category_ids && is_array($category_ids) && count($category_ids) > 0) {
+            $placeholders = [];
+            foreach ($category_ids as $index => $cat_id) {
+                $key = ":category_id_{$index}";
+                $placeholders[] = $key;
+                $params[$key] = $cat_id;
+            }
+            $query .= " AND ci.category_id IN (" . implode(', ', $placeholders) . ")";
         }
         
         if ($min_price !== null) {
@@ -343,11 +353,11 @@ class Product
             foreach ($params as $key => $value) {
                 $stmt->bindValue($key, $value);
             }
-            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
-            $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+            $stmt->bindValue(':limit', $limit, \PDO::PARAM_INT);
+            $stmt->bindValue(':offset', $offset, \PDO::PARAM_INT);
             $stmt->execute();
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $e) {
             error_log("Product getPaginated error: " . $e->getMessage());
             return [];
         }

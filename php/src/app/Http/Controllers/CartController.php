@@ -181,4 +181,37 @@ class CartController {
             ]);
         }
     }
+    
+    public function updateSelection() {
+        header('Content-Type: application/json');
+        $buyerId = $this->requireBuyer();
+        
+        $input = $this->getJsonInput();
+        $productId = $input['product_id'] ?? null;
+        $isSelected = isset($input['is_selected']) ? (bool)$input['is_selected'] : true;
+
+        if (!$productId) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Product ID is required'
+            ]);
+            return;
+        }
+
+        try {
+            $this->cart->updateSelection($buyerId, $productId, $isSelected);
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'message' => 'Selection updated'
+            ]);
+        } catch (\Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to update selection'
+            ]);
+        }
+    }
 }

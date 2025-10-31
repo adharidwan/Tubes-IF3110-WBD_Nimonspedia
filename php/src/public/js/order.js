@@ -1,81 +1,82 @@
 let allOrders = [];
-let currentFilter = '';
+let currentFilter = "";
 
 async function loadOrders() {
-    try {
-        const res = await fetch('/api/buyer/orders');
-        const data = await res.json();
+  try {
+    const res = await ajaxGet("/api/buyer/orders");
 
-        if (data.success) {
-            allOrders = data.data;
-            filterOrders(currentFilter);
-        } else {
-            showEmpty();
-        }
-    } catch (err) {
-        console.error('Error loading orders:', err);
-        document.getElementById('ordersList').innerHTML = '<p class="loading-text">Gagal memuat pesanan</p>';
+    if (res.ok && res.data.success) {
+      allOrders = res.data.data;
+      filterOrders(currentFilter);
+    } else {
+      showEmpty();
     }
+  } catch (err) {
+    console.error("Error loading orders:", err);
+    document.getElementById("ordersList").innerHTML = '<p class="loading-text">Gagal memuat pesanan</p>';
+  }
 }
 
 function filterOrders(status) {
-    currentFilter = status;
-    
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.classList.remove('active');
-        if (btn.dataset.status === status) {
-            btn.classList.add('active');
-        }
-    });
+  currentFilter = status;
 
-    const filtered = status ? allOrders.filter(o => o.status === status) : allOrders;
-    
-    if (filtered.length === 0) {
-        showEmpty();
-    } else {
-        renderOrders(filtered);
+  document.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.classList.remove("active");
+    if (btn.dataset.status === status) {
+      btn.classList.add("active");
     }
+  });
+
+  const filtered = status ? allOrders.filter((o) => o.status === status) : allOrders;
+
+  if (filtered.length === 0) {
+    showEmpty();
+  } else {
+    renderOrders(filtered);
+  }
 }
 
 function renderOrders(orders) {
-    const container = document.getElementById('ordersList');
-    container.innerHTML = '';
+  const container = document.getElementById("ordersList");
+  container.innerHTML = "";
 
-    orders.forEach(order => {
-        const card = document.createElement('div');
-        card.className = 'order-card';
-        card.onclick = () => showOrderDetail(order.order_id);
+  orders.forEach((order) => {
+    const card = document.createElement("div");
+    card.className = "order-card";
+    card.onclick = () => showOrderDetail(order.order_id);
 
-        const statusClass = `status-${order.status.replace('_', '-')}`;
-        const statusText = getStatusText(order.status);
-        const orderDate = new Date(order.created_at).toLocaleDateString('id-ID', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+    const statusClass = `status-${order.status.replace("_", "-")}`;
+    const statusText = getStatusText(order.status);
+    const orderDate = new Date(order.created_at).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
 
-        let itemsHtml = '';
-        const displayItems = order.items.slice(0, 2);
-        
-        displayItems.forEach(item => {
-            itemsHtml += `
+    let itemsHtml = "";
+    const displayItems = order.items.slice(0, 2);
+
+    displayItems.forEach((item) => {
+      itemsHtml += `
                 <div class="order-item">
-                    <img src="${item.main_image_path || '/image/placeholder.jpg'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/placeholder.jpg'">
+                    <img src="/image/logo.png" alt="${item.product_name}" class="item-image" onerror="this.src='/image/logo.png'">
                     <div class="item-details">
                         <div class="item-name">${item.product_name}</div>
-                        <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString('id-ID')}</div>
+                        <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString(
+        "id-ID"
+      )}</div>
                     </div>
                 </div>
             `;
-        });
+    });
 
-        if (order.items.length > 2) {
-            itemsHtml += `<div class="more-items-text">+${order.items.length - 2} produk lainnya</div>`;
-        }
+    if (order.items.length > 2) {
+      itemsHtml += `<div class="more-items-text">+${order.items.length - 2} produk lainnya</div>`;
+    }
 
-        card.innerHTML = `
+    card.innerHTML = `
             <div class="order-header">
                 <div class="order-info">
                     <div class="order-id">${order.order_id}</div>
@@ -88,67 +89,70 @@ function renderOrders(orders) {
                 ${itemsHtml}
             </div>
             <div class="order-footer">
-                <div class="order-total">Rp ${parseInt(order.total_price).toLocaleString('id-ID')}</div>
-                <button class="btn-detail" onclick="event.stopPropagation(); showOrderDetail(${order.order_id})">Lihat Detail</button>
+                <div class="order-total">Rp ${parseInt(order.total_price).toLocaleString("id-ID")}</div>
+                <button class="btn-detail" onclick="event.stopPropagation(); showOrderDetail(${
+                  order.order_id
+                })">Lihat Detail</button>
             </div>
         `;
 
-        container.appendChild(card);
-    });
+    container.appendChild(card);
+  });
 }
 
 async function showOrderDetail(orderId) {
-    const modal = document.getElementById('orderDetailModal');
-    const content = document.getElementById('orderDetailContent');
-    
-    modal.classList.add('active');
-    content.innerHTML = '<p class="loading-text">Memuat detail...</p>';
+  const modal = document.getElementById("orderDetailModal");
+  const content = document.getElementById("orderDetailContent");
 
-    try {
-        const res = await fetch(`/api/buyer/orders/${orderId}`);
-        const data = await res.json();
+  modal.classList.add("active");
+  content.innerHTML = '<p class="loading-text">Memuat detail...</p>';
 
-        if (data.success) {
-            renderOrderDetail(data.data);
-        } else {
-            content.innerHTML = '<p class="loading-text">Gagal memuat detail</p>';
-        }
-    } catch (err) {
-        console.error('Error loading order detail:', err);
-        content.innerHTML = '<p class="loading-text">Gagal memuat detail</p>';
+  try {
+    const res = await ajaxGet(`/api/buyer/orders/${orderId}`);
+
+    if (res.ok && res.data.success) {
+      renderOrderDetail(res.data.data);
+    } else {
+      content.innerHTML = '<p class="loading-text">Gagal memuat detail</p>';
     }
+  } catch (err) {
+    console.error("Error loading order detail:", err);
+    content.innerHTML = '<p class="loading-text">Gagal memuat detail</p>';
+  }
 }
 
 function renderOrderDetail(order) {
-    const content = document.getElementById('orderDetailContent');
-    const statusText = getStatusText(order.status);
-    const orderDate = new Date(order.created_at).toLocaleDateString('id-ID', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    });
+  const content = document.getElementById("orderDetailContent");
+  const statusText = getStatusText(order.status);
+  const orderDate = new Date(order.created_at).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
-    let itemsHtml = '';
-    let totalItems = 0;
-    
-    order.items.forEach(item => {
-        totalItems += parseInt(item.quantity);
-        itemsHtml += `
+  let itemsHtml = "";
+  let totalItems = 0;
+
+  order.items.forEach((item) => {
+    totalItems += parseInt(item.quantity);
+    itemsHtml += `
             <div class="order-item">
-                <img src="${item.main_image_path || '/image/placeholder.jpg'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/placeholder.jpg'">
+                <img src="/image/logo.png" alt="${item.product_name}" class="item-image" onerror="this.src='/image/logo.png'">
                 <div class="item-details">
                     <div class="item-name">${item.product_name}</div>
-                    <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString('id-ID')} = Rp ${parseInt(item.subtotal).toLocaleString('id-ID')}</div>
+                    <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString(
+      "id-ID"
+    )} = Rp ${parseInt(item.subtotal).toLocaleString("id-ID")}</div>
                 </div>
             </div>
         `;
-    });
+  });
 
-    let rejectReasonHtml = '';
-    if (order.status === 'rejected' && order.reject_reason) {
-        rejectReasonHtml = `
+  let rejectReasonHtml = "";
+  if (order.status === "rejected" && order.reject_reason) {
+    rejectReasonHtml = `
             <div class="detail-section">
                 <h4>Alasan Penolakan</h4>
                 <div class="address-box" style="background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%); border-color: #ffcccc; color: #721C24;">
@@ -156,24 +160,24 @@ function renderOrderDetail(order) {
                 </div>
             </div>
         `;
-    }
+  }
 
-    let deliveryTimeHtml = '';
-    if (order.delivery_time) {
-        const deliveryDate = new Date(order.delivery_time).toLocaleDateString('id-ID', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
-        deliveryTimeHtml = `
+  let deliveryTimeHtml = "";
+  if (order.delivery_time) {
+    const deliveryDate = new Date(order.delivery_time).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+    deliveryTimeHtml = `
             <div class="detail-row">
                 <span class="detail-label">Estimasi Pengiriman</span>
                 <span class="detail-value">${deliveryDate}</span>
             </div>
         `;
-    }
+  }
 
-    content.innerHTML = `
+  content.innerHTML = `
         <div class="detail-section">
             <h4>Informasi Pesanan</h4>
             <div class="detail-row">
@@ -213,30 +217,32 @@ function renderOrderDetail(order) {
             <h4>Rincian Pembayaran</h4>
             <div class="detail-row">
                 <span class="detail-label">Subtotal Produk</span>
-                <span class="detail-value">Rp ${parseInt(order.total_price).toLocaleString('id-ID')}</span>
+                <span class="detail-value">Rp ${parseInt(order.total_price).toLocaleString("id-ID")}</span>
             </div>
             <div class="detail-row" style="border-top: 2px solid #f0f0f0; padding-top: 15px; margin-top: 10px;">
                 <span class="detail-label" style="font-size: 18px; font-weight: 700; color: #222;">Total Pembayaran</span>
-                <span class="detail-value" style="font-size: 20px; color: #0055D4;">Rp ${parseInt(order.total_price).toLocaleString('id-ID')}</span>
+                <span class="detail-value" style="font-size: 20px; color: #0055D4;">Rp ${parseInt(
+                  order.total_price
+                ).toLocaleString("id-ID")}</span>
             </div>
         </div>
     `;
 }
 
 function getStatusText(status) {
-    const statusMap = {
-        'waiting_approval': 'Menunggu Persetujuan',
-        'approved': 'Disetujui',
-        'on_delivery': 'Sedang Dikirim',
-        'received': 'Selesai',
-        'rejected': 'Ditolak'
-    };
-    return statusMap[status] || status;
+  const statusMap = {
+    waiting_approval: "Menunggu Persetujuan",
+    approved: "Disetujui",
+    on_delivery: "Sedang Dikirim",
+    received: "Selesai",
+    rejected: "Ditolak",
+  };
+  return statusMap[status] || status;
 }
 
 function showEmpty() {
-    const container = document.getElementById('ordersList');
-    container.innerHTML = `
+  const container = document.getElementById("ordersList");
+  container.innerHTML = `
         <div class="empty-state">
             <div class="empty-icon">📦</div>
             <div class="empty-text">Belum ada pesanan</div>
@@ -245,20 +251,20 @@ function showEmpty() {
     `;
 }
 
-document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        filterOrders(btn.dataset.status);
-    });
+document.querySelectorAll(".filter-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    filterOrders(btn.dataset.status);
+  });
 });
 
-document.getElementById('closeDetailModal')?.addEventListener('click', () => {
-    document.getElementById('orderDetailModal').classList.remove('active');
+document.getElementById("closeDetailModal")?.addEventListener("click", () => {
+  document.getElementById("orderDetailModal").classList.remove("active");
 });
 
-document.getElementById('orderDetailModal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'orderDetailModal') {
-        document.getElementById('orderDetailModal').classList.remove('active');
-    }
+document.getElementById("orderDetailModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "orderDetailModal") {
+    document.getElementById("orderDetailModal").classList.remove("active");
+  }
 });
 
 loadOrders();

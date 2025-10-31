@@ -61,8 +61,8 @@ function initializeEventListeners() {
 
 async function loadProfile() {
   try {
-    const res = await fetch("/api/profile");
-    const data = await res.json();
+    const res = await ajaxGet("/api/profile");
+    const data = res.data;
 
     if (data.success && data.data) {
       profileData = data.data;
@@ -149,15 +149,9 @@ async function updateProfile(data) {
   btn.disabled = true;
 
   try {
-    const res = await fetch("/api/profile/update", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
+    const res = await ajaxPost("/api/profile/update", data);
 
-    const result = await res.json();
+    const result = res.data;
 
     if (result.success) {
       showNotification("Profil berhasil diperbarui", "success");
@@ -244,15 +238,9 @@ async function changePassword(data) {
   btn.disabled = true;
 
   try {
-    const res = await fetch("/api/profile/password", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
+    const res = await ajaxPost("/api/profile/password", data);
 
-    const result = await res.json();
+    const result = res.data;
 
     if (result.success) {
       showNotification("Password berhasil diubah", "success");
@@ -333,8 +321,8 @@ function showNotification(message, type = "success") {
 
 async function loadBalance() {
   try {
-    const res = await fetch("/api/buyer/balance");
-    const data = await res.json();
+    const res = await ajaxGet("/api/buyer/balance");
+    const data = res.data;
 
     if (data.success && data.balance !== undefined) {
       const balanceElement = document.getElementById("currentBalance");
@@ -373,15 +361,9 @@ async function handleTopUpSubmit(e) {
   btn.disabled = true;
 
   try {
-    const res = await fetch("/api/buyer/topup", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ amount: amount }),
-    });
+    const res = await ajaxPost("/api/buyer/topup", { amount: amount });
 
-    const result = await res.json();
+    const result = res.data;
 
     if (result.success) {
       showNotification("Top-up berhasil! Saldo Anda telah ditambahkan", "success");
@@ -393,10 +375,11 @@ async function handleTopUpSubmit(e) {
           balanceElement.textContent = "Rp " + result.balance.toLocaleString("id-ID");
         }
 
-        // Update navbar balance if the function exists
-        if (typeof loadBalance === "function") {
-          loadBalance();
-        }
+        document.dispatchEvent(
+          new CustomEvent("balanceUpdated", {
+            detail: { balance: result.balance },
+          })
+        );
       }
 
       // Reset form

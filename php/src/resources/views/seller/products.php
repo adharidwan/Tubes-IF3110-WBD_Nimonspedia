@@ -76,6 +76,7 @@ $pageTitle = "Produk";
     </div>
 </div>
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/seller_products.js"></script>
 </body>
 </html>

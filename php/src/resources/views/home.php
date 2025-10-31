@@ -216,6 +216,7 @@
         </div>
     </footer>
 
+    <script src="/js/ajax-helper.js"></script>
     <script src="/js/home_product_discovery.js"></script>
 </body>
 </html>

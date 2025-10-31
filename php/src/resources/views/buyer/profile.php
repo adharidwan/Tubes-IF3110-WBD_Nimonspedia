@@ -175,6 +175,7 @@ $pageTitle = "Profil Saya";
 
 <?php include __DIR__ . '/../components/toast.php'; ?>
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/buyer_profile.js"></script>
 </body>
 </html>

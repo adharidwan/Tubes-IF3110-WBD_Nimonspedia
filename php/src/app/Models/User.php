@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use PDO;
-use PDOException;
+use \PDO;
+use \PDOException;
 use Exception;
 
 class User {

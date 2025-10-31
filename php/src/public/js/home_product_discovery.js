@@ -32,19 +32,18 @@ async function fetchProducts(shouldScroll = false) {
   grid.innerHTML = createLoadingSkeleton(8); // Loading skeleton
 
   try {
-    const res = await fetch(`/api/products?${params.toString()}`);
-    const data = await res.json();
+    const res = await ajaxGet(`/api/products?${params.toString()}`);
 
-    if (!data.success || !data.data || data.data.length === 0) {
+    if (!res.ok || !res.data.success || !res.data.data || res.data.data.length === 0) {
       grid.innerHTML = `<p class="loading-text">Tidak ada produk ditemukan.</p>`;
       document.getElementById("homePagination").innerHTML = "";
       return;
     }
 
-    renderProducts(data.data);
+    renderProducts(res.data.data);
 
-    if (data.pagination) {
-      renderPagination(data.pagination);
+    if (res.data.pagination) {
+      renderPagination(res.data.pagination);
     } else {
       document.getElementById("homePagination").innerHTML = "";
     }
@@ -194,11 +193,10 @@ function createPageButton(pageNum, pagination) {
 
 async function loadCategories() {
   try {
-    const res = await fetch("/api/categories");
-    const data = await res.json();
+    const res = await ajaxGet("/api/categories");
 
-    if (data.success && data.data) {
-      data.data.forEach((cat) => {
+    if (res.ok && res.data.success && res.data.data) {
+      res.data.data.forEach((cat) => {
         const option = document.createElement("option");
         option.value = cat.category_id;
         option.textContent = cat.category_name;

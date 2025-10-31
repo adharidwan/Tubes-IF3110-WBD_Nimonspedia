@@ -8,12 +8,8 @@ cd milestone-1-tugas-besar-if-3110-web-based-development-k02-20
 # Start Docker
 docker-compose up -d
 
-# Install Dependencies (Composer + FakerPHP)
-docker exec -it nimonspedia-php bash -c "curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer"
-docker exec -it nimonspedia-php bash -c "cd /var/www/html && composer install"
-
 # Seed Database dengan Data Dummy
-docker exec -it nimonspedia-php bash -c "php /var/www/html/database/seeders/DatabaseSeeder.php"
+docker compose exec php php database/seeders/DatabaseSeeder.php
 
 # Akses
 # Web: http://localhost:8080
@@ -41,12 +37,7 @@ docker-compose down -v && docker-compose up -d
 **Jalankan Seeding:**
 
 ```bash
-# Install dependencies jika belum
-docker exec -it nimonspedia-php bash -c "curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer"
-docker exec -it nimonspedia-php bash -c "cd /var/www/html && composer install"
-
-# Run seeder
-docker exec -it nimonspedia-php bash -c "php /var/www/html/database/seeders/DatabaseSeeder.php"
+docker compose exec php php database/seeders/DatabaseSeeder.php
 ```
 
 **Test Login:**

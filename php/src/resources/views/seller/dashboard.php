@@ -71,6 +71,7 @@ $pageTitle = "Dashboard";
 </div>
 
 <!-- Script JS khusus untuk halaman ini -->
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/seller_dashboard.js"></script>
 
 </body>

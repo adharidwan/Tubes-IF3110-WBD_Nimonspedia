@@ -58,6 +58,7 @@ $pageTitle = "Pesanan Saya";
     </div>
 </div>
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/order.js"></script>
 </body>
 </html>

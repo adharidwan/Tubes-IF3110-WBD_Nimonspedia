@@ -145,6 +145,7 @@ AuthMiddleware::redirectIfAuthenticated();
 </div>
 
 <script src="https://cdn.quilljs.com/2.0.3/quill.js"></script>
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/register.js"></script>
 </body>
 </html>

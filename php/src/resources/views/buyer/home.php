@@ -23,6 +23,7 @@ $pageTitle = "Beranda Pembeli";
   <div class="pagination" id="pagination"></div>
 </main>
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/buyer_home.js"></script>
 </body>
 </html>

@@ -176,6 +176,7 @@ $pageTitle = "Profil & Toko";
 <?php include __DIR__ . '/../components/toast.php'; ?>
 
 <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/seller_profile.js"></script>
 </body>
 </html>

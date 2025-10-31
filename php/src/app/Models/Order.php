@@ -129,14 +129,14 @@ class Order {
 
         try {
             $stmt = $this->conn->prepare($query);
-            $stmt->bindParam(':store_id', $store_id, PDO::PARAM_INT);
+            $stmt->bindParam(':store_id', $store_id, \PDO::PARAM_INT);
 
             if (!empty($filter_status)) {
                 $stmt->bindParam(':status', $filter_status);
             }
             if (!empty($search)) {
                 if (is_numeric($search)) {
-                    $stmt->bindParam(':search_id', $search, PDO::PARAM_INT);
+                    $stmt->bindParam(':search_id', $search, \PDO::PARAM_INT);
                 } else {
                     $search_param = "%{$search}%";
                     $stmt->bindParam(':search_name', $search_param);
@@ -144,8 +144,8 @@ class Order {
             }
             
             $stmt->execute();
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $e) {
             error_log("Order getOrdersByStoreId error: " . $e->getMessage());
             return [];
         }
@@ -161,7 +161,7 @@ class Order {
         ";
         $stmt = $this->conn->prepare($orderQuery);
         $stmt->execute([':order_id' => $order_id, ':store_id' => $store_id]);
-        $order = $stmt->fetch(PDO::FETCH_ASSOC);
+        $order = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (!$order) {
             return null;
@@ -177,7 +177,7 @@ class Order {
         ";
         $stmt = $this->conn->prepare($itemsQuery);
         $stmt->execute([':order_id' => $order_id]);
-        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $items = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         
         $order['items'] = $items;
         return $order;
@@ -190,14 +190,14 @@ class Order {
                   LIMIT 1";
         $stmt = $this->conn->prepare($query);
         $stmt->execute([':order_id' => $order_id, ':store_id' => $store_id]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        return $stmt->fetch(\PDO::FETCH_ASSOC);
     }
 
     public function getItemsByOrderId($order_id) {
         $query = "SELECT product_id, quantity FROM {$this->itemTable} WHERE order_id = :order_id";
         $stmt = $this->conn->prepare($query);
         $stmt->execute([':order_id' => $order_id]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     public function updateOrderStatus($order_id, $store_id, $new_status, $timestamp_field = null) {

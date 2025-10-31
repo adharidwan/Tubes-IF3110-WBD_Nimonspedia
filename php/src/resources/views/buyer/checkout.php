@@ -102,6 +102,7 @@ $pageTitle = "Checkout";
     </div>
 </div>
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/checkout.js"></script>
 </body>
 </html>

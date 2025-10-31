@@ -1,18 +1,64 @@
 <?php
 
-require_once __DIR__ . '/../../vendor/autoload.php';
+// Manual seeding without Faker/Composer dependency
 require_once __DIR__ . '/../../config/database.php';
-
-use Faker\Factory as Faker;
 
 class DatabaseSeeder {
     private $conn;
-    private $faker;
-
+    
+    // Data arrays for generating fake data
+    private $firstNames = ['Budi', 'Ani', 'Citra', 'Doni', 'Eka', 'Fani', 'Gita', 'Hadi', 'Indah', 'Joko', 'Kartika', 'Lukman', 'Maya', 'Niko', 'Olivia', 'Putra', 'Qori', 'Rina', 'Sari', 'Tono'];
+    private $lastNames = ['Santoso', 'Wijaya', 'Kusuma', 'Pratama', 'Saputra', 'Wati', 'Hidayat', 'Sari', 'Putri', 'Nugroho', 'Lestari', 'Firmansyah', 'Rahayu', 'Setiawan', 'Anggraini'];
+    private $streets = ['Jl. Sudirman', 'Jl. Gatot Subroto', 'Jl. Thamrin', 'Jl. Diponegoro', 'Jl. Ahmad Yani', 'Jl. Veteran', 'Jl. Merdeka', 'Jl. Ganesha', 'Jl. Dago', 'Jl. Cihampelas'];
+    private $cities = ['Jakarta', 'Bandung', 'Surabaya', 'Yogyakarta', 'Semarang', 'Medan', 'Makassar', 'Denpasar', 'Palembang', 'Malang'];
+    private $companyTypes = ['Tech', 'Fashion', 'Food', 'Beauty', 'Sport', 'Book', 'Home', 'Auto', 'Gadget', 'Health'];
+    private $companyNames = ['Prima', 'Jaya', 'Makmur', 'Sejahtera', 'Sentosa', 'Abadi', 'Berkah', 'Cahaya', 'Delta', 'Express'];
+    
     public function __construct() {
         $database = new Database();
         $this->conn = $database->getConnection();
-        $this->faker = Faker::create('id_ID'); // Indonesian locale
+    }
+    
+    // Helper functions to generate fake data
+    private function randomName() {
+        return $this->firstNames[array_rand($this->firstNames)] . ' ' . $this->lastNames[array_rand($this->lastNames)];
+    }
+    
+    private function randomAddress() {
+        $number = rand(1, 999);
+        $street = $this->streets[array_rand($this->streets)];
+        $city = $this->cities[array_rand($this->cities)];
+        return "{$street} No. {$number}, {$city}";
+    }
+    
+    private function randomCompany() {
+        return $this->companyNames[array_rand($this->companyNames)] . ' ' . $this->companyTypes[array_rand($this->companyTypes)];
+    }
+    
+    private function randomParagraph($sentences = 3) {
+        $paragraphs = [
+            'Produk berkualitas tinggi dengan harga terjangkau untuk semua kalangan.',
+            'Kami menyediakan berbagai pilihan produk sesuai kebutuhan Anda.',
+            'Kepuasan pelanggan adalah prioritas utama kami.',
+            'Produk original dengan garansi resmi dari distributor.',
+            'Proses pengiriman cepat dan aman ke seluruh Indonesia.',
+            'Dapatkan penawaran menarik dan diskon spesial setiap harinya.',
+            'Kualitas terjamin dengan sertifikasi internasional.',
+            'Produk ramah lingkungan dan sustainable.',
+            'Pelayanan customer service 24/7 siap membantu Anda.',
+            'Sistem pembayaran yang mudah dan aman.'
+        ];
+        
+        $selected = [];
+        for ($i = 0; $i < $sentences; $i++) {
+            $selected[] = $paragraphs[array_rand($paragraphs)];
+        }
+        return implode(' ', $selected);
+    }
+    
+    private function randomWord() {
+        $words = ['Pro', 'Max', 'Plus', 'Premium', 'Deluxe', 'Elite', 'Special', 'Limited', 'Original', 'New', 'Best', 'Super', 'Ultra', 'Mega', 'Extra'];
+        return $words[array_rand($words)];
     }
 
     public function run() {
@@ -54,9 +100,9 @@ class DatabaseSeeder {
             $stmt = $this->conn->prepare($query);
             $email = "buyer" . ($i + 1) . "@test.com";
             $password = password_hash('Password123!', PASSWORD_BCRYPT);
-            $name = $this->faker->name();
-            $address = $this->faker->address();
-            $balance = $this->faker->numberBetween(100000, 10000000);
+            $name = $this->randomName();
+            $address = $this->randomAddress();
+            $balance = rand(100000, 10000000);
 
             $stmt->bindParam(':email', $email);
             $stmt->bindParam(':password', $password);
@@ -78,8 +124,8 @@ class DatabaseSeeder {
             $stmt = $this->conn->prepare($query);
             $email = "seller" . ($i + 1) . "@test.com";
             $password = password_hash('Password123!', PASSWORD_BCRYPT);
-            $name = $this->faker->name();
-            $address = $this->faker->address();
+            $name = $this->randomName();
+            $address = $this->randomAddress();
 
             $stmt->bindParam(':email', $email);
             $stmt->bindParam(':password', $password);
@@ -104,9 +150,9 @@ class DatabaseSeeder {
                       RETURNING store_id";
             
             $stmt = $this->conn->prepare($query);
-            $storeName = $this->faker->company() . " Store";
-            $storeDescription = $this->faker->paragraph(3);
-            $balance = $this->faker->numberBetween(0, 5000000);
+            $storeName = $this->randomCompany() . " Store";
+            $storeDescription = $this->randomParagraph(3);
+            $balance = rand(0, 5000000);
 
             $stmt->bindParam(':user_id', $sellerId);
             $stmt->bindParam(':store_name', $storeName);
@@ -176,10 +222,10 @@ class DatabaseSeeder {
             
             $stmt = $this->conn->prepare($query);
             $storeId = $storeIds[array_rand($storeIds)];
-            $productName = $productNames[array_rand($productNames)] . " " . $this->faker->word();
-            $description = "<p>" . $this->faker->paragraph(5) . "</p>";
-            $price = $this->faker->numberBetween(10000, 10000000);
-            $stock = $this->faker->numberBetween(0, 500);
+            $productName = $productNames[array_rand($productNames)] . " " . $this->randomWord();
+            $description = "<p>" . $this->randomParagraph(5) . "</p>";
+            $price = rand(10000, 10000000);
+            $stock = rand(0, 500);
             $mainImagePath = "/image/logo.png";
 
             $stmt->bindParam(':store_id', $storeId);
@@ -313,9 +359,9 @@ class DatabaseSeeder {
                                RETURNING order_id";
                 
                 $orderStmt = $this->conn->prepare($orderQuery);
-                $shippingAddress = $this->faker->address();
+                $shippingAddress = $this->randomAddress();
                 $deliveryTime = ($status === 'on_delivery' || $status === 'received') 
-                    ? $this->faker->dateTimeBetween('now', '+7 days')->format('Y-m-d H:i:s')
+                    ? date('Y-m-d H:i:s', strtotime('+' . rand(1, 7) . ' days'))
                     : null;
 
                 $orderStmt->bindParam(':buyer_id', $buyerId);

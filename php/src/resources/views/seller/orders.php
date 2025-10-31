@@ -114,6 +114,7 @@ $pageTitle = "Pesanan";
 </div>
 
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/seller_orders.js"></script>
 </body>
 </html>

@@ -75,6 +75,7 @@ AuthMiddleware::redirectIfAuthenticated();
     </div>
 </div>
 
+<script src="/js/ajax-helper.js"></script>
 <script src="/js/login.js"></script>
 </body>
 </html>
