@@ -89,11 +89,21 @@ document.addEventListener('DOMContentLoaded', function() {
         filterDropdown.classList.toggle('active');
     });
 
+    const filterContent = filterDropdown?.querySelector('.filter-content');
+    filterContent?.addEventListener('click', (e) => {
+        e.stopPropagation();
+    });
+
     const profileDropdown = document.getElementById('profileDropdown');
     const profileBtn = document.getElementById('profileBtn');
     profileBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
         profileDropdown.classList.toggle('active');
+    });
+
+    const profileMenu = profileDropdown?.querySelector('.profile-menu');
+    profileMenu?.addEventListener('click', (e) => {
+        e.stopPropagation();
     });
 
     document.addEventListener('click', () => {

@@ -7,6 +7,7 @@
     <meta name="description" content="Nimonspedia - Platform jual beli online terpercaya. Belanja mudah, transaksi aman, atau buka toko gratis dan mulai berjualan hari ini!">
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/home.css">
+    <link rel="stylesheet" href="/css/buyer.css">
 </head>
 <body>
     <!-- Guest Navbar -->
@@ -55,6 +56,42 @@
                     <strong>99%</strong>
                     <span>Kepuasan Pelanggan</span>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="product-discovery">
+        <div class="discovery-container">
+            <h2 class="section-title">Jelajahi Produk Terbaik</h2>
+            <p class="section-subtitle">Temukan berbagai produk berkualitas dari penjual terpercaya</p>
+            
+            <div class="discovery-search">
+                <div class="search-wrapper">
+                    <input type="text" id="homeSearchInput" placeholder="Cari produk..." />
+                    <button id="homeSearchBtn">🔍 Cari</button>
+                </div>
+                
+                <div class="filter-group">
+                    <select id="homeCategoryFilter">
+                        <option value="">Semua Kategori</option>
+                    </select>
+                    
+                    <div class="price-filter">
+                        <input type="number" id="homeMinPrice" placeholder="Min Harga" min="0" />
+                        <span>-</span>
+                        <input type="number" id="homeMaxPrice" placeholder="Max Harga" min="0" />
+                    </div>
+                    
+                    <button id="homeApplyFilter" class="btn-filter">Terapkan Filter</button>
+                </div>
+            </div>
+            
+            <div id="homeProductGrid" class="product-grid"></div>
+            
+            <div id="homePagination" class="pagination"></div>
+            
+            <div class="discovery-cta">
+                <a href="/register" class="btn btn-primary">Lihat Semua Produk →</a>
             </div>
         </div>
     </section>
@@ -178,5 +215,7 @@
             </div>
         </div>
     </footer>
+
+    <script src="/js/home_product_discovery.js"></script>
 </body>
 </html>

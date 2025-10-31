@@ -22,8 +22,11 @@ async function fetchProducts(shouldScroll = false) {
   if (minPrice) params.append("min_price", minPrice);
   if (maxPrice) params.append("max_price", maxPrice);
 
+  const newUrl = `${window.location.pathname}?${params.toString()}`;
+  window.history.pushState({ page: currentPage }, "", newUrl);
+
   const grid = document.getElementById("productGrid");
-  grid.innerHTML = `<p class="loading-text">Memuat produk...</p>`;
+  grid.innerHTML = createLoadingSkeleton(12); // Loading skeleton
 
   try {
     const res = await fetch(`/api/products?${params.toString()}`);
@@ -52,6 +55,24 @@ async function fetchProducts(shouldScroll = false) {
   }
 }
 
+function createLoadingSkeleton(count = 12) {
+  let skeletons = "";
+  for (let i = 0; i < count; i++) {
+    skeletons += `
+      <div class="product-card skeleton">
+        <div class="skeleton-image"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-title"></div>
+          <div class="skeleton-price"></div>
+          <div class="skeleton-store"></div>
+          <div class="skeleton-stock"></div>
+        </div>
+      </div>
+    `;
+  }
+  return skeletons;
+}
+
 function renderProducts(products) {
   const grid = document.getElementById("productGrid");
   grid.innerHTML = "";
@@ -66,6 +87,7 @@ function renderProducts(products) {
       <img 
         src="${imageSrc}" 
         alt="${p.product_name}" 
+        loading="lazy"
         onerror="if (!this.dataset.fallback) { this.dataset.fallback = true; this.src='/images/no-image.png'; }"
       >
       <div class="card-body">
@@ -210,5 +232,29 @@ navSearchInput?.addEventListener("keypress", (e) => {
   }
 });
 
+// Load filters from URL on page load
+function loadFromURL() {
+  const urlParams = new URLSearchParams(window.location.search);
+
+  const page = urlParams.get("page");
+  const search = urlParams.get("search");
+  const categoryId = urlParams.get("category_id");
+  const minPrice = urlParams.get("min_price");
+  const maxPrice = urlParams.get("max_price");
+
+  if (page) currentPage = parseInt(page);
+  if (search && navSearchInput) navSearchInput.value = search;
+  if (categoryId && navCategoryFilter) navCategoryFilter.value = categoryId;
+  if (minPrice && navMinPrice) navMinPrice.value = minPrice;
+  if (maxPrice && navMaxPrice) navMaxPrice.value = maxPrice;
+}
+
+// Handle browser back/forward
+window.addEventListener("popstate", (event) => {
+  loadFromURL();
+  fetchProducts(false);
+});
+
+loadFromURL();
 loadCategories();
 fetchProducts(false);

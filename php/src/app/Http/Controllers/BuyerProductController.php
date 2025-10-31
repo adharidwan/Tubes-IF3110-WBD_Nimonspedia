@@ -31,9 +31,16 @@ class BuyerProductController {
             $offset = ($page - 1) * $limit;
             
             $search = isset($_GET['search']) ? trim($_GET['search']) : '';
-            $category_id = isset($_GET['category_id']) ? intval($_GET['category_id']) : null;
-            $min_price = isset($_GET['min_price']) ? intval($_GET['min_price']) : null;
-            $max_price = isset($_GET['max_price']) ? intval($_GET['max_price']) : null;
+            $category_id = isset($_GET['category_id']) && $_GET['category_id'] !== '' ? intval($_GET['category_id']) : null;
+            $min_price = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? max(0, intval($_GET['min_price'])) : null;
+            $max_price = isset($_GET['max_price']) && $_GET['max_price'] !== '' ? max(0, intval($_GET['max_price'])) : null;
+            
+            // Validasi: jika min_price > max_price, swap
+            if ($min_price !== null && $max_price !== null && $min_price > $max_price) {
+                $temp = $min_price;
+                $min_price = $max_price;
+                $max_price = $temp;
+            }
             
             $product = new Product();
             

@@ -454,3 +454,138 @@ body {
     text-align: center;
   }
 }
+
+/* Product Discovery Section */
+.product-discovery {
+  background: #f7f9fc;
+  padding: 60px 20px;
+}
+
+.discovery-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.discovery-search {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: 40px;
+}
+
+.search-wrapper {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.search-wrapper input {
+  flex: 1;
+  padding: 12px 20px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.search-wrapper input:focus {
+  border-color: #0055d4;
+}
+
+.search-wrapper button {
+  padding: 12px 30px;
+  background: #0055d4;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.search-wrapper button:hover {
+  background: #003da0;
+}
+
+.filter-group {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.filter-group select,
+.filter-group input {
+  padding: 10px 15px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+}
+
+.filter-group select {
+  min-width: 180px;
+}
+
+.price-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.price-filter input {
+  width: 140px;
+}
+
+.price-filter span {
+  color: #666;
+  font-weight: 600;
+}
+
+.btn-filter {
+  padding: 10px 20px;
+  background: white;
+  color: #0055d4;
+  border: 2px solid #0055d4;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-filter:hover {
+  background: #0055d4;
+  color: white;
+}
+
+.discovery-cta {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.discovery-cta .btn {
+  padding: 14px 40px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .filter-group {
+    flex-direction: column;
+  }
+
+  .filter-group select,
+  .price-filter {
+    width: 100%;
+  }
+
+  .search-wrapper {
+    flex-direction: column;
+  }
+
+  .discovery-search {
+    padding: 20px;
+  }
+}

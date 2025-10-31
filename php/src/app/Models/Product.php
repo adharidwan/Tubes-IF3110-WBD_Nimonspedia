@@ -36,10 +36,11 @@ class Product
 
     public function findById($id) {
         $query = "
-            SELECT p.*, s.store_name, ci.category_id 
+            SELECT p.*, s.store_name, ci.category_id, c.name as category_name
             FROM {$this->table} p
             JOIN stores s ON p.store_id = s.store_id
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
+            LEFT JOIN categories c ON ci.category_id = c.category_id
             WHERE p.product_id = :id AND p.deleted_at IS NULL 
             LIMIT 1
         ";
