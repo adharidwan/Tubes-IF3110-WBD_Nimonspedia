@@ -137,4 +137,90 @@ class BuyerController {
         }
     }
 
+    public function topUp() {
+        header('Content-Type: application/json');
+
+        $buyerId = Session::get('user_id');
+        if (!$buyerId) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Unauthorized'
+            ]);
+            return;
+        }
+
+        // Get JSON input
+        $input = json_decode(file_get_contents('php://input'), true);
+        
+        if (!isset($input['amount'])) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Amount is required'
+            ]);
+            return;
+        }
+
+        $amount = intval($input['amount']);
+
+        // Validate amount
+        if ($amount <= 0) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Amount must be greater than 0'
+            ]);
+            return;
+        }
+
+        if ($amount < 10000) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Minimum top-up amount is Rp 10.000'
+            ]);
+            return;
+        }
+
+        if ($amount > 10000000) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Maximum top-up amount is Rp 10.000.000'
+            ]);
+            return;
+        }
+
+        try {
+            $user = new User();
+            $success = $user->adjustBalance($buyerId, $amount);
+
+            if ($success) {
+                // Get updated balance
+                $userData = $user->findById($buyerId);
+                $newBalance = isset($userData['balance']) ? (int)$userData['balance'] : 0;
+
+                http_response_code(200);
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Top-up successful',
+                    'balance' => $newBalance
+                ]);
+            } else {
+                http_response_code(500);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Failed to process top-up'
+                ]);
+            }
+        } catch (\Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to process top-up: ' . $e->getMessage()
+            ]);
+        }
+    }
+
 }

@@ -116,6 +116,44 @@ $pageTitle = "Profil Saya";
             </div>
         </form>
     </div>
+
+    <!-- Top Up Balance Section -->
+    <div class="profile-section">
+        <div class="section-header">
+            <h2>Top Up Saldo</h2>
+            <p class="section-description">Isi saldo untuk berbelanja di Nimonspedia</p>
+        </div>
+        
+        <div class="balance-info">
+            <div class="balance-label">Saldo Saat Ini</div>
+            <div class="balance-value" id="currentBalance">Rp 0</div>
+        </div>
+
+        <form id="topUpForm" class="profile-form">
+            <div class="form-group">
+                <label for="top_up_amount" class="form-label">Jumlah Top Up</label>
+                <input type="number" id="top_up_amount" name="amount" class="form-control" 
+                       placeholder="Masukkan jumlah" min="10000" max="10000000" step="1000" required>
+                <small class="form-help">Min. Rp 10.000 - Max. Rp 10.000.000</small>
+                <span class="form-error" id="amount-error"></span>
+            </div>
+
+            <div class="quick-amount-buttons">
+                <button type="button" class="btn btn-outline quick-amount" data-amount="50000">Rp 50.000</button>
+                <button type="button" class="btn btn-outline quick-amount" data-amount="100000">Rp 100.000</button>
+                <button type="button" class="btn btn-outline quick-amount" data-amount="200000">Rp 200.000</button>
+                <button type="button" class="btn btn-outline quick-amount" data-amount="500000">Rp 500.000</button>
+                <button type="button" class="btn btn-outline quick-amount" data-amount="1000000">Rp 1.000.000</button>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btnTopUp">
+                    <span class="btn-text">Top Up Sekarang</span>
+                    <span class="btn-spinner"></span>
+                </button>
+            </div>
+        </form>
+    </div>
 </main>
 
 <!-- Confirmation Modal -->

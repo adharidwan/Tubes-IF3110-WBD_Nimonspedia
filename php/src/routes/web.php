@@ -128,6 +128,7 @@ Router::post('/api/profile/store/update', ProfileController::class, 'updateStore
 Router::post('/api/profile/password', ProfileController::class, 'changePassword', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 
 Router::get('/api/buyer/balance', BuyerController::class, 'getBalance', [AuthMiddleware::class]);
+Router::post('/api/buyer/topup', BuyerController::class, 'topUp', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();
