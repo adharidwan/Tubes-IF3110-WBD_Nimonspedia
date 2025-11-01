@@ -43,6 +43,7 @@ async function loadUserBalance() {
     if (res.ok && res.data.success) {
       userBalance = res.data.balance;
       document.getElementById("balanceAmount").textContent = `Rp ${userBalance.toLocaleString("id-ID")}`;
+      calculateTotal();
     }
   } catch (err) {
     console.error("Error loading balance:", err);
@@ -77,6 +78,34 @@ function calculateTotal() {
   document.getElementById("subtotal").textContent = `Rp ${subtotal.toLocaleString("id-ID")}`;
   document.getElementById("adminFee").textContent = `Rp ${adminFee.toLocaleString("id-ID")}`;
   document.getElementById("total").textContent = `Rp ${total.toLocaleString("id-ID")}`;
+  
+  updateBalanceInfo(total);
+}
+
+function updateBalanceInfo(total) {
+  const currentBalanceEl = document.getElementById("currentBalance");
+  const afterBalanceEl = document.getElementById("afterBalance");
+  const balanceWarningEl = document.getElementById("balanceWarning");
+  const checkoutBtn = document.getElementById("checkoutBtn");
+  
+  if (currentBalanceEl) {
+    currentBalanceEl.textContent = `Rp ${userBalance.toLocaleString("id-ID")}`;
+  }
+  
+  if (afterBalanceEl) {
+    const afterBalance = userBalance - total;
+    afterBalanceEl.textContent = `Rp ${afterBalance.toLocaleString("id-ID")}`;
+  }
+  
+  if (balanceWarningEl && checkoutBtn) {
+    if (userBalance < total) {
+      balanceWarningEl.style.display = "flex";
+      checkoutBtn.disabled = true;
+    } else {
+      balanceWarningEl.style.display = "none";
+      checkoutBtn.disabled = false;
+    }
+  }
 }
 
 document.getElementById("editAddressBtn")?.addEventListener("click", () => {
@@ -90,6 +119,19 @@ document.getElementById("closeModal")?.addEventListener("click", () => {
 document.getElementById("addressModal")?.addEventListener("click", (e) => {
   if (e.target.id === "addressModal") {
     document.getElementById("addressModal").classList.remove("active");
+  }
+});
+
+document.getElementById("topUpLink")?.addEventListener("click", (e) => {
+  e.preventDefault();
+  // Trigger top-up modal
+  const topupModal = document.getElementById("topupModal");
+  if (topupModal) {
+    topupModal.style.display = "flex";
+    setTimeout(() => topupModal.classList.add("active"), 10);
+    const topupAmount = document.getElementById("topupAmount");
+    if (topupAmount) topupAmount.value = "";
+    document.querySelectorAll(".quick-amount").forEach((btn) => btn.classList.remove("selected"));
   }
 });
 
@@ -176,3 +218,11 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
 });
 
 loadCheckoutData();
+
+document.addEventListener("balanceUpdated", function (e) {
+  if (e.detail && e.detail.balance !== undefined) {
+    userBalance = e.detail.balance;
+    document.getElementById("balanceAmount").textContent = `Rp ${userBalance.toLocaleString("id-ID")}`;
+    calculateTotal();
+  }
+});
