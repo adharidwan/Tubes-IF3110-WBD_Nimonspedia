@@ -93,7 +93,7 @@ class Cart {
         return $stmt->execute([':buyer_id' => $buyerId]);
     }
     
-    public function checkStock($productId, $quantity) {
+    public function checkStock($productId, $quantity, $buyerId = null) {
         $stmt = $this->conn->prepare("SELECT stock FROM products WHERE product_id = :product_id");
         $stmt->execute([':product_id' => $productId]);
         $product = $stmt->fetch(\PDO::FETCH_ASSOC);
@@ -102,8 +102,24 @@ class Cart {
             return ['success' => false, 'message' => 'Product not found'];
         }
         
-        if ($quantity > $product['stock']) {
-            return ['success' => false, 'message' => 'Quantity exceeds available stock'];
+        // If buyerId provided, check existing quantity in cart
+        $existingQty = 0;
+        if ($buyerId) {
+            $cartStmt = $this->conn->prepare("SELECT quantity FROM {$this->table} WHERE buyer_id = :buyer_id AND product_id = :product_id");
+            $cartStmt->execute([':buyer_id' => $buyerId, ':product_id' => $productId]);
+            $cartItem = $cartStmt->fetch(\PDO::FETCH_ASSOC);
+            if ($cartItem) {
+                $existingQty = $cartItem['quantity'];
+            }
+        }
+        
+        // Check total quantity (existing + new)
+        $totalQty = $existingQty + $quantity;
+        if ($totalQty > $product['stock']) {
+            return [
+                'success' => false, 
+                'message' => "Stok tidak mencukupi. Maksimal {$product['stock']}, sudah ada {$existingQty} di keranjang"
+            ];
         }
         
         return ['success' => true];

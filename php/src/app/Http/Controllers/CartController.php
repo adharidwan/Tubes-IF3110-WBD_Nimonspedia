@@ -69,7 +69,7 @@ class CartController {
             return;
         }
 
-        $stockCheck = $this->cart->checkStock($productId, $quantity);
+        $stockCheck = $this->cart->checkStock($productId, $quantity, $buyerId);
         if (!$stockCheck['success']) {
             http_response_code(400);
             echo json_encode($stockCheck);
