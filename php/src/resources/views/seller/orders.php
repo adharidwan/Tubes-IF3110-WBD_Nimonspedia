@@ -11,13 +11,11 @@ $pageTitle = "Pesanan";
     <meta name="viewport" content="width=device-width, initial-scale-1.0">
     <title><?php echo $pageTitle; ?> - Nimonspedia Seller Center</title>
     <link rel="stylesheet" href="/css/main.css">
-    <link rel="stylesheet" href="/css/modal_confirm.css">
 </head>
 <body>
 
 <div class="seller-wrapper">
     <?php require_once __DIR__ . '/../partials/seller_navbar.php'; ?>
-    <?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
 
     <!-- Konten Halaman -->
     <main class="seller-content">
@@ -26,7 +24,6 @@ $pageTitle = "Pesanan";
             <p>Kelola semua pesanan yang masuk ke toko Anda.</p>
         </div>
 
-        <!-- Toolbar (Filter & Search) (Sesuai Spek Hal. 32-33) -->
         <div class="seller-toolbar">
             <!-- Filter Tabs -->
             <div class="filter-tabs" id="filterTabs">
@@ -37,9 +34,18 @@ $pageTitle = "Pesanan";
                 <button class="filter-tab" data-status="received">Selesai</button>
                 <button class="filter-tab" data-status="rejected">Ditolak</button>
             </div>
-            <!-- Search -->
-            <div class="search-filter-group">
-                <input type="text" id="searchInput" class="form-control search-input" placeholder="Cari Order ID atau Nama Buyer...">
+        </div>
+
+        <div class="search-filter-group">
+            <input type="text" id="searchInput" class="form-control search-input" placeholder="Cari Order ID atau Nama Buyer...">
+            <div class="items-per-page">
+                <label for="itemsPerPage">Tampilkan:</label>
+                <select id="itemsPerPage" class="items-per-page-select">
+                    <option value="4">4 item</option>
+                    <option value="8">8 item</option>
+                    <option value="12" selected>12 item</option>
+                    <option value="20">20 item</option>
+                </select>
             </div>
         </div>
 
@@ -50,6 +56,9 @@ $pageTitle = "Pesanan";
         <div class="order-list" id="orderList">
             <div class="empty-state">Memuat pesanan...</div>
         </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination"></div>
     </main>
 </div>
 
@@ -117,7 +126,6 @@ $pageTitle = "Pesanan";
 
 
 <script src="/js/ajax-helper.js"></script>
-<script src="/js/modal_confirm.js"></script>
 <script src="/js/seller_orders.js"></script>
 </body>
 </html>

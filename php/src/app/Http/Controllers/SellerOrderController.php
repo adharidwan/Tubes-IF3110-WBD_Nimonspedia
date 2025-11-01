@@ -41,13 +41,35 @@ class SellerOrderController {
         header('Content-Type: application/json');
         try {
             $store_id = $this->requireSeller();
+            
+            $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+            $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 12;
+            
+            if (!in_array($limit, [4, 8, 12, 20])) {
+                $limit = 12;
+            }
+            
             $status = $_GET['status'] ?? '';
             $search = $_GET['search'] ?? '';
 
-            $orders = $this->orderModel->getOrdersByStoreId($store_id, $status, $search);
+            $totalCount = $this->orderModel->getOrderCountByStoreId($store_id, $status, $search);
+            $totalPages = ceil($totalCount / $limit);
+            
+            $orders = $this->orderModel->getOrdersByStoreIdPaginated($store_id, $page, $limit, $status, $search);
             
             http_response_code(200);
-            echo json_encode(['success' => true, 'data' => $orders]);
+            echo json_encode([
+                'success' => true, 
+                'data' => $orders,
+                'pagination' => [
+                    'current_page' => $page,
+                    'per_page' => $limit,
+                    'total' => $totalCount,
+                    'total_pages' => $totalPages,
+                    'has_prev' => $page > 1,
+                    'has_next' => $page < $totalPages
+                ]
+            ]);
 
         } catch (Exception $e) {
             http_response_code(500);
@@ -143,13 +165,18 @@ class SellerOrderController {
             foreach ($items as $item) {
                 $this->productModel->adjustStock($item['product_id'], $item['quantity']);
             }
-            $this->userModel->adjustBalance($order['buyer_id'], $order['total_price']);
+            
+            // Refund: Total price + admin fee (1%)
+            $adminFee = (int)ceil($order['total_price'] * 0.01);
+            $refundAmount = $order['total_price'] + $adminFee;
+            $this->userModel->adjustBalance($order['buyer_id'], $refundAmount);
+            
             $this->orderModel->updateOrderStatus($id, $store_id, 'rejected', 'confirmed_at');
             $this->orderModel->setRejectReason($id, $store_id, $reason);
             $this->db->commit();
 
             http_response_code(200);
-            echo json_encode(['success' => true, 'message' => 'Order berhasil ditolak. Stok dan saldo buyer telah dikembalikan.']);
+            echo json_encode(['success' => true, 'message' => 'Order berhasil ditolak. Stok dan saldo buyer (termasuk admin fee) telah dikembalikan.']);
 
         } catch (Exception $e) {
             $this->db->rollBack(); // Batalkan semua jika ada error

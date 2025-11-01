@@ -1,5 +1,6 @@
 let debounceTimeout;
 let currentPage = 1;
+let itemsPerPage = 12;
 
 const homeSearchInput = document.getElementById("homeSearchInput");
 const homeCategoryFilter = document.getElementById("homeCategoryFilter");
@@ -7,6 +8,7 @@ const homeMinPrice = document.getElementById("homeMinPrice");
 const homeMaxPrice = document.getElementById("homeMaxPrice");
 const homeSearchBtn = document.getElementById("homeSearchBtn");
 const homeApplyFilterBtn = document.getElementById("homeApplyFilterBtn");
+const itemsPerPageSelect = document.getElementById("itemsPerPage");
 
 async function fetchProducts(shouldScroll = false) {
   const search = homeSearchInput?.value.trim() || "";
@@ -18,6 +20,7 @@ async function fetchProducts(shouldScroll = false) {
 
   const params = new URLSearchParams();
   params.append("page", currentPage);
+  params.append("limit", itemsPerPage);
 
   if (search) params.append("search", search);
 
@@ -34,7 +37,7 @@ async function fetchProducts(shouldScroll = false) {
   updateFilterLabel();
 
   const grid = document.getElementById("productGrid");
-  grid.innerHTML = createLoadingSkeleton(12); // Loading skeleton
+  grid.innerHTML = createLoadingSkeleton(itemsPerPage); // Loading skeleton
 
   try {
     const res = await ajaxGet(`/api/products?${params.toString()}`);
@@ -83,15 +86,13 @@ function createLoadingSkeleton(count = 12) {
 function renderProducts(products) {
   const grid = document.getElementById("productGrid");
   grid.innerHTML = "";
-  
+
   products.forEach((p) => {
     const card = document.createElement("div");
     card.className = `product-card ${p.stock <= 0 ? "out-of-stock" : ""}`;
-    
-    const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" 
-      ? p.main_image_path 
-      : "/images/no-image.png";
-    
+
+    const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" ? p.main_image_path : "/images/no-image.png";
+
     card.innerHTML = `
       <img 
         src="${imageSrc}" 
@@ -108,11 +109,11 @@ function renderProducts(products) {
         <p class="stock">Stok: ${p.stock > 0 ? p.stock : "Habis"}</p>
       </div>
     `;
-    
+
     card.addEventListener("click", () => {
       window.location.href = `/buyer/product/${p.product_id}`;
     });
-    
+
     grid.appendChild(card);
   });
 }
@@ -315,12 +316,17 @@ function loadFromURL() {
   const urlParams = new URLSearchParams(window.location.search);
 
   const page = urlParams.get("page");
+  const limit = urlParams.get("limit");
   const search = urlParams.get("search");
   const categoryIds = urlParams.getAll("category_id[]");
   const minPrice = urlParams.get("min_price");
   const maxPrice = urlParams.get("max_price");
 
   if (page) currentPage = parseInt(page);
+  if (limit && [4, 8, 12, 20].includes(parseInt(limit))) {
+    itemsPerPage = parseInt(limit);
+    if (itemsPerPageSelect) itemsPerPageSelect.value = itemsPerPage;
+  }
   if (search && homeSearchInput) homeSearchInput.value = search;
 
   if (categoryIds.length > 0) {
@@ -335,6 +341,15 @@ function loadFromURL() {
 
   if (minPrice && homeMinPrice) homeMinPrice.value = minPrice;
   if (maxPrice && homeMaxPrice) homeMaxPrice.value = maxPrice;
+}
+
+// Handle items per page change
+if (itemsPerPageSelect) {
+  itemsPerPageSelect.addEventListener("change", () => {
+    itemsPerPage = parseInt(itemsPerPageSelect.value);
+    currentPage = 1; // Reset to first page
+    fetchProducts(false);
+  });
 }
 
 // Handle browser back/forward

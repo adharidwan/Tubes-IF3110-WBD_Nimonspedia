@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const searchInput = document.getElementById("searchInput");
   const filterTabs = document.getElementById("filterTabs");
   const notification = document.getElementById("notification");
+  const paginationContainer = document.getElementById("pagination");
+  const itemsPerPageSelect = document.getElementById("itemsPerPage");
 
   // Elemen Modal Detail
   const detailModal = document.getElementById("detailModal");
@@ -33,6 +35,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentSearchTerm = "";
   let currentOrderId = null;
   let debounceTimer;
+  let currentPage = 1;
+  let itemsPerPage = 12;
 
   // --- Helper Functions ---
   const formatRupiah = (number) =>
@@ -66,21 +70,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Fetch Orders
   async function fetchOrders() {
-    let apiUrl = `/api/seller/orders?status=${currentFilterStatus}&search=${encodeURIComponent(currentSearchTerm)}`;
+    let apiUrl = `/api/seller/orders?status=${currentFilterStatus}&search=${encodeURIComponent(
+      currentSearchTerm
+    )}&page=${currentPage}&limit=${itemsPerPage}`;
 
     try {
       orderList.innerHTML = '<div class="empty-state">Memuat pesanan...</div>';
+      paginationContainer.innerHTML = "";
+
       const res = await ajaxGet(apiUrl);
       if (res.status === 403 || res.status === 401) window.location.href = "/login";
 
       if (res.ok && res.data.success) {
         renderOrderList(res.data.data);
+        if (res.data.pagination) {
+          renderPagination(res.data.pagination);
+        }
       } else {
         throw new Error(res.data.message);
       }
     } catch (error) {
       console.error("Gagal fetch orders:", error);
       orderList.innerHTML = '<div class="empty-state">Gagal memuat pesanan.</div>';
+      paginationContainer.innerHTML = "";
     }
   }
 
@@ -218,6 +230,85 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
   }
 
+  // Render Pagination
+  function renderPagination(pagination) {
+    if (!pagination || pagination.total_pages <= 1) {
+      paginationContainer.innerHTML = "";
+      return;
+    }
+
+    paginationContainer.innerHTML = "";
+
+    // Previous Button
+    const prevBtn = document.createElement("button");
+    prevBtn.textContent = "Previous";
+    prevBtn.className = "pagination-arrow";
+    prevBtn.disabled = !pagination.has_prev;
+    prevBtn.onclick = () => {
+      if (pagination.has_prev) {
+        currentPage--;
+        fetchOrders();
+      }
+    };
+    paginationContainer.appendChild(prevBtn);
+
+    // Page Numbers
+    const currentPageNum = parseInt(pagination.current_page);
+    const totalPages = parseInt(pagination.total_pages);
+
+    // Always show first page
+    if (currentPageNum > 3) {
+      paginationContainer.appendChild(createPageButton(1, pagination));
+      if (currentPageNum > 4) {
+        const dots = document.createElement("span");
+        dots.className = "pagination-dots";
+        dots.textContent = "...";
+        paginationContainer.appendChild(dots);
+      }
+    }
+
+    // Show pages around current page
+    for (let i = Math.max(1, currentPageNum - 2); i <= Math.min(totalPages, currentPageNum + 2); i++) {
+      paginationContainer.appendChild(createPageButton(i, pagination));
+    }
+
+    // Always show last page
+    if (currentPageNum < totalPages - 2) {
+      if (currentPageNum < totalPages - 3) {
+        const dots = document.createElement("span");
+        dots.className = "pagination-dots";
+        dots.textContent = "...";
+        paginationContainer.appendChild(dots);
+      }
+      paginationContainer.appendChild(createPageButton(totalPages, pagination));
+    }
+
+    // Next Button
+    const nextBtn = document.createElement("button");
+    nextBtn.textContent = "Next";
+    nextBtn.className = "pagination-arrow";
+    nextBtn.disabled = !pagination.has_next;
+    nextBtn.onclick = () => {
+      if (pagination.has_next) {
+        currentPage++;
+        fetchOrders();
+      }
+    };
+    paginationContainer.appendChild(nextBtn);
+  }
+
+  // Create Page Button
+  function createPageButton(pageNum, pagination) {
+    const btn = document.createElement("button");
+    btn.textContent = pageNum;
+    btn.className = parseInt(pagination.current_page) === pageNum ? "active" : "";
+    btn.onclick = () => {
+      currentPage = pageNum;
+      fetchOrders();
+    };
+    return btn;
+  }
+
   // Buka Modal Reject
   function openRejectModal(orderId) {
     currentOrderId = orderId;
@@ -321,12 +412,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- Event Listeners ---
 
+  // Items Per Page Change
+  itemsPerPageSelect.addEventListener("change", () => {
+    itemsPerPage = parseInt(itemsPerPageSelect.value);
+    currentPage = 1;
+    fetchOrders();
+  });
+
   // Filter Tabs
   filterTabs.addEventListener("click", (e) => {
     if (e.target.classList.contains("filter-tab")) {
       filterTabs.querySelector(".active").classList.remove("active");
       e.target.classList.add("active");
       currentFilterStatus = e.target.dataset.status;
+      currentPage = 1;
       fetchOrders();
     }
   });
@@ -336,6 +435,7 @@ document.addEventListener("DOMContentLoaded", () => {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
       currentSearchTerm = searchInput.value;
+      currentPage = 1;
       fetchOrders();
     }, 500);
   });

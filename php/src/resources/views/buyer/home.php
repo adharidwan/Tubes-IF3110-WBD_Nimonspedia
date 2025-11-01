@@ -49,6 +49,16 @@ $pageTitle = "Beranda Pembeli";
         <button id="homeApplyFilterBtn" class="btn-apply-filter">Terapkan Filter</button>
       </div>
     </div>
+
+    <div class="items-per-page">
+      <label for="itemsPerPage">Tampilkan:</label>
+      <select id="itemsPerPage" class="items-per-page-select">
+        <option value="4">4 item</option>
+        <option value="8">8 item</option>
+        <option value="12" selected>12 item</option>
+        <option value="20">20 item</option>
+      </select>
+    </div>
   </div>
 
   <section id="productGrid" class="product-grid">

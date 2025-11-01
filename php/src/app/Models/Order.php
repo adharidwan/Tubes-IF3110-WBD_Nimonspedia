@@ -151,6 +151,102 @@ class Order {
         }
     }
 
+    public function getOrdersByStoreIdPaginated($store_id, $page = 1, $limit = 12, $filter_status = '', $search = '') {
+        $offset = ($page - 1) * $limit;
+        
+        $query = "
+            SELECT 
+                o.order_id, o.created_at, o.total_price, o.status,
+                u.name as buyer_name
+            FROM {$this->orderTable} o
+            JOIN users u ON o.buyer_id = u.user_id
+            WHERE o.store_id = :store_id
+        ";
+
+        if (!empty($filter_status)) {
+            $query .= " AND o.status = :status";
+        }
+
+        if (!empty($search)) {
+            if (is_numeric($search)) {
+                $query .= " AND o.order_id = :search_id";
+            } else {
+                $query .= " AND u.name ILIKE :search_name";
+            }
+        }
+
+        $query .= " ORDER BY o.created_at DESC LIMIT :limit OFFSET :offset";
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':store_id', $store_id, \PDO::PARAM_INT);
+            $stmt->bindParam(':limit', $limit, \PDO::PARAM_INT);
+            $stmt->bindParam(':offset', $offset, \PDO::PARAM_INT);
+
+            if (!empty($filter_status)) {
+                $stmt->bindParam(':status', $filter_status);
+            }
+            if (!empty($search)) {
+                if (is_numeric($search)) {
+                    $stmt->bindParam(':search_id', $search, \PDO::PARAM_INT);
+                } else {
+                    $search_param = "%{$search}%";
+                    $stmt->bindParam(':search_name', $search_param);
+                }
+            }
+            
+            $stmt->execute();
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $e) {
+            error_log("Order getOrdersByStoreIdPaginated error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    public function getOrderCountByStoreId($store_id, $filter_status = '', $search = '') {
+        $query = "
+            SELECT COUNT(o.order_id) as total
+            FROM {$this->orderTable} o
+            JOIN users u ON o.buyer_id = u.user_id
+            WHERE o.store_id = :store_id
+        ";
+
+        if (!empty($filter_status)) {
+            $query .= " AND o.status = :status";
+        }
+
+        if (!empty($search)) {
+            if (is_numeric($search)) {
+                $query .= " AND o.order_id = :search_id";
+            } else {
+                $query .= " AND u.name ILIKE :search_name";
+            }
+        }
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':store_id', $store_id, \PDO::PARAM_INT);
+
+            if (!empty($filter_status)) {
+                $stmt->bindParam(':status', $filter_status);
+            }
+            if (!empty($search)) {
+                if (is_numeric($search)) {
+                    $stmt->bindParam(':search_id', $search, \PDO::PARAM_INT);
+                } else {
+                    $search_param = "%{$search}%";
+                    $stmt->bindParam(':search_name', $search_param);
+                }
+            }
+            
+            $stmt->execute();
+            return $stmt->fetchColumn();
+        } catch (\PDOException $e) {
+            error_log("Order getOrderCountByStoreId error: " . $e->getMessage());
+            return 0;
+        }
+    }
+
     public function getOrderDetailsForSeller($order_id, $store_id) {
         $orderQuery = "
             SELECT 
