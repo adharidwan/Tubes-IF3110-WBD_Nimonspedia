@@ -72,6 +72,15 @@ function initializeEventListeners() {
   // Password form submit
   document.getElementById("passwordForm")?.addEventListener("submit", handlePasswordSubmit);
 
+  const storeLogoInput = document.getElementById("store_logo");
+  if (storeLogoInput) {
+    storeLogoInput.addEventListener("change", handleLogoPreview);
+  }
+  const removeLogoBtn = document.getElementById("remove_new_logo");
+  if (removeLogoBtn) {
+    removeLogoBtn.addEventListener("click", removeLogoPreview);
+  }
+
   // Password visibility toggles
   document.querySelectorAll(".password-toggle").forEach((btn) => {
     btn.addEventListener("click", function () {
@@ -131,6 +140,18 @@ function populateForm() {
       storeNameInput.value = profileData.store.store_name || "";
     }
 
+    const currentLogoImg = document.getElementById("current_store_logo");
+    const noLogoText = document.getElementById("no_logo_text");
+
+    if (profileData.store.store_logo_path) {
+      currentLogoImg.src = profileData.store.store_logo_path;
+      currentLogoImg.style.display = "block";
+      noLogoText.style.display = "none";
+    } else {
+      currentLogoImg.style.display = "none";
+      noLogoText.style.display = "block";
+    }
+
     if (quillEditor) {
       const description = profileData.store.store_description || "";
       // Use setContents for proper Quill initialization, not innerHTML
@@ -164,6 +185,12 @@ function enableStoreEdit() {
   document.getElementById("store_name").disabled = false;
   quillEditor.enable();
 
+  // Show logo upload section
+  const logoUploadSection = document.querySelector(".logo-upload-section");
+  if (logoUploadSection) {
+    logoUploadSection.style.display = "block";
+  }
+
   // Toggle buttons
   document.getElementById("btnEditStore").style.display = "none";
   document.getElementById("btnSaveStore").style.display = "inline-block";
@@ -177,6 +204,15 @@ function cancelStoreEdit() {
   if (profileData.store) {
     document.getElementById("store_name").value = profileData.store.store_name || "";
     quillEditor.root.innerHTML = profileData.store.store_description || "";
+  }
+
+  // Clear logo preview
+  removeLogoPreview();
+
+  // Hide logo upload section
+  const logoUploadSection = document.querySelector(".logo-upload-section");
+  if (logoUploadSection) {
+    logoUploadSection.style.display = "none";
   }
 
   // Clear any errors
@@ -230,6 +266,7 @@ function handleStoreSubmit(e) {
 
   const storeName = document.getElementById("store_name").value.trim();
   const storeDescription = quillEditor.root.innerHTML.trim();
+  const storeLogoInput = document.getElementById("store_logo");
 
   // Client-side validation
   let hasError = false;
@@ -251,21 +288,30 @@ function handleStoreSubmit(e) {
 
   // Show confirmation modal
   currentAction = async () => {
-    await updateStore({
-      store_name: storeName,
-      store_description: storeDescription,
-    });
+    const formData = new FormData();
+    formData.append("store_name", storeName);
+    formData.append("store_description", storeDescription);
+    // Add logo file if selected
+    if (storeLogoInput.files.length > 0) {
+      formData.append("store_logo", storeLogoInput.files[0]);
+    }
+
+    await updateStore(formData);
   };
 
   showConfirmModal("Konfirmasi Perubahan", "Apakah Anda yakin ingin menyimpan perubahan informasi toko?");
 }
 
-async function updateStore(data) {
+async function updateStore(formData) {
   const btn = document.getElementById("btnSaveStore");
   btn.disabled = true;
 
   try {
-    const res = await ajaxPost("/api/profile/store/update", data);
+    const res = await ajax("/api/profile/store/update", {
+      method: "POST",
+      body: formData,
+      isFormData: true,
+    });
 
     // Check for 401 Unauthorized
     if (res.status === 401) {
@@ -493,5 +539,57 @@ function showToast(message, type = "success") {
   // Use global toast function from toast.php component
   if (typeof window.showToast === "function") {
     window.showToast(message, type);
+  }
+}
+
+function handleLogoPreview(e) {
+  const file = e.target.files[0];
+  if (!file) {
+    return;
+  }
+
+  // Validate file type
+  const validTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+  if (!validTypes.includes(file.type)) {
+    showToast("Format file tidak valid. Gunakan JPG, PNG, GIF, atau WEBP", "error");
+    e.target.value = "";
+    return;
+  }
+
+  // Validate file size (max 2MB)
+  const maxSize = 2 * 1024 * 1024;
+  if (file.size > maxSize) {
+    showToast("Ukuran file terlalu besar. Maksimal 2MB", "error");
+    e.target.value = "";
+    return;
+  }
+
+  // Show preview
+  const reader = new FileReader();
+  reader.onload = function (event) {
+    const newLogoPreview = document.getElementById("new_logo_preview");
+    const newLogoImg = document.getElementById("new_logo_img");
+
+    newLogoImg.src = event.target.result;
+    newLogoPreview.style.display = "block";
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeLogoPreview() {
+  const storeLogoInput = document.getElementById("store_logo");
+  const newLogoPreview = document.getElementById("new_logo_preview");
+  const newLogoImg = document.getElementById("new_logo_img");
+
+  if (storeLogoInput) {
+    storeLogoInput.value = "";
+  }
+
+  if (newLogoPreview) {
+    newLogoPreview.style.display = "none";
+  }
+
+  if (newLogoImg) {
+    newLogoImg.src = "";
   }
 }

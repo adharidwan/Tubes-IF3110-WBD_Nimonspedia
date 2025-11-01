@@ -13,7 +13,7 @@ $pageTitle = "Kelola Produk";
     <title id="pageTitle"><?php echo $pageTitle; ?> - Nimonspedia Seller Center</title>
     <link rel="stylesheet" href="/css/main.css">
     <!-- Include Quill stylesheet -->
-    <link href="https://cdn.quilljs.com/2.0.3/quill.snow.css" rel="stylesheet">
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 </head>
 <body>
 
@@ -82,7 +82,7 @@ $pageTitle = "Kelola Produk";
 </div>
 
 <!-- Include Quill library -->
-<script src="https://cdn.quilljs.com/2.0.3/quill.js"></script>
+<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/seller_product_form.js"></script>
 </body>

@@ -132,4 +132,33 @@ class Sanitizer {
         $purifierPath = __DIR__ . '/../../vendor/htmlpurifier/library/HTMLPurifier.auto.php';
         return file_exists($purifierPath);
     }
+    
+    public static function getSafeExtensionFromMime($mimeType) {
+        $extensionMap = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp'
+        ];
+        
+        return $extensionMap[$mimeType] ?? 'jpg';
+    }
+    
+    public static function generateSafeFilename($prefix, $extension, $userId = null) {
+        $uniqueId = uniqid('', true);
+        $timestamp = time();
+        
+        $parts = [$prefix, $uniqueId];
+        if ($userId) {
+            $parts[] = $userId;
+        }
+        $parts[] = $timestamp;
+        
+        $filename = implode('_', $parts) . '.' . $extension;
+        
+        // Remove any potentially dangerous characters
+        $filename = preg_replace('/[^a-zA-Z0-9._-]/', '', $filename);
+        
+        return $filename;
+    }
 }

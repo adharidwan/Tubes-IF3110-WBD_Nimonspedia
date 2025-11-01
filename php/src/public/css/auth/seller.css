@@ -40,6 +40,28 @@
   gap: var(--spacing-md) var(--spacing-lg);
 }
 
+/* Quill Editor Styling for Store Description */
+#store-editor-container {
+  min-height: 150px;
+  background: var(--color-white);
+}
+
+#store-editor-container .ql-editor {
+  min-height: 120px;
+  font-size: var(--font-size-base);
+}
+
+#store-editor-container .ql-toolbar {
+  background: var(--color-gray-50);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+#store-editor-container .ql-container {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
 /* Responsive */
 @media (max-width: 640px) {
   .seller-fields-grid {

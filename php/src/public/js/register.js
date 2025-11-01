@@ -1,10 +1,16 @@
 document.addEventListener("DOMContentLoaded", function () {
-  let quill = null;
-  const editorContainer = document.getElementById("editor-container");
+  // Initialize modal alert
+  if (typeof initModalAlert === "function") {
+    initModalAlert();
+  }
 
-  if (editorContainer && typeof Quill !== "undefined") {
-    quill = new Quill("#editor-container", {
+  let storeQuill = null;
+  const storeEditorContainer = document.getElementById("store-editor-container");
+
+  if (storeEditorContainer && typeof Quill !== "undefined") {
+    storeQuill = new Quill("#store-editor-container", {
       theme: "snow",
+      placeholder: "Tulis deskripsi toko Anda...",
       modules: {
         toolbar: [
           [{ header: [1, 2, false] }],
@@ -34,16 +40,15 @@ document.addEventListener("DOMContentLoaded", function () {
       if (role === "SELLER") {
         sellerFields.style.display = "block";
         storeNameInput.required = true;
-        storeDescInput.required = true;
-        if (editorContainer) {
-          editorContainer.style.display = "block";
+        if (storeEditorContainer) {
+          storeEditorContainer.style.display = "block";
         }
       } else {
         sellerFields.style.display = "none";
         storeNameInput.required = false;
         storeDescInput.required = false;
-        if (editorContainer) {
-          editorContainer.style.display = "none";
+        if (storeEditorContainer) {
+          storeEditorContainer.style.display = "none";
         }
       }
     });
@@ -74,6 +79,63 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // Handle file upload preview for store logo
+  const storeLogoInput = document.getElementById("store_logo");
+  const logoPreview = document.getElementById("logo-preview");
+  const logoPreviewImg = document.getElementById("logo-preview-img");
+  const removeLogo = document.getElementById("remove-logo");
+  const fileText = document.querySelector(".file-text");
+
+  if (storeLogoInput) {
+    storeLogoInput.addEventListener("change", async function (e) {
+      const file = e.target.files[0];
+
+      if (file) {
+        // Validasi tipe file
+        const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];
+        if (!validTypes.includes(file.type)) {
+          await showAlert({
+            title: "Format File Tidak Valid",
+            message: "Gunakan format JPG, PNG, GIF, atau WEBP",
+            type: "error",
+          });
+          storeLogoInput.value = "";
+          return;
+        }
+
+        // Validasi ukuran file (2MB)
+        const maxSize = 2 * 1024 * 1024; // 2MB
+        if (file.size > maxSize) {
+          await showAlert({
+            title: "File Terlalu Besar",
+            message: "Ukuran file maksimal 2MB",
+            type: "error",
+          });
+          storeLogoInput.value = "";
+          return;
+        }
+
+        // Tampilkan preview
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          logoPreviewImg.src = event.target.result;
+          logoPreview.style.display = "block";
+          fileText.textContent = file.name;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  if (removeLogo) {
+    removeLogo.addEventListener("click", function () {
+      storeLogoInput.value = "";
+      logoPreview.style.display = "none";
+      logoPreviewImg.src = "";
+      fileText.textContent = "Pilih file logo toko";
+    });
+  }
+
   const registerForm = document.getElementById("registerForm");
   if (registerForm) {
     registerForm.addEventListener("submit", async (e) => {
@@ -91,6 +153,28 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
+      if (role === "SELLER") {
+        const storeName = storeNameInput.value.trim();
+        if (!storeName) {
+          messageDiv.innerHTML = '<div class="alert alert-error">Nama toko wajib diisi</div>';
+          submitBtn.disabled = false;
+          btnText.style.display = "inline";
+          btnSpinner.style.display = "none";
+          return;
+        }
+
+        if (storeQuill) {
+          const quillText = storeQuill.getText().trim();
+          if (!quillText || quillText.length === 0) {
+            messageDiv.innerHTML = '<div class="alert alert-error">Deskripsi toko wajib diisi</div>';
+            submitBtn.disabled = false;
+            btnText.style.display = "inline";
+            btnSpinner.style.display = "none";
+            return;
+          }
+        }
+      }
+
       submitBtn.disabled = true;
       btnText.style.display = "none";
       btnSpinner.style.display = "inline";
@@ -98,8 +182,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const formData = new FormData(form);
 
-      if (role === "SELLER" && quill) {
-        const description = quill.root.innerHTML;
+      if (role === "SELLER" && storeQuill) {
+        const description = storeQuill.root.innerHTML;
         formData.set("store_description", description);
       }
 

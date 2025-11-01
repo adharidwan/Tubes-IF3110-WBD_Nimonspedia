@@ -29,25 +29,38 @@ class SellerProductController {
 
     private function handleFileUpload($file, $userId) {
         if (isset($file) && $file['error'] === UPLOAD_ERR_OK) {
-            // Validasi file
-            $this->validation->validateImageFile($file, 'Foto Produk', 2 * 1024 * 1024); // Maks 2MB
-            if ($this->validation->hasErrors()) {
-                return ['success' => false, 'message' => $this->validation->getFirstError()];
+            // Validasi ukuran file
+            $maxSize = 2 * 1024 * 1024; // 2MB
+            if ($file['size'] > $maxSize) {
+                return ['success' => false, 'message' => 'Ukuran file tidak boleh lebih dari 2MB'];
             }
+
+            $validType = \App\Helpers\Sanitizer::validateImageMagicBytes($file['tmp_name']);
+            if (!$validType) {
+                return ['success' => false, 'message' => 'File harus berupa gambar valid (JPEG, PNG, GIF, WEBP)'];
+            }
+
+            $extensionMap = [
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/gif' => 'gif',
+                'image/webp' => 'webp'
+            ];
+            $safeExtension = $extensionMap[$validType] ?? 'jpg';
 
             $uploadDir = __DIR__ . '/../../../public/uploads/products/';
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
 
-            $fileExtension = pathinfo($file['name'], PATHINFO_EXTENSION);
-            $fileName = 'product_' . $userId . '_' . time() . '.' . $fileExtension;
+            $fileName = 'product_' . uniqid() . '_' . $userId . '_' . time() . '.' . $safeExtension;
             $targetPath = $uploadDir . $fileName;
 
             if (move_uploaded_file($file['tmp_name'], $targetPath)) {
+                chmod($targetPath, 0644);
                 return ['success' => true, 'path' => '/uploads/products/' . $fileName];
             } else {
-                return ['success' => false, 'message' => 'Gagal memindahkan file yang diupload'];
+                return ['success' => false, 'message' => 'Gagal menyimpan file'];
             }
         }
         return ['success' => true, 'path' => null]; // Tidak ada file baru

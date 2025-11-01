@@ -222,6 +222,12 @@ class AuthController {
             if ($role === 'SELLER') {
                 // Handle store logo upload
                 if (isset($_FILES['store_logo']) && $_FILES['store_logo']['error'] === UPLOAD_ERR_OK) {
+                    // Validasi ukuran file
+                    $maxSize = 2 * 1024 * 1024; // 2MB
+                    if ($_FILES['store_logo']['size'] > $maxSize) {
+                        throw new Exception('Ukuran logo tidak boleh lebih dari 2MB');
+                    }
+
                     $uploadDir = __DIR__ . '/../../../public/uploads/stores/';
                     if (!is_dir($uploadDir)) {
                         mkdir($uploadDir, 0755, true);
@@ -230,14 +236,23 @@ class AuthController {
                     // Validate dengan magic bytes
                     $validType = Sanitizer::validateImageMagicBytes($_FILES['store_logo']['tmp_name']);
                     if (!$validType) {
-                        throw new Exception('Invalid image file');
+                        throw new Exception('File harus berupa gambar valid (JPEG, PNG, GIF, WEBP)');
                     }
                     
-                    // Sanitize filename
-                    $fileName = Sanitizer::sanitizeFilename($_FILES['store_logo']['name']);
+                    $extensionMap = [
+                        'image/jpeg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/gif' => 'gif',
+                        'image/webp' => 'webp'
+                    ];
+                    $safeExtension = $extensionMap[$validType] ?? 'jpg';
+                    
+                    // Generate nama file yang aman
+                    $fileName = 'store_' . uniqid() . '_' . time() . '.' . $safeExtension;
                     $targetPath = $uploadDir . $fileName;
 
                     if (move_uploaded_file($_FILES['store_logo']['tmp_name'], $targetPath)) {
+                        chmod($targetPath, 0644);
                         $storeLogoPath = '/uploads/stores/' . $fileName;
                     }
                 }

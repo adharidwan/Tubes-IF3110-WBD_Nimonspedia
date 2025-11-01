@@ -34,18 +34,48 @@ $pageTitle = "Profil & Toko";
             </div>
             
             <form id="storeForm" class="profile-form">
-                <div class="form-group">
-                    <label for="store_name" class="form-label">Nama Toko</label>
-                    <input type="text" id="store_name" name="store_name" class="form-control" maxlength="100" required disabled>
-                    <small class="form-help">Maksimal 100 karakter</small>
-                    <span class="form-error" id="store_name-error"></span>
-                </div>
+                <div class="store-form-grid">
+                    <!-- Left Column: Logo -->
+                    <div class="store-logo-column">
+                        <label class="form-label">Logo Toko</label>
+                        <div class="store-logo-container">
+                            <div class="current-logo-display">
+                                <img id="current_store_logo" src="" alt="Logo Toko" class="current-logo-img">
+                                <p id="no_logo_text" class="no-logo-text" style="display: none;">Belum ada logo toko</p>
+                            </div>
+                            <div class="logo-upload-section" style="display: none;">
+                                <div class="file-upload-wrapper">
+                                    <input type="file" id="store_logo" name="store_logo" accept="image/jpeg,image/png,image/gif,image/webp" class="file-input">
+                                    <label for="store_logo" class="file-label">
+                                        <span class="file-text">Pilih logo toko baru</span>
+                                    </label>
+                                </div>
+                                <small class="form-help">Format: JPG, PNG, GIF, WEBP. Maksimal 2MB</small>
+                                <div id="new_logo_preview" class="file-preview" style="display: none;">
+                                    <img id="new_logo_img" src="" alt="Preview Logo Baru">
+                                    <button type="button" id="remove_new_logo" class="file-remove">×</button>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="form-error" id="store_logo-error"></span>
+                    </div>
 
-                <div class="form-group">
-                    <label for="store_description" class="form-label">Deskripsi Toko</label>
-                    <div id="store_description_editor" style="height: 200px;"></div>
-                    <textarea id="store_description" name="store_description" style="display: none;" required></textarea>
-                    <span class="form-error" id="store_description-error"></span>
+                    <!-- Right Column: Store Info -->
+                    <div class="store-info-column">
+                        <div class="form-group">
+                            <label for="store_name" class="form-label">Nama Toko</label>
+                            <input type="text" id="store_name" name="store_name" class="form-control" maxlength="100" required disabled>
+                            <small class="form-help">Maksimal 100 karakter</small>
+                            <span class="form-error" id="store_name-error"></span>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="store_description" class="form-label">Deskripsi Toko</label>
+                            <div id="store_description_editor" style="height: 200px;"></div>
+                            <textarea id="store_description" name="store_description" style="display: none;" required></textarea>
+                            <span class="form-error" id="store_description-error"></span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-actions">

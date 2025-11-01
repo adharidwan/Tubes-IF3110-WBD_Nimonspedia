@@ -30,9 +30,8 @@ function ajax(url, options = {}) {
       });
     }
 
-    // Set Content-Type for POST/PUT if not already set and body exists
     if ((method === "POST" || method === "PUT" || method === "DELETE") && options.body) {
-      if (!options.headers || !options.headers["Content-Type"]) {
+      if (!options.isFormData && (!options.headers || !options.headers["Content-Type"])) {
         xhr.setRequestHeader("Content-Type", "application/json");
       }
     }
@@ -86,7 +85,9 @@ function ajax(url, options = {}) {
 
     // Send request
     if (options.body) {
-      if (typeof options.body === "object") {
+      if (options.isFormData || options.body instanceof FormData) {
+        xhr.send(options.body);
+      } else if (typeof options.body === "object") {
         xhr.send(JSON.stringify(options.body));
       } else {
         xhr.send(options.body);
