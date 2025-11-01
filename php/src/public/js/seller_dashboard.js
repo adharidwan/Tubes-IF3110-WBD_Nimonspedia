@@ -1,6 +1,16 @@
+let storeData = null;
+
 document.addEventListener("DOMContentLoaded", () => {
   loadDashboardData();
+  initializeEventListeners();
 });
+
+function initializeEventListeners() {
+  // Store info edit/cancel buttons
+  document.getElementById("btnEditStoreInfo")?.addEventListener("click", enableStoreEdit);
+  document.getElementById("btnCancelStoreEdit")?.addEventListener("click", cancelStoreEdit);
+  document.getElementById("editStoreForm")?.addEventListener("submit", handleStoreSubmit);
+}
 
 async function loadDashboardData() {
   try {
@@ -12,13 +22,16 @@ async function loadDashboardData() {
     }
 
     if (res.ok && res.data.success) {
+      storeData = res.data.data;
       updateDashboardUI(res.data.data);
     } else {
       throw new Error(res.data.message);
     }
   } catch (error) {
     console.error("Gagal memuat data dashboard:", error);
-    // Tampilkan error di UI jika perlu
+    if (typeof showErrorMessage === "function") {
+      showErrorMessage("Gagal memuat data dashboard");
+    }
   }
 }
 
@@ -44,9 +57,154 @@ function updateDashboardUI(data) {
     storeName.textContent = `Selamat datang, ${data.store_info.store_name}!`;
   }
 
+  // Update Store Info Display
+  const displayStoreName = document.getElementById("display-store-name");
+  if (displayStoreName) {
+    displayStoreName.textContent = data.store_info.store_name || "-";
+  }
+
+  const displayBalance = document.getElementById("display-store-balance");
+  if (displayBalance) {
+    displayBalance.textContent = formatRupiah(data.store_info.balance || 0);
+  }
+
+  const descElement = document.getElementById("display-store-description");
+  if (descElement) {
+    descElement.innerHTML = data.store_info.store_description || "<em>Belum ada deskripsi</em>";
+  }
+
   // Update Stat Cards
-  document.getElementById("stat-total-products").textContent = data.stats.total_products;
-  document.getElementById("stat-pending-orders").textContent = data.stats.pending_orders;
-  document.getElementById("stat-low-stock").textContent = data.stats.low_stock;
-  document.getElementById("stat-total-revenue").textContent = formatRupiah(data.stats.total_revenue);
+  const statTotalProducts = document.getElementById("stat-total-products");
+  if (statTotalProducts) {
+    statTotalProducts.textContent = data.stats.total_products;
+  }
+
+  const statPendingOrders = document.getElementById("stat-pending-orders");
+  if (statPendingOrders) {
+    statPendingOrders.textContent = data.stats.pending_orders;
+  }
+
+  const statLowStock = document.getElementById("stat-low-stock");
+  if (statLowStock) {
+    statLowStock.textContent = data.stats.low_stock;
+  }
+
+  const statTotalRevenue = document.getElementById("stat-total-revenue");
+  if (statTotalRevenue) {
+    statTotalRevenue.textContent = formatRupiah(data.stats.total_revenue);
+  }
+}
+
+function enableStoreEdit() {
+  if (!storeData) return;
+
+  // Populate edit form
+  document.getElementById("edit_store_name").value = storeData.store_info.store_name || "";
+  document.getElementById("edit_store_description").value = storeData.store_info.store_description || "";
+
+  // Toggle display/edit mode
+  document.getElementById("storeInfoDisplay").style.display = "none";
+  document.getElementById("storeInfoEdit").style.display = "block";
+  document.getElementById("btnEditStoreInfo").style.display = "none";
+}
+
+function cancelStoreEdit() {
+  // Clear any errors
+  clearStoreErrors();
+
+  // Toggle display/edit mode
+  document.getElementById("storeInfoDisplay").style.display = "block";
+  document.getElementById("storeInfoEdit").style.display = "none";
+  document.getElementById("btnEditStoreInfo").style.display = "inline-block";
+}
+
+async function handleStoreSubmit(e) {
+  e.preventDefault();
+  clearStoreErrors();
+
+  const storeName = document.getElementById("edit_store_name").value.trim();
+  const storeDescription = document.getElementById("edit_store_description").value.trim();
+
+  // Client-side validation
+  let hasError = false;
+
+  if (!storeName) {
+    showStoreFieldError("edit_store_name", "Nama toko tidak boleh kosong");
+    hasError = true;
+  } else if (storeName.length > 100) {
+    showStoreFieldError("edit_store_name", "Nama toko maksimal 100 karakter");
+    hasError = true;
+  }
+
+  if (!storeDescription) {
+    showStoreFieldError("edit_store_description", "Deskripsi toko tidak boleh kosong");
+    hasError = true;
+  }
+
+  if (hasError) return;
+
+  const btn = document.getElementById("btnSaveStoreInfo");
+  const btnText = btn.querySelector(".btn-text");
+  const originalText = btnText.textContent;
+  btn.disabled = true;
+  btnText.textContent = "Menyimpan...";
+
+  try {
+    const res = await ajaxPost("/api/profile/store", {
+      store_name: storeName,
+      store_description: storeDescription,
+    });
+
+    const result = res.data;
+
+    if (result.success) {
+      if (typeof showSuccessMessage === "function") {
+        showSuccessMessage("Informasi toko berhasil diperbarui");
+      }
+
+      // Reload dashboard data
+      await loadDashboardData();
+
+      // Exit edit mode
+      cancelStoreEdit();
+    } else {
+      if (result.errors) {
+        Object.keys(result.errors).forEach((field) => {
+          showStoreFieldError(field, result.errors[field]);
+        });
+      } else {
+        const errorMsg = result.message || "Gagal memperbarui informasi toko";
+        if (typeof showErrorMessage === "function") {
+          showErrorMessage(errorMsg);
+        }
+      }
+    }
+  } catch (err) {
+    console.error("Error updating store:", err);
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Terjadi kesalahan saat memperbarui toko";
+
+    if (typeof showErrorMessage === "function") {
+      showErrorMessage(errorMessage);
+    }
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = originalText;
+  }
+}
+
+function showStoreFieldError(field, message) {
+  const errorElement = document.getElementById(`${field}-error`);
+  if (errorElement) {
+    errorElement.textContent = message;
+  }
+}
+
+function clearStoreErrors() {
+  document.querySelectorAll("#storeInfoEdit .form-error").forEach((el) => {
+    el.textContent = "";
+  });
 }

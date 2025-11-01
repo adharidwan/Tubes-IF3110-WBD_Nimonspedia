@@ -28,7 +28,16 @@ class SellerController {
 
             //Ambil Info Toko
             $storeModel = new Store();
-            $storeModel->getById($store_id); // Method getById sudah ada di Store.php
+            $storeFound = $storeModel->getById($store_id);
+            
+            if (!$storeFound) {
+                http_response_code(404);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Store not found'
+                ]);
+                return;
+            }
 
             //Ambil Statistik
             $productModel = new Product();
@@ -44,15 +53,16 @@ class SellerController {
                 'success' => true,
                 'data' => [
                     'store_info' => [
-                        'store_name' => $storeModel->store_name,
-                        'balance' => $storeModel->balance,
-                        'store_logo_path' => $storeModel->store_logo_path
+                        'store_name' => $storeModel->store_name ?? '',
+                        'balance' => (int)($storeModel->balance ?? 0),
+                        'store_logo_path' => $storeModel->store_logo_path ?? '',
+                        'store_description' => $storeModel->store_description ?? ''
                     ],
                     'stats' => [
-                        'total_products' => $totalProducts,
-                        'pending_orders' => $pendingOrders,
-                        'low_stock' => $lowStockProducts,
-                        'total_revenue' => $totalRevenue ?? 0 // Handle jika null
+                        'total_products' => (int)$totalProducts,
+                        'pending_orders' => (int)$pendingOrders,
+                        'low_stock' => (int)$lowStockProducts,
+                        'total_revenue' => (int)($totalRevenue ?? 0)
                     ]
                 ]
             ]);

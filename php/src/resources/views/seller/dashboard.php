@@ -31,6 +31,57 @@ $pageTitle = "Dashboard";
             <p id="dashboard-store-name">Memuat nama toko...</p>
         </div>
 
+        <!-- Store Info Section -->
+        <div class="store-info-section">
+            <div class="store-info-header">
+                <h2>Informasi Toko</h2>
+                <button type="button" class="btn btn-secondary" id="btnEditStoreInfo">Edit Toko</button>
+            </div>
+            
+            <!-- Display Mode -->
+            <div id="storeInfoDisplay" class="store-info-display">
+                <div class="store-info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Nama Toko:</span>
+                        <span class="info-value" id="display-store-name">...</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Saldo:</span>
+                        <span class="info-value" id="display-store-balance">...</span>
+                    </div>
+                    <div class="info-item full-width">
+                        <span class="info-label">Deskripsi Toko:</span>
+                        <div class="info-value" id="display-store-description">...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Mode (Hidden by default) -->
+            <div id="storeInfoEdit" class="store-info-edit" style="display: none;">
+                <form id="editStoreForm">
+                    <div class="form-group">
+                        <label for="edit_store_name" class="form-label">Nama Toko</label>
+                        <input type="text" id="edit_store_name" name="store_name" class="form-control" maxlength="100" required>
+                        <span class="form-error" id="edit_store_name-error"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="edit_store_description" class="form-label">Deskripsi Toko</label>
+                        <textarea id="edit_store_description" name="store_description" class="form-control" rows="4" required></textarea>
+                        <span class="form-error" id="edit_store_description-error"></span>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" id="btnSaveStoreInfo">
+                            <span class="btn-text">Simpan Perubahan</span>
+                            <span class="btn-spinner"></span>
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="btnCancelStoreEdit">Batal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <!-- Quick Stats Cards (Sesuai Spek Hal. 30) -->
         <div class="stats-grid">
             <div class="stat-card">
@@ -73,6 +124,7 @@ $pageTitle = "Dashboard";
 <?php include __DIR__ . '/../components/toast.php'; ?>
 <script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/mobile-menu.js"></script>
 <script src="/js/seller_dashboard.js"></script>
 
 </body>
