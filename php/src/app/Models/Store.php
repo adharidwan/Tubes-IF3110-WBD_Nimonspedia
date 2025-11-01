@@ -208,4 +208,20 @@ class Store {
             return false;
         }
     }
+
+    public function adjustBalance($store_id, $amount) {
+        $query = "UPDATE " . $this->table . " 
+                  SET balance = balance + :amount 
+                  WHERE store_id = :store_id";
+
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':amount', $amount, PDO::PARAM_INT);
+            $stmt->bindParam(':store_id', $store_id, PDO::PARAM_INT);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Store adjustBalance error: " . $e->getMessage());
+            return false;
+        }
+    }
 }

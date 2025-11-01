@@ -267,6 +267,13 @@ class BuyerOrderController {
                 throw new \Exception('Failed to update order status');
             }
 
+            $storeModel = new \App\Models\Store();
+            $balanceUpdated = $storeModel->adjustBalance($order['store_id'], $order['total_price']);
+
+            if (!$balanceUpdated) {
+                throw new \Exception('Failed to update store balance');
+            }
+
             $this->conn->commit();
 
             http_response_code(200);
