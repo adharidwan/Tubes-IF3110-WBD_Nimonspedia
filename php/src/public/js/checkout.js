@@ -1,22 +1,41 @@
 let cartItems = [];
 let userBalance = 0;
+let unavailableItems = [];
 
 async function loadCheckoutData() {
   try {
     const [cartRes, profileRes] = await Promise.all([ajaxGet("/api/cart"), ajaxGet("/api/profile")]);
 
     if (cartRes.ok && cartRes.data.success && cartRes.data.data.length > 0) {
-      cartItems = cartRes.data.data.filter((item) => item.is_selected);
+      const allItems = cartRes.data.data.filter((item) => item.is_selected);
+      
+      const validationResult = await validateCartItems(allItems);
+      unavailableItems = validationResult.unavailable;
+      const availableItems = validationResult.available;
+
+      if (unavailableItems.length > 0) {
+        showUnavailableItemsModal(unavailableItems);
+        cartItems = allItems;
+      } else {
+        cartItems = availableItems;
+      }
 
       if (cartItems.length > 0) {
         renderProducts(cartItems);
         calculateTotal();
-      } else {
+      } else if (unavailableItems.length === 0) {
         document.getElementById("productsList").innerHTML =
           "<p class='loading-text'>Tidak ada produk yang dipilih untuk checkout</p>";
+        updateCheckoutButton();
+      } else {
+        document.getElementById("productsList").innerHTML =
+          "<p class='loading-text'>Tidak ada produk yang tersedia untuk checkout</p>";
+        updateCheckoutButton();
       }
     } else {
       document.getElementById("productsList").innerHTML = "<p class= 'loading-text'>Keranjang kosong</p>";
+      cartItems = [];
+      updateCheckoutButton();
     }
 
     if (profileRes.ok && profileRes.data.success && profileRes.data.data) {
@@ -61,16 +80,24 @@ async function loadUserBalance() {
 function renderProducts(items) {
   const container = document.getElementById("productsList");
   container.innerHTML = "";
+  
   items.forEach((item) => {
+    const isInvalid = unavailableItems.some(unavail => unavail.product_id === item.product_id);
+    const invalidReason = isInvalid ? unavailableItems.find(unavail => unavail.product_id === item.product_id).reason : '';
+    
     const productDiv = document.createElement("div");
-    productDiv.className = "product-item";
+    productDiv.className = `product-item ${isInvalid ? 'product-item-invalid' : ''}`;
     productDiv.innerHTML = `
-            <img src="/image/logo.png" alt="${item.name}" class="product-image" onerror="this.src='/image/logo.png'">
+            <img src="/image/logo.png" alt="${item.name}" class="product-image ${isInvalid ? 'product-image-invalid' : ''}" onerror="this.src='/image/logo.png'">
             <div class="product-details">
-                <h4 class="product-name">${item.name}</h4>
+                <div class="product-header">
+                    <h4 class="product-name">${item.name}</h4>
+                    ${isInvalid ? '<span class="product-invalid-badge">TIDAK TERSEDIA</span>' : ''}
+                </div>
                 <p class="product-store">${item.store_name}</p>
+                ${isInvalid ? `<p class="product-invalid-reason">${invalidReason}</p>` : ''}
                 <div class="product-price-qty">
-                    <span class="product-price">Rp ${item.price.toLocaleString("id-ID")}</span>
+                    <span class="product-price ${isInvalid ? 'product-price-invalid' : ''}">Rp ${item.price.toLocaleString("id-ID")}</span>
                     <span class="product-qty">Qty: ${item.quantity}</span>
                 </div>
             </div>
@@ -80,7 +107,11 @@ function renderProducts(items) {
 }
 
 function calculateTotal() {
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const validItems = cartItems.filter(item => 
+    !unavailableItems.some(unavail => unavail.product_id === item.product_id)
+  );
+  
+  const subtotal = validItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const adminFee = Math.ceil(subtotal * 0.01);
   const total = subtotal + adminFee;
   document.getElementById("subtotal").textContent = `Rp ${subtotal.toLocaleString("id-ID")}`;
@@ -88,6 +119,7 @@ function calculateTotal() {
   document.getElementById("total").textContent = `Rp ${total.toLocaleString("id-ID")}`;
 
   updateBalanceInfo(total);
+  updateCheckoutButton();
 }
 
 function updateBalanceInfo(total) {
@@ -130,9 +162,29 @@ document.getElementById("addressModal")?.addEventListener("click", (e) => {
   }
 });
 
+const closeUnavailableBtn = document.getElementById("closeUnavailableModal");
+if (closeUnavailableBtn) {
+  closeUnavailableBtn.addEventListener("click", closeUnavailableModal);
+}
+
+document.getElementById("unavailableModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "unavailableModal") {
+    closeUnavailableModal();
+  }
+});
+
+const cancelUnavailableBtn = document.getElementById("cancelUnavailableBtn");
+if (cancelUnavailableBtn) {
+  cancelUnavailableBtn.addEventListener("click", closeUnavailableModal);
+}
+
+const removeUnavailableBtn = document.getElementById("removeUnavailableBtn");
+if (removeUnavailableBtn) {
+  removeUnavailableBtn.addEventListener("click", removeUnavailableItems);
+}
+
 document.getElementById("topUpLink")?.addEventListener("click", (e) => {
   e.preventDefault();
-  // Trigger top-up modal
   const topupModal = document.getElementById("topupModal");
   if (topupModal) {
     topupModal.style.display = "flex";
@@ -193,9 +245,22 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
     });
     return;
   }
+
+  const revalidationResult = await validateCartItems(cartItems);
+  
+  if (revalidationResult.unavailable.length > 0) {
+    unavailableItems = revalidationResult.unavailable;
+    cartItems = cartItems;
+    renderProducts(cartItems);
+    calculateTotal();
+    showUnavailableItemsModal(revalidationResult.unavailable);
+    return;
+  }
+
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const adminFee = Math.ceil(subtotal * 0.01);
   const total = subtotal + adminFee;
+  
   if (userBalance < total) {
     await showAlert({
       message: "Saldo tidak mencukupi. Silakan top up terlebih dahulu.",

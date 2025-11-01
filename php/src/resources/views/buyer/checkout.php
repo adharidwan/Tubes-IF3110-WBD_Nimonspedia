@@ -30,6 +30,23 @@ $pageTitle = "Checkout";
 <?php require_once __DIR__ . '/../components/modal_alert.php'; ?>
 <?php require_once __DIR__ . '/../components/topup_modal.php'; ?>
 
+<div class="modal" id="unavailableModal">
+    <div class="modal-content unavailable-modal-content">
+        <div class="modal-header">
+            <h3>Produk Tidak Tersedia</h3>
+            <button class="modal-close" id="closeUnavailableModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="unavailable-message">Beberapa produk di keranjang Anda tidak tersedia:</p>
+            <div class="unavailable-items-list" id="unavailableItemsList"></div>
+            <div class="unavailable-actions">
+                <button class="btn-remove-unavailable" id="removeUnavailableBtn">Hapus Produk Ini</button>
+                <button class="btn-cancel-unavailable" id="cancelUnavailableBtn">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <main class="checkout-container">
     <div class="checkout-wrapper">
         <h1 class="checkout-title">Checkout</h1>
