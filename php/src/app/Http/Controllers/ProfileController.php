@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Store;
 use App\Helpers\Session;
 use App\Helpers\Validation;
+use App\Helpers\Sanitizer;
 
 class ProfileController
 {
@@ -155,9 +156,11 @@ class ProfileController
                 return;
             }
 
+            $safeDescription = Sanitizer::sanitizeRichText($data['store_description']);
+
             $updated = $storeModel->updateFields($store['store_id'], [
                 'store_name' => trim($data['store_name']),
-                'store_description' => trim($data['store_description'])
+                'store_description' => $safeDescription
             ]);
 
             if ($updated) {

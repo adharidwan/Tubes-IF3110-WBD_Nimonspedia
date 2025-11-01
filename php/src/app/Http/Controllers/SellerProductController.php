@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Helpers\Session;
 use App\Helpers\Validation;
+use App\Helpers\Sanitizer;
 use Exception;
 
 class SellerProductController {
@@ -130,10 +131,12 @@ class SellerProductController {
                 return;
             }
 
+            $safeDescription = Sanitizer::sanitizeRichText($_POST['description']);
+
             $data = [
                 'store_id' => $store_id,
                 'product_name' => $_POST['product_name'],
-                'description' => $_POST['description'], // Hati-hati XSS, perlu disanitasi saat render
+                'description' => $safeDescription,
                 'price' => (int)$_POST['price'],
                 'stock' => (int)$_POST['stock'],
                 'main_image_path' => $uploadResult['path']
@@ -183,9 +186,11 @@ class SellerProductController {
                 return;
             }
 
+            $safeDescription = Sanitizer::sanitizeRichText($_POST['description']);
+
             $data = [
                 'product_name' => $_POST['product_name'],
-                'description' => $_POST['description'],
+                'description' => $safeDescription,
                 'price' => (int)$_POST['price'],
                 'stock' => (int)$_POST['stock']
             ];
