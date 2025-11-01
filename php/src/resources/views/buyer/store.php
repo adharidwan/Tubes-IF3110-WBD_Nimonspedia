@@ -101,6 +101,7 @@ if (!$storeId) {
 <?php require_once __DIR__ . '/../components/toast.php'; ?>
 <script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/mobile-menu.js"></script>
 <script src="/js/store_detail.js"></script>
 </body>
 </html>

@@ -71,6 +71,7 @@ $pageTitle = "Beranda Pembeli";
 <?php require_once __DIR__ . '/../components/toast.php'; ?>
 <script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/mobile-menu.js"></script>
 <script src="/js/buyer_home.js"></script>
 </body>
 </html>

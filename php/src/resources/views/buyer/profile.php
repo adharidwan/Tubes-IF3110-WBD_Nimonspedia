@@ -177,6 +177,7 @@ $pageTitle = "Profil Saya";
 
 <script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/mobile-menu.js"></script>
 <script src="/js/buyer_profile.js"></script>
 </body>
 </html>

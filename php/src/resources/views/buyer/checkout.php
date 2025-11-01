@@ -146,6 +146,7 @@ $pageTitle = "Checkout";
 <?php require_once __DIR__ . '/../components/toast.php'; ?>
 <script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/mobile-menu.js"></script>
 <script src="/js/modal_confirm.js"></script>
 <script src="/js/modal_alert.js"></script>
 <script src="/js/modal_topup.js"></script>

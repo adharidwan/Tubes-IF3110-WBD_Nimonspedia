@@ -110,6 +110,7 @@ if (!$productId) {
     </script>
     <script src="/js/global-error-handler.js"></script>
     <script src="/js/ajax-helper.js"></script>
+    <script src="/js/mobile-menu.js"></script>
     <script src="/js/product_detail.js"></script>
 </body>
 </html>

@@ -60,6 +60,38 @@ a {
   text-decoration: none !important;
 }
 
+/* Mobile Menu Button */
+.mobile-menu-btn {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 5px;
+  z-index: 101;
+}
+
+.mobile-menu-btn span {
+  width: 25px;
+  height: 3px;
+  background: #0055d4;
+  transition: all 0.3s ease;
+  border-radius: 3px;
+}
+
+.mobile-menu-btn.active span:nth-child(1) {
+  transform: rotate(45deg) translate(7px, 7px);
+}
+
+.mobile-menu-btn.active span:nth-child(2) {
+  opacity: 0;
+}
+
+.mobile-menu-btn.active span:nth-child(3) {
+  transform: rotate(-45deg) translate(7px, -7px);
+}
+
 /* Search Bar di Navbar */
 .buyer-nav-search {
   flex: 1;
@@ -868,15 +900,106 @@ a {
 }
 
 @media (max-width: 768px) {
+  .mobile-menu-btn {
+    display: flex;
+  }
+
+  .buyer-nav-actions {
+    display: none;
+    position: fixed;
+    top: 60px;
+    right: 0;
+    width: 280px;
+    height: calc(100vh - 60px);
+    background: white;
+    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
+    flex-direction: column;
+    padding: 20px;
+    gap: 20px;
+    align-items: stretch;
+    overflow-y: auto;
+    transition: transform 0.3s ease;
+    transform: translateX(100%);
+    z-index: 99;
+  }
+
+  .buyer-nav-actions.active {
+    display: flex;
+    transform: translateX(0);
+  }
+
+  .buyer-nav-actions > * {
+    width: 100%;
+  }
+
+  .nav-balance {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .nav-cart {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .profile-dropdown {
+    width: 100%;
+  }
+
+  .profile-dropdown .profile-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+  }
+
+  .profile-dropdown .profile-menu {
+    position: static;
+    box-shadow: none;
+    border: none;
+    margin-top: 10px;
+    display: none;
+    background: transparent;
+  }
+
+  .profile-dropdown.active .profile-menu {
+    display: block;
+  }
+
+  .profile-dropdown .profile-menu a,
+  .profile-dropdown .profile-menu button {
+    padding: 12px 15px;
+    background: #f8f9fa;
+    margin-bottom: 5px;
+    border-radius: 6px;
+  }
+
+  .auth-buttons {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .btn-login,
+  .btn-register {
+    width: 100%;
+    padding: 12px;
+  }
+
   .buyer-nav-container {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .buyer-nav-search {
-    order: 3;
-    flex: 1 1 100%;
-    max-width: 100%;
-    margin-top: 10px;
+    display: none;
   }
 
   .filter-dropdown {
@@ -884,7 +1007,7 @@ a {
   }
 
   .profile-name {
-    display: none;
+    display: inline;
   }
 
   .home-search-filter-section {

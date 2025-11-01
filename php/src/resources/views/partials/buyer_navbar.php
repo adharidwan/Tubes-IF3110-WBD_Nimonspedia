@@ -7,7 +7,14 @@
             </a>
         </div>
 
-        <div class="buyer-nav-actions">
+        <!-- Hamburger Menu Button (Mobile) -->
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        <div class="buyer-nav-actions" id="buyerNavActions">
             <div class="nav-balance" id="navBalance">Rp 0</div>
 
             <a href="/buyer/cart" class="nav-cart" id="navCart">
