@@ -2,6 +2,124 @@ let cartItems = [];
 let userBalance = 0;
 let unavailableItems = [];
 
+async function validateCartItems(items) {
+  const available = [];
+  const unavailable = [];
+
+  for (const item of items) {
+    try {
+      const res = await ajaxGet(`/api/products/${item.product_id}`);
+      
+      if (!res.ok || !res.data.success || !res.data.data) {
+        unavailable.push({
+          ...item,
+          reason: "Produk sudah dihapus"
+        });
+      } else {
+        const product = res.data.data;
+        
+        if (product.stock <= 0) {
+          unavailable.push({
+            ...item,
+            reason: "Stok habis"
+          });
+        } else if (product.stock < item.quantity) {
+          unavailable.push({
+            ...item,
+            reason: `Stok tidak mencukupi (tersisa ${product.stock})`
+          });
+        } else {
+          available.push(item);
+        }
+      }
+    } catch (err) {
+      unavailable.push({
+        ...item,
+        reason: "Gagal memvalidasi produk"
+      });
+    }
+  }
+
+  return { available, unavailable };
+}
+
+function showUnavailableItemsModal(items) {
+  const modal = document.getElementById("unavailableModal");
+  const itemsList = document.getElementById("unavailableItemsList");
+  
+  itemsList.innerHTML = items.map(item => `
+    <div class="unavailable-item">
+      <img src="/image/logo.png" alt="${item.name}" class="unavailable-item-image" onerror="this.src='/image/logo.png'">
+      <div class="unavailable-item-details">
+        <h4 class="unavailable-item-name">${item.name}</h4>
+        <p class="unavailable-item-store">${item.store_name}</p>
+        <p class="unavailable-item-reason">${item.reason}</p>
+      </div>
+    </div>
+  `).join('');
+  
+  modal.classList.add("active");
+}
+
+function closeUnavailableModal() {
+  const modal = document.getElementById("unavailableModal");
+  modal.classList.remove("active");
+}
+async function removeUnavailableItems() {
+  const removeBtn = document.getElementById("removeUnavailableBtn");
+  const originalText = removeBtn.textContent;
+  
+  try {
+    removeBtn.disabled = true;
+    removeBtn.textContent = "Menghapus...";
+    
+    const deletePromises = unavailableItems.map(item => {
+      console.log('Deleting cart item with product_id:', item.product_id);
+      return ajaxPost('/api/cart/remove', { product_id: item.product_id });
+    });
+    
+    await Promise.all(deletePromises);
+    
+    closeUnavailableModal();
+    
+    await showAlert({
+      message: "Produk yang tidak tersedia telah dihapus dari keranjang",
+      type: "success",
+    });
+    
+    unavailableItems = [];
+    
+    await updateCartBadge();
+    
+    await loadCheckoutData();
+    
+  } catch (err) {
+    console.error("Error removing unavailable items:", err);
+    await showAlert({
+      message: "Gagal menghapus beberapa produk",
+      type: "error",
+    });
+    removeBtn.disabled = false;
+    removeBtn.textContent = originalText;
+  }
+}
+
+async function updateCartBadge() {
+  try {
+    const res = await ajaxGet("/api/cart/count");
+    if (res.ok && res.data.success) {
+      const badge = document.querySelector(".cart-badge");
+      if (badge) {
+        const count = res.data.count;
+        badge.textContent = count;
+        badge.style.display = count > 0 ? "flex" : "none";
+      }
+    }
+  } catch (err) {
+    console.error("Error updating cart badge:", err);
+  }
+}
+
 async function loadCheckoutData() {
   try {
     const [cartRes, profileRes] = await Promise.all([ajaxGet("/api/cart"), ajaxGet("/api/profile")]);
@@ -33,7 +151,7 @@ async function loadCheckoutData() {
         updateCheckoutButton();
       }
     } else {
-      document.getElementById("productsList").innerHTML = "<p class= 'loading-text'>Keranjang kosong</p>";
+      document.getElementById("productsList").innerHTML = "<p class='loading-text'>Keranjang kosong</p>";
       cartItems = [];
       updateCheckoutButton();
     }
@@ -60,6 +178,8 @@ async function loadCheckoutData() {
       : "Gagal memuat data";
 
     document.getElementById("productsList").innerHTML = `<p class='loading-text'>${errorMessage}</p>`;
+    cartItems = [];
+    updateCheckoutButton();
     showErrorMessage(errorMessage);
   }
 }
@@ -120,6 +240,29 @@ function calculateTotal() {
 
   updateBalanceInfo(total);
   updateCheckoutButton();
+}
+
+function updateCheckoutButton() {
+  const checkoutBtn = document.getElementById("checkoutBtn");
+  
+  if (checkoutBtn) {
+    if (cartItems.length === 0) {
+      checkoutBtn.disabled = true;
+    } else if (unavailableItems.length > 0) {
+      checkoutBtn.disabled = true;
+    } else {
+      const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const adminFee = Math.ceil(subtotal * 0.01);
+      const total = subtotal + adminFee;
+      
+      if (userBalance < total) {
+        checkoutBtn.disabled = true;
+      } else {
+        checkoutBtn.disabled = false;
+      }
+      checkoutBtn.textContent = "Buat Pesanan";
+    }
+  }
 }
 
 function updateBalanceInfo(total) {
@@ -245,7 +388,7 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
     });
     return;
   }
-
+  
   const revalidationResult = await validateCartItems(cartItems);
   
   if (revalidationResult.unavailable.length > 0) {
@@ -256,7 +399,7 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
     showUnavailableItemsModal(revalidationResult.unavailable);
     return;
   }
-
+  
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const adminFee = Math.ceil(subtotal * 0.01);
   const total = subtotal + adminFee;
@@ -268,7 +411,7 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
     });
     return;
   }
-
+  
   const confirmed = await showConfirm({
     title: "Konfirmasi Pembayaran",
     message: "Apakah Anda yakin ingin melanjutkan pembayaran?",
@@ -277,23 +420,22 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
     cancelText: "Batal",
     type: "primary",
   });
-
+  
   if (!confirmed) return;
-
+  
   const checkoutBtn = document.getElementById("checkoutBtn");
   const originalText = checkoutBtn ? checkoutBtn.textContent : "";
-
+  
   try {
     if (checkoutBtn) {
       checkoutBtn.disabled = true;
       checkoutBtn.textContent = "Memproses...";
     }
-
+    
     const res = await ajaxPost("/api/buyer/orders/checkout", { payment_method: "balance" });
-
+    
     if (res.ok && res.data.success) {
       showSuccessMessage("Pesanan berhasil dibuat!");
-
       setTimeout(() => {
         window.location.href = "/buyer/orders";
       }, 1000);
@@ -303,7 +445,6 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
         const stockErrorMessages = res.data.stock_errors
           .map((err) => `<li><strong>${err.product_name}</strong>: ${err.message}</li>`)
           .join("");
-
         await showAlert({
           message: `
             <p>${res.data.message || "Beberapa produk stock-nya tidak mencukupi"}</p>
@@ -314,7 +455,6 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
           `,
           type: "error",
         });
-
         // Reload cart to show updated stock
         setTimeout(() => {
           window.location.href = "/buyer/cart";
@@ -326,7 +466,7 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
           type: "error",
         });
       }
-
+      
       if (checkoutBtn) {
         checkoutBtn.disabled = false;
         checkoutBtn.textContent = originalText;
@@ -334,18 +474,16 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
     }
   } catch (err) {
     console.error("Error checkout:", err);
-
     const errorMessage = err.message.includes("Network")
       ? "Tidak ada koneksi internet. Periksa koneksi Anda."
       : err.message.includes("timeout")
       ? "Permintaan timeout. Silakan coba lagi."
       : "Terjadi kesalahan saat checkout";
-
     await showAlert({
       message: errorMessage,
       type: "error",
     });
-
+    
     if (checkoutBtn) {
       checkoutBtn.disabled = false;
       checkoutBtn.textContent = originalText;
