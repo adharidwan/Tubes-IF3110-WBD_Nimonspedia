@@ -8,6 +8,7 @@ use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\Sanitizer;
 use App\Helpers\CSRF;
+use App\Helpers\RateLimiter;
 use Exception;
 
 class AuthController {
@@ -24,6 +25,21 @@ class AuthController {
         header('Content-Type: application/json');
 
         try {
+            // Rate limiting: 5 login attempts per minute per IP
+            $clientIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+            $rateLimitKey = 'login_' . $clientIp;
+            
+            if (!RateLimiter::isAllowed($rateLimitKey, 5, 60)) {
+                $retryAfter = RateLimiter::getRetryAfter($rateLimitKey, 60);
+                http_response_code(429);
+                echo json_encode([
+                    'success' => false,
+                    'message' => "Terlalu banyak percobaan login. Coba lagi dalam {$retryAfter} detik.",
+                    'retry_after' => $retryAfter
+                ]);
+                return;
+            }
+            
             // Get POST data
             $data = json_decode(file_get_contents("php://input"), true);
 
@@ -124,6 +140,21 @@ class AuthController {
         header('Content-Type: application/json');
 
         try {
+            // Rate limiting: 3 register attempts per minute per IP
+            $clientIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+            $rateLimitKey = 'register_' . $clientIp;
+            
+            if (!RateLimiter::isAllowed($rateLimitKey, 3, 60)) {
+                $retryAfter = RateLimiter::getRetryAfter($rateLimitKey, 60);
+                http_response_code(429);
+                echo json_encode([
+                    'success' => false,
+                    'message' => "Terlalu banyak percobaan registrasi. Coba lagi dalam {$retryAfter} detik.",
+                    'retry_after' => $retryAfter
+                ]);
+                return;
+            }
+
             $this->db->beginTransaction();
 
             // Get form data

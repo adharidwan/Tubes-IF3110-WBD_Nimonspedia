@@ -13,7 +13,14 @@ async function loadOrders() {
     }
   } catch (err) {
     console.error("Error loading orders:", err);
-    document.getElementById("ordersList").innerHTML = '<p class="loading-text">Gagal memuat pesanan</p>';
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Gagal memuat pesanan";
+
+    document.getElementById("ordersList").innerHTML = `<p class="loading-text">${errorMessage}</p>`;
   }
 }
 

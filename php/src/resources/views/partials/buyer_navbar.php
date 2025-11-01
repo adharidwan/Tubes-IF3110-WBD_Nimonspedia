@@ -49,6 +49,7 @@
 <?php include __DIR__ . '/../components/topup_modal.php'; ?>
 <?php include __DIR__ . '/../components/modal_confirm.php'; ?>
 <?php include __DIR__ . '/../components/modal_alert.php'; ?>
+<script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/modal_confirm.js"></script>
 <script src="/js/modal_alert.js"></script>

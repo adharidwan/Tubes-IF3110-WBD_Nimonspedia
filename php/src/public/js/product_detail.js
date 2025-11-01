@@ -57,18 +57,18 @@ function renderProduct() {
     }
   };
 
-  document.getElementById('productName').textContent = product.product_name;
-  document.getElementById('productPrice').textContent = `Rp ${product.price.toLocaleString('id-ID')}`;
-  
+  document.getElementById("productName").textContent = product.product_name;
+  document.getElementById("productPrice").textContent = `Rp ${product.price.toLocaleString("id-ID")}`;
+
   // Setup store link
-  const storeLink = document.getElementById('storeLink');
+  const storeLink = document.getElementById("storeLink");
   storeLink.textContent = product.store_name;
   storeLink.href = `/store/${product.store_id}`;
-  
-  document.getElementById('storeDescription').textContent = product.store_description || 'Tidak ada deskripsi toko';
-  document.getElementById('productCategory').textContent = product.category_name || 'Uncategorized';
-  
-  const stockElement = document.getElementById('productStock');
+
+  document.getElementById("storeDescription").textContent = product.store_description || "Tidak ada deskripsi toko";
+  document.getElementById("productCategory").textContent = product.category_name || "Uncategorized";
+
+  const stockElement = document.getElementById("productStock");
   stockElement.textContent = product.stock;
   if (product.stock === 0) {
     stockElement.classList.add("out-of-stock");
@@ -138,13 +138,22 @@ async function addToCart() {
     const res = await ajaxPost("/api/cart", { product_id: PRODUCT_ID, quantity });
 
     if (res.ok && res.data.success) {
-      showToast("Produk berhasil ditambahkan ke keranjang!", "success");
+      showSuccessMessage("Produk berhasil ditambahkan ke keranjang!");
       updateCartBadge();
     } else {
-      showToast(res.data.message || "Gagal menambahkan ke keranjang", "error");
+      const errorMsg = handleApiError(res, "Gagal menambahkan ke keranjang");
+      showErrorMessage(errorMsg);
     }
-  } catch {
-    showToast("Terjadi kesalahan saat menambahkan ke keranjang", "error");
+  } catch (error) {
+    console.error("Add to cart error:", error);
+
+    const errorMessage = error.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : error.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Terjadi kesalahan saat menambahkan ke keranjang";
+
+    showErrorMessage(errorMessage);
   } finally {
     addToCartBtn.disabled = false;
     addToCartBtn.innerHTML = originalText;

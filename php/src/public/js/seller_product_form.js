@@ -152,16 +152,24 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       if (res.ok && res.data.success) {
-        showNotification(res.data.message, false);
+        showSuccessMessage(res.data.message || "Produk berhasil disimpan");
         setTimeout(() => {
           window.location.href = "/seller/products";
         }, 1500);
       } else {
-        showNotification(res.data.message || "Gagal menyimpan produk", true);
+        const errorMsg = handleApiError(res, "Gagal menyimpan produk");
+        showErrorMessage(errorMsg);
       }
     } catch (error) {
       console.error("Submit error:", error);
-      showNotification("Terjadi kesalahan. Silakan coba lagi.", true);
+
+      const errorMessage = error.message.includes("Network")
+        ? "Tidak ada koneksi internet"
+        : error.message.includes("timeout")
+        ? "Permintaan timeout"
+        : "Terjadi kesalahan. Silakan coba lagi.";
+
+      showErrorMessage(errorMessage);
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = editMode ? "Simpan Perubahan" : "Simpan Produk";

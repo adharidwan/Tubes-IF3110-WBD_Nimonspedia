@@ -97,6 +97,9 @@ if (!$storeId) {
 <script>
     const STORE_ID = <?= json_encode($storeId); ?>;
 </script>
+
+<?php require_once __DIR__ . '/../components/toast.php'; ?>
+<script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/store_detail.js"></script>
 </body>

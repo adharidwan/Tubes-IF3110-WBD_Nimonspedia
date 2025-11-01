@@ -68,6 +68,8 @@ $pageTitle = "Beranda Pembeli";
   <div class="pagination" id="pagination"></div>
 </main>
 
+<?php require_once __DIR__ . '/../components/toast.php'; ?>
+<script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/buyer_home.js"></script>
 </body>

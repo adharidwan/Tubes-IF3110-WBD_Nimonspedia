@@ -155,9 +155,11 @@ AuthMiddleware::redirectIfAuthenticated();
 
 <!-- Modal Alert Component -->
 <?php include __DIR__ . '/../components/modal_alert.php'; ?>
+<?php include __DIR__ . '/../components/toast.php'; ?>
 
 <link rel="stylesheet" href="/css/modal_alert.css">
 <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+<script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/modal_alert.js"></script>
 <script src="/js/register.js"></script>

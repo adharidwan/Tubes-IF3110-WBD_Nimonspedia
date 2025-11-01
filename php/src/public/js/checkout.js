@@ -33,7 +33,15 @@ async function loadCheckoutData() {
     loadUserBalance();
   } catch (err) {
     console.error("Error loading checkout data:", err);
-    document.getElementById("productsList").innerHTML = "<p class='loading-text'>Gagal memuat data</p>";
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Gagal memuat data";
+
+    document.getElementById("productsList").innerHTML = `<p class='loading-text'>${errorMessage}</p>`;
+    showErrorMessage(errorMessage);
   }
 }
 
@@ -78,7 +86,7 @@ function calculateTotal() {
   document.getElementById("subtotal").textContent = `Rp ${subtotal.toLocaleString("id-ID")}`;
   document.getElementById("adminFee").textContent = `Rp ${adminFee.toLocaleString("id-ID")}`;
   document.getElementById("total").textContent = `Rp ${total.toLocaleString("id-ID")}`;
-  
+
   updateBalanceInfo(total);
 }
 
@@ -139,28 +147,41 @@ document.getElementById("addressForm")?.addEventListener("submit", async (e) => 
   e.preventDefault();
   const name = document.getElementById("editName").value;
   const address = document.getElementById("editAddress").value;
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  const originalText = submitBtn ? submitBtn.textContent : "";
+
   try {
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Menyimpan...";
+    }
+
     const res = await ajaxPost("/api/profile/update", { name, address });
+
     if (res.ok && res.data.success) {
       document.getElementById("userName").textContent = name;
       document.getElementById("userAddress").textContent = address;
       document.getElementById("addressModal").classList.remove("active");
-      await showAlert({
-        message: "Alamat berhasil diperbarui",
-        type: "success",
-      });
+      showSuccessMessage("Alamat berhasil diperbarui");
     } else {
-      await showAlert({
-        message: res.data.message || "Gagal mengupdate alamat",
-        type: "error",
-      });
+      const errorMsg = handleApiError(res, "Gagal mengupdate alamat");
+      showErrorMessage(errorMsg);
     }
   } catch (err) {
     console.error("Error updating address:", err);
-    await showAlert({
-      message: "Terjadi kesalahan",
-      type: "error",
-    });
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Terjadi kesalahan";
+
+    showErrorMessage(errorMessage);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText;
+    }
   }
 });
 
@@ -194,26 +215,76 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
 
   if (!confirmed) return;
 
+  const checkoutBtn = document.getElementById("checkoutBtn");
+  const originalText = checkoutBtn ? checkoutBtn.textContent : "";
+
   try {
+    if (checkoutBtn) {
+      checkoutBtn.disabled = true;
+      checkoutBtn.textContent = "Memproses...";
+    }
+
     const res = await ajaxPost("/api/buyer/orders/checkout", { payment_method: "balance" });
+
     if (res.ok && res.data.success) {
-      await showAlert({
-        message: "Pesanan berhasil dibuat!",
-        type: "success",
-      });
-      window.location.href = "/buyer/orders";
+      showSuccessMessage("Pesanan berhasil dibuat!");
+
+      setTimeout(() => {
+        window.location.href = "/buyer/orders";
+      }, 1000);
     } else {
-      await showAlert({
-        message: res.data.message || "Gagal membuat pesanan",
-        type: "error",
-      });
+      // Handle stock errors specifically
+      if (res.data.stock_errors && res.data.stock_errors.length > 0) {
+        const stockErrorMessages = res.data.stock_errors
+          .map((err) => `<li><strong>${err.product_name}</strong>: ${err.message}</li>`)
+          .join("");
+
+        await showAlert({
+          message: `
+            <p>${res.data.message || "Beberapa produk stock-nya tidak mencukupi"}</p>
+            <ul style="text-align: left; margin-top: 10px;">
+              ${stockErrorMessages}
+            </ul>
+            <p style="margin-top: 10px;"><em>Silakan perbarui keranjang Anda.</em></p>
+          `,
+          type: "error",
+        });
+
+        // Reload cart to show updated stock
+        setTimeout(() => {
+          window.location.href = "/buyer/cart";
+        }, 2000);
+      } else {
+        const errorMsg = handleApiError(res, "Gagal membuat pesanan");
+        await showAlert({
+          message: errorMsg,
+          type: "error",
+        });
+      }
+
+      if (checkoutBtn) {
+        checkoutBtn.disabled = false;
+        checkoutBtn.textContent = originalText;
+      }
     }
   } catch (err) {
     console.error("Error checkout:", err);
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet. Periksa koneksi Anda."
+      : err.message.includes("timeout")
+      ? "Permintaan timeout. Silakan coba lagi."
+      : "Terjadi kesalahan saat checkout";
+
     await showAlert({
-      message: "Terjadi kesalahan saat checkout",
+      message: errorMessage,
       type: "error",
     });
+
+    if (checkoutBtn) {
+      checkoutBtn.disabled = false;
+      checkoutBtn.textContent = originalText;
+    }
   }
 });
 

@@ -91,7 +91,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     } catch (error) {
       console.error("Gagal fetch orders:", error);
-      orderList.innerHTML = '<div class="empty-state">Gagal memuat pesanan.</div>';
+
+      const errorMessage = error.message.includes("Network")
+        ? "Tidak ada koneksi internet"
+        : error.message.includes("timeout")
+        ? "Permintaan timeout"
+        : "Gagal memuat pesanan";
+
+      orderList.innerHTML = `<div class="empty-state">${errorMessage}</div>`;
       paginationContainer.innerHTML = "";
     }
   }

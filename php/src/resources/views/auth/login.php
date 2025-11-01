@@ -78,6 +78,8 @@ AuthMiddleware::redirectIfAuthenticated();
     </div>
 </div>
 
+<?php include __DIR__ . '/../components/toast.php'; ?>
+<script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/login.js"></script>
 </body>

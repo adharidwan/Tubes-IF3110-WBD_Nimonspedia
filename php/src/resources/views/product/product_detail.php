@@ -104,9 +104,11 @@ if (!$productId) {
         </div>
     </main>
 
+    <?php require_once __DIR__ . '/../components/toast.php'; ?>
     <script>
         const PRODUCT_ID = <?= json_encode($productId); ?>;
     </script>
+    <script src="/js/global-error-handler.js"></script>
     <script src="/js/ajax-helper.js"></script>
     <script src="/js/product_detail.js"></script>
 </body>

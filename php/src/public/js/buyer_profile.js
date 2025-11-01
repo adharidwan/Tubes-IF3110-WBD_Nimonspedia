@@ -68,11 +68,19 @@ async function loadProfile() {
       profileData = data.data;
       populateForm();
     } else {
-      showNotification("Gagal memuat data profil", "error");
+      const errorMsg = handleApiError(res, "Gagal memuat data profil");
+      showErrorMessage(errorMsg);
     }
   } catch (err) {
     console.error("Error loading profile:", err);
-    showNotification("Terjadi kesalahan saat memuat profil", "error");
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Terjadi kesalahan saat memuat profil";
+
+    showErrorMessage(errorMessage);
   }
 }
 
@@ -146,7 +154,9 @@ function handleProfileSubmit(e) {
 
 async function updateProfile(data) {
   const btn = document.getElementById("btnSaveProfile");
+  const originalText = btn.textContent;
   btn.disabled = true;
+  btn.textContent = "Menyimpan...";
 
   try {
     const res = await ajaxPost("/api/profile/update", data);
@@ -154,7 +164,7 @@ async function updateProfile(data) {
     const result = res.data;
 
     if (result.success) {
-      showNotification("Profil berhasil diperbarui", "success");
+      showSuccessMessage("Profil berhasil diperbarui");
 
       // Reload profile data from server to get fresh data
       await loadProfile();
@@ -173,14 +183,23 @@ async function updateProfile(data) {
           showFieldError(field, result.errors[field]);
         });
       } else {
-        showNotification(result.message || "Gagal memperbarui profil", "error");
+        const errorMsg = handleApiError(res, "Gagal memperbarui profil");
+        showErrorMessage(errorMsg);
       }
     }
   } catch (err) {
     console.error("Error updating profile:", err);
-    showNotification("Terjadi kesalahan saat memperbarui profil", "error");
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Terjadi kesalahan saat memperbarui profil";
+
+    showErrorMessage(errorMessage);
   } finally {
     btn.disabled = false;
+    btn.textContent = originalText;
   }
 }
 
@@ -235,7 +254,9 @@ function handlePasswordSubmit(e) {
 
 async function changePassword(data) {
   const btn = document.getElementById("btnChangePassword");
+  const originalText = btn.textContent;
   btn.disabled = true;
+  btn.textContent = "Memproses...";
 
   try {
     const res = await ajaxPost("/api/profile/password", data);
@@ -243,7 +264,7 @@ async function changePassword(data) {
     const result = res.data;
 
     if (result.success) {
-      showNotification("Password berhasil diubah", "success");
+      showSuccessMessage("Password berhasil diubah");
 
       // Clear password form
       document.getElementById("passwordForm").reset();
@@ -253,14 +274,23 @@ async function changePassword(data) {
           showFieldError(field, result.errors[field]);
         });
       } else {
-        showNotification(result.message || "Gagal mengubah password", "error");
+        const errorMsg = handleApiError(res, "Gagal mengubah password");
+        showErrorMessage(errorMsg);
       }
     }
   } catch (err) {
     console.error("Error changing password:", err);
-    showNotification("Terjadi kesalahan saat mengubah password", "error");
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Terjadi kesalahan saat mengubah password";
+
+    showErrorMessage(errorMessage);
   } finally {
     btn.disabled = false;
+    btn.textContent = originalText;
   }
 }
 
@@ -340,6 +370,7 @@ async function handleTopUpSubmit(e) {
   clearErrors();
 
   const btn = document.getElementById("btnTopUp");
+  const originalText = btn.textContent;
   const amount = parseInt(document.getElementById("top_up_amount").value);
 
   // Validate amount
@@ -359,6 +390,7 @@ async function handleTopUpSubmit(e) {
   }
 
   btn.disabled = true;
+  btn.textContent = "Memproses...";
 
   try {
     const res = await ajaxPost("/api/buyer/topup", { amount: amount });
@@ -366,7 +398,7 @@ async function handleTopUpSubmit(e) {
     const result = res.data;
 
     if (result.success) {
-      showNotification("Top-up berhasil! Saldo Anda telah ditambahkan", "success");
+      showSuccessMessage("Top-up berhasil! Saldo Anda telah ditambahkan");
 
       // Update balance display
       if (result.balance !== undefined) {
@@ -385,12 +417,21 @@ async function handleTopUpSubmit(e) {
       // Reset form
       document.getElementById("topUpForm").reset();
     } else {
-      showNotification(result.message || "Gagal melakukan top-up", "error");
+      const errorMsg = handleApiError(res, "Gagal melakukan top-up");
+      showErrorMessage(errorMsg);
     }
   } catch (err) {
     console.error("Error during top-up:", err);
-    showNotification("Terjadi kesalahan saat melakukan top-up", "error");
+
+    const errorMessage = err.message.includes("Network")
+      ? "Tidak ada koneksi internet"
+      : err.message.includes("timeout")
+      ? "Permintaan timeout"
+      : "Terjadi kesalahan saat melakukan top-up";
+
+    showErrorMessage(errorMessage);
   } finally {
     btn.disabled = false;
+    btn.textContent = originalText;
   }
 }

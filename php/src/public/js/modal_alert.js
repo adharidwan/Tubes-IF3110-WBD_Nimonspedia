@@ -1,17 +1,17 @@
 /**
  * Modal Alert Component
  * Reusable alert modal to replace browser alert()
- * 
+ *
  * Usage:
  * await showAlert({
  *   title: "Berhasil",
  *   message: "Data berhasil disimpan",
  *   type: "success" // "success", "error", "warning", "info"
  * });
- * 
+ *
  * Or simply:
  * await showAlert("Pesan berhasil dikirim");
- * 
+ *
  * Returns: Promise<void>
  */
 
@@ -91,7 +91,13 @@ function showAlert(options) {
   };
 
   titleEl.textContent = title === "Notifikasi" ? titles[type] : title;
-  messageEl.textContent = message;
+
+  // Support HTML in message
+  if (message.includes("<") && message.includes(">")) {
+    messageEl.innerHTML = message;
+  } else {
+    messageEl.textContent = message;
+  }
 
   // Set button style
   okBtn.className = `alert-modal-btn ${type}`;

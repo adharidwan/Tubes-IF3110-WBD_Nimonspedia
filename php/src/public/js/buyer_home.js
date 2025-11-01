@@ -60,6 +60,7 @@ async function fetchProducts(shouldScroll = false) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   } catch (err) {
+    console.error("Error loading products:", err);
     grid.innerHTML = `<p class="loading-text">Gagal memuat produk.</p>`;
     document.getElementById("pagination").innerHTML = "";
   }

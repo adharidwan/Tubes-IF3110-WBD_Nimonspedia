@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const messageDiv = document.getElementById("message");
 
       submitBtn.disabled = true;
+      submitBtn.textContent = "Memproses...";
       form.classList.add("loading");
       messageDiv.innerHTML = "";
 
@@ -47,15 +48,25 @@ document.addEventListener("DOMContentLoaded", function () {
             window.location.href = res.data.data.role === "BUYER" ? "/buyer/home" : "/seller/dashboard";
           }, 1000);
         } else {
-          messageDiv.innerHTML = `<div class="alert alert-error">${res.data.message || "Login gagal"}</div>`;
+          const errorMessage = handleApiError(res, "Login gagal");
+          messageDiv.innerHTML = `<div class="alert alert-error">${errorMessage}</div>`;
           submitBtn.disabled = false;
+          submitBtn.textContent = "Login";
           form.classList.remove("loading");
         }
       } catch (error) {
-        messageDiv.innerHTML = '<div class="alert alert-error">Terjadi kesalahan. Silakan coba lagi.</div>';
+        console.error("Login error:", error);
+
+        const errorMessage = error.message.includes("Network")
+          ? "Tidak ada koneksi internet. Periksa koneksi Anda."
+          : error.message.includes("timeout")
+          ? "Permintaan timeout. Silakan coba lagi."
+          : "Terjadi kesalahan. Silakan coba lagi.";
+
+        messageDiv.innerHTML = `<div class="alert alert-error">${errorMessage}</div>`;
         submitBtn.disabled = false;
+        submitBtn.textContent = "Login";
         form.classList.remove("loading");
-        console.error(error);
       }
     });
   }

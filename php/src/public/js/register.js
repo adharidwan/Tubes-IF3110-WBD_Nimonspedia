@@ -149,14 +149,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const role = roleInput.value;
       if (!role) {
-        messageDiv.innerHTML = '<div class="alert alert-error">Silakan pilih jenis akun</div>';
+        showErrorMessage("Silakan pilih jenis akun");
         return;
       }
 
       if (role === "SELLER") {
         const storeName = storeNameInput.value.trim();
         if (!storeName) {
-          messageDiv.innerHTML = '<div class="alert alert-error">Nama toko wajib diisi</div>';
+          showErrorMessage("Nama toko wajib diisi");
           submitBtn.disabled = false;
           btnText.style.display = "inline";
           btnSpinner.style.display = "none";
@@ -166,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (storeQuill) {
           const quillText = storeQuill.getText().trim();
           if (!quillText || quillText.length === 0) {
-            messageDiv.innerHTML = '<div class="alert alert-error">Deskripsi toko wajib diisi</div>';
+            showErrorMessage("Deskripsi toko wajib diisi");
             submitBtn.disabled = false;
             btnText.style.display = "inline";
             btnSpinner.style.display = "none";
@@ -203,23 +203,31 @@ document.addEventListener("DOMContentLoaded", function () {
             }
           }
 
-          messageDiv.innerHTML = '<div class="alert alert-success">Registrasi berhasil! Mengalihkan...</div>';
+          showSuccessMessage("Registrasi berhasil! Mengalihkan...");
 
           setTimeout(() => {
             window.location.href = res.data.data.role === "BUYER" ? "/buyer/home" : "/seller/dashboard";
           }, 1000);
         } else {
-          messageDiv.innerHTML = `<div class="alert alert-error">${res.data.message || "Registrasi gagal"}</div>`;
+          const errorMsg = handleApiError(res, "Registrasi gagal");
+          showErrorMessage(errorMsg);
           submitBtn.disabled = false;
           btnText.style.display = "inline";
           btnSpinner.style.display = "none";
         }
       } catch (error) {
-        messageDiv.innerHTML = '<div class="alert alert-error">Terjadi kesalahan. Silakan coba lagi.</div>';
+        console.error("Registration error:", error);
+
+        const errorMessage = error.message.includes("Network")
+          ? "Tidak ada koneksi internet. Periksa koneksi Anda."
+          : error.message.includes("timeout")
+          ? "Permintaan timeout. Silakan coba lagi."
+          : "Terjadi kesalahan. Silakan coba lagi.";
+
+        showErrorMessage(errorMessage);
         submitBtn.disabled = false;
         btnText.style.display = "inline";
         btnSpinner.style.display = "none";
-        console.error(error);
       }
     });
   }

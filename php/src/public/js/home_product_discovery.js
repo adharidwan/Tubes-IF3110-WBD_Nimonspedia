@@ -52,6 +52,7 @@ async function fetchProducts(shouldScroll = false) {
       document.querySelector(".product-discovery").scrollIntoView({ behavior: "smooth" });
     }
   } catch (err) {
+    console.error("Error loading products:", err);
     grid.innerHTML = `<p class="loading-text">Gagal memuat produk.</p>`;
     document.getElementById("homePagination").innerHTML = "";
   }
@@ -96,21 +97,21 @@ function renderProducts(products) {
         <p class="stock">Stok: ${p.stock}</p>
       </div>
     `;
-    
-    // Event listener untuk card 
+
+    // Event listener untuk card
     card.addEventListener("click", (e) => {
-      if (!e.target.classList.contains('store-link')) {
+      if (!e.target.classList.contains("store-link")) {
         window.location.href = `/product/${p.product_id}`;
       }
     });
-    
+
     // Event listener untuk nama toko
-    const storeElement = card.querySelector('.store-link');
+    const storeElement = card.querySelector(".store-link");
     storeElement.addEventListener("click", (e) => {
       e.stopPropagation(); // stop bubbling ke card
       window.location.href = `/store/${p.store_id}`;
     });
-    
+
     grid.appendChild(card);
   });
 }

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Store;
 use App\Helpers\Session;
 use App\Helpers\Validation;
+use App\Helpers\RateLimiter;
 
 class BuyerOrderController {
     private $order;
@@ -114,6 +115,20 @@ class BuyerOrderController {
         
         $buyerId = $this->requireBuyer();
 
+        // Rate limiting: 10 checkout attempts per minute per user
+        $rateLimitKey = 'checkout_' . $buyerId;
+        
+        if (!RateLimiter::isAllowed($rateLimitKey, 10, 60)) {
+            $retryAfter = RateLimiter::getRetryAfter($rateLimitKey, 60);
+            http_response_code(429);
+            echo json_encode([
+                'success' => false,
+                'message' => "Terlalu banyak percobaan checkout. Coba lagi dalam {$retryAfter} detik.",
+                'retry_after' => $retryAfter
+            ]);
+            return;
+        }
+
         try {
             $this->conn->beginTransaction();
 
@@ -141,6 +156,40 @@ class BuyerOrderController {
                 $this->conn->rollBack();
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'No items selected for checkout']);
+                return;
+            }
+
+            $stockErrors = [];
+            foreach ($cartItems as $item) {
+                $productData = $this->product->getById($item['product_id']);
+                
+                if (!$productData) {
+                    $stockErrors[] = [
+                        'product_name' => $item['product_name'] ?? 'Unknown',
+                        'message' => 'Produk tidak ditemukan'
+                    ];
+                    continue;
+                }
+                
+                if ($productData['stock'] < $item['quantity']) {
+                    $stockErrors[] = [
+                        'product_name' => $productData['product_name'],
+                        'requested' => $item['quantity'],
+                        'available' => $productData['stock'],
+                        'message' => "Stock tidak cukup. Tersedia: {$productData['stock']}, Diminta: {$item['quantity']}"
+                    ];
+                }
+            }
+            
+            // If any stock issues, reject checkout immediately
+            if (!empty($stockErrors)) {
+                $this->conn->rollBack();
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Beberapa produk stock-nya tidak mencukupi',
+                    'stock_errors' => $stockErrors
+                ]);
                 return;
             }
 
@@ -188,6 +237,12 @@ class BuyerOrderController {
                 
                 foreach ($items as $i) {
                     $this->order->addItem($orderId, $i['product_id'], $i['quantity'], $i['price']);
+                    
+                    $stockReduced = $this->product->reduceStock($i['product_id'], $i['quantity']);
+                    
+                    if (!$stockReduced) {
+                        throw new \Exception("Failed to reduce stock for product {$i['product_name']}. Stock mungkin sudah habis.");
+                    }
                 }
 
                 $createdOrders[] = [

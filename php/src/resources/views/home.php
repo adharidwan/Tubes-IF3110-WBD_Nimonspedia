@@ -216,6 +216,8 @@
         </div>
     </footer>
 
+    <?php require_once __DIR__ . '/components/toast.php'; ?>
+    <script src="/js/global-error-handler.js"></script>
     <script src="/js/ajax-helper.js"></script>
     <script src="/js/home_product_discovery.js"></script>
 </body>
