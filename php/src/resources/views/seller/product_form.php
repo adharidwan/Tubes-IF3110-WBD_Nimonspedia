@@ -34,7 +34,8 @@ $pageTitle = "Kelola Produk";
                 
                 <div class="form-group">
                     <label for="product_name" class="form-label">Nama Produk</label>
-                    <input type="text" id="product_name" name="product_name" class="form-control" required>
+                    <input type="text" id="product_name" name="product_name" class="form-control" maxlength="200" required>
+                    <small class="form-help">Maksimal 200 karakter</small>
                 </div>
 
                 <div class="form-group">
@@ -48,6 +49,7 @@ $pageTitle = "Kelola Produk";
                 <div class="form-group">
                     <label for="price" class="form-label">Harga</label>
                     <input type="number" id="price" name="price" class="form-control" min="1000" required>
+                    <small class="form-help">Minimal Rp 1.000</small>
                 </div>
 
                 <div class="form-group">
@@ -57,10 +59,11 @@ $pageTitle = "Kelola Produk";
 
                 <div class="form-group">
                     <label for="main_image" class="form-label">Foto Produk</label>
-                    <input type="file" id="main_image" name="main_image" class="form-control" accept="image/jpeg, image/png, image/webp">
-                    <small id="imageHelpText" class="form-help">Maks 2MB. Kosongkan jika tidak ingin mengubah gambar (mode edit).</small>
+                    <input type="file" id="main_image" name="main_image" class="form-control" accept="image/jpeg, image/png, image/webp, image/jpg">
+                    <small id="imageHelpText" class="form-help">Maks 2MB. Format: JPG, PNG, WEBP</small>
                     <div id="imagePreviewContainer" style="margin-top: 10px; display: none;">
-                        <img id="imagePreview" src="" alt="Preview" style="max-width: 100px; max-height: 100px; object-fit: cover; border-radius: 8px;">
+                        <img id="imagePreview" src="" alt="Preview" style="max-width: 200px; max-height: 200px; object-fit: cover; border-radius: 8px; border: 2px solid #ddd;">
+                        <button type="button" id="changeImageBtn" class="btn btn-secondary" style="display: block; margin-top: 8px;">Ganti Foto</button>
                     </div>
                 </div>
 
@@ -68,6 +71,7 @@ $pageTitle = "Kelola Produk";
                     <label for="description" class="form-label">Deskripsi</label>
                     <!-- Buat container untuk Quill editor -->
                     <div id="editor-container"></div>
+                    <small class="form-help">Maksimal 1000 karakter</small>
                     <!-- Hidden textarea untuk menyimpan output Quill -->
                     <textarea name="description" id="description" style="display:none;"></textarea>
                 </div>

@@ -10,6 +10,14 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   });
 
+  // Limit Quill editor to 1000 characters
+  quill.on("text-change", function () {
+    const textLength = quill.getLength() - 1; // -1 untuk trailing newline
+    if (textLength > 1000) {
+      quill.deleteText(1000, textLength);
+    }
+  });
+
   const form = document.getElementById("productForm");
   const pageTitle = document.getElementById("pageTitle");
   const formHeader = document.getElementById("formHeader");
@@ -20,6 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const imageInput = document.getElementById("main_image");
   const imagePreview = document.getElementById("imagePreview");
   const imagePreviewContainer = document.getElementById("imagePreviewContainer");
+  const changeImageBtn = document.getElementById("changeImageBtn");
   const imageHelpText = document.getElementById("imageHelpText");
   const notification = document.getElementById("notification");
 
@@ -95,12 +104,14 @@ document.addEventListener("DOMContentLoaded", () => {
       formSubheader.textContent = "Perbarui detail produk Anda di bawah ini.";
       submitBtn.textContent = "Simpan Perubahan";
       imageHelpText.textContent = "Maks 2MB. Kosongkan jika tidak ingin mengubah gambar.";
+      imageInput.required = false; // Tidak wajib untuk edit
       await loadProductData(productId);
     } else {
       pageTitle.textContent = "Tambah Produk";
       formHeader.textContent = "Tambah Produk Baru";
       formSubheader.textContent = "Isi detail produk baru Anda.";
       submitBtn.textContent = "Simpan Produk";
+      imageHelpText.textContent = "Maks 2MB. Format: JPG, PNG, WEBP";
       imageInput.required = true; // Wajib untuk produk baru
     }
   }
@@ -109,6 +120,22 @@ document.addEventListener("DOMContentLoaded", () => {
   imageInput.addEventListener("change", () => {
     const file = imageInput.files[0];
     if (file) {
+      // Validasi ukuran file (2MB)
+      const maxSize = 2 * 1024 * 1024; // 2MB in bytes
+      if (file.size > maxSize) {
+        showNotification("Ukuran file tidak boleh lebih dari 2MB", true);
+        imageInput.value = ""; // Clear input
+        return;
+      }
+
+      // Validasi tipe file
+      const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+      if (!validTypes.includes(file.type)) {
+        showNotification("File harus berupa gambar (JPG, PNG, WEBP)", true);
+        imageInput.value = ""; // Clear input
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (e) => {
         imagePreview.src = e.target.result;
@@ -116,6 +143,11 @@ document.addEventListener("DOMContentLoaded", () => {
       };
       reader.readAsDataURL(file);
     }
+  });
+
+  // Handle "Ganti Foto" button
+  changeImageBtn.addEventListener("click", () => {
+    imageInput.click(); // Trigger file input
   });
 
   // Handle Form Submit
@@ -128,6 +160,40 @@ document.addEventListener("DOMContentLoaded", () => {
     // Cek deskripsi (Quill bisa return <p><br></p> untuk kosong)
     if (quill.getLength() <= 1) {
       showNotification("Deskripsi tidak boleh kosong", true);
+      return;
+    }
+
+    // Validasi panjang deskripsi
+    const textLength = quill.getLength() - 1;
+    if (textLength > 1000) {
+      showNotification("Deskripsi tidak boleh lebih dari 1000 karakter", true);
+      return;
+    }
+
+    // Validasi nama produk
+    const productName = document.getElementById("product_name").value;
+    if (productName.length > 200) {
+      showNotification("Nama produk tidak boleh lebih dari 200 karakter", true);
+      return;
+    }
+
+    // Validasi harga
+    const price = parseInt(document.getElementById("price").value);
+    if (price < 1000) {
+      showNotification("Harga minimal Rp 1.000", true);
+      return;
+    }
+
+    // Validasi stok
+    const stock = parseInt(document.getElementById("stock").value);
+    if (stock < 0) {
+      showNotification("Stok tidak boleh negatif", true);
+      return;
+    }
+
+    // Validasi file untuk mode add
+    if (!editMode && !imageInput.files[0]) {
+      showNotification("Foto produk wajib diisi", true);
       return;
     }
 
