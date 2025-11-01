@@ -697,6 +697,47 @@ a {
   padding: 10px;
 }
 
+.product-card.out-of-stock {
+  opacity: 0.75;
+  position: relative;
+  border: 2px solid rgba(255, 77, 77, 0.3);
+}
+
+.product-card.out-of-stock img {
+  filter: grayscale(60%) brightness(0.8);
+}
+
+.product-card.out-of-stock::after {
+  content: "Habis";
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 77, 77, 0.95);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  z-index: 11;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.product-card.out-of-stock:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.product-card.out-of-stock .card-body h4,
+.product-card.out-of-stock .card-body .price,
+.product-card.out-of-stock .card-body .store {
+  color: #999;
+}
+
+.product-card.out-of-stock .card-body .stock {
+  color: #ff4d4d;
+  font-weight: 600;
+}
+
 .pagination {
   text-align: center;
   margin: 30px 0 60px;
@@ -834,6 +875,18 @@ a {
   .product-card .store {
     font-size: 12px;
   }
+
+  .product-card.out-of-stock::before {
+    font-size: 14px;
+    padding: 8px 16px;
+  }
+  
+  .product-card.out-of-stock::after {
+    font-size: 11px;
+    padding: 3px 8px;
+    top: 8px;
+    right: 8px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -878,6 +931,11 @@ a {
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
     padding: 15px 10px;
+  }
+
+  .product-card.out-of-stock::before {
+    font-size: 12px;
+    padding: 6px 12px;
   }
 
   .pagination button {

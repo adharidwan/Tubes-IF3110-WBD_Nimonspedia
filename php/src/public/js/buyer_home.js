@@ -83,10 +83,15 @@ function createLoadingSkeleton(count = 12) {
 function renderProducts(products) {
   const grid = document.getElementById("productGrid");
   grid.innerHTML = "";
+  
   products.forEach((p) => {
     const card = document.createElement("div");
-    card.className = `product-card ${p.stock <= 0 ? "out-of-stack" : ""}`;
-    const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" ? p.main_image_path : "/images/no-image.png";
+    card.className = `product-card ${p.stock <= 0 ? "out-of-stock" : ""}`;
+    
+    const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" 
+      ? p.main_image_path 
+      : "/images/no-image.png";
+    
     card.innerHTML = `
       <img 
         src="${imageSrc}" 
@@ -100,16 +105,17 @@ function renderProducts(products) {
         <p class="store" onclick="event.stopPropagation(); window.location.href='/store/${p.store_id}'" style="cursor: pointer;">
           ${p.store_name || "Toko ID: " + p.store_id}
         </p>
-        <p class="stock">Stok: ${p.stock}</p>
+        <p class="stock">Stok: ${p.stock > 0 ? p.stock : "Habis"}</p>
       </div>
     `;
+    
     card.addEventListener("click", () => {
       window.location.href = `/buyer/product/${p.product_id}`;
     });
+    
     grid.appendChild(card);
   });
 }
-
 function renderPagination(pagination) {
   const container = document.getElementById("pagination");
   container.innerHTML = "";
