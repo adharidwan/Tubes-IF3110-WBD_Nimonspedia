@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Cart;
 use App\Models\User;
 use App\Models\Store;
+use App\Models\Product;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\RateLimiter;
@@ -15,6 +16,7 @@ class BuyerOrderController {
     private $cart;
     private $user;
     private $store;
+    private $product;
     private $validation;
     private $conn;
 
@@ -24,7 +26,7 @@ class BuyerOrderController {
         $this->user = new User();
         $this->store = new Store();
         $this->validation = new Validation();
-        
+        $this->product = new Product();
         $database = new \Database();
         $this->conn = $database->getConnection();
     }
@@ -161,7 +163,7 @@ class BuyerOrderController {
 
             $stockErrors = [];
             foreach ($cartItems as $item) {
-                $productData = $this->product->getById($item['product_id']);
+                $productData = $this->product->findById($item['product_id']);
                 
                 if (!$productData) {
                     $stockErrors[] = [
