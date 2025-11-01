@@ -196,7 +196,22 @@ class Order {
             }
             
             $stmt->execute();
-            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            $orders = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            
+            // Get product summary for each order
+            foreach ($orders as &$order) {
+                $itemsQuery = "
+                    SELECT p.product_name, oi.quantity
+                    FROM {$this->itemTable} oi
+                    JOIN products p ON oi.product_id = p.product_id
+                    WHERE oi.order_id = :order_id
+                ";
+                $itemStmt = $this->conn->prepare($itemsQuery);
+                $itemStmt->execute([':order_id' => $order['order_id']]);
+                $order['products'] = $itemStmt->fetchAll(\PDO::FETCH_ASSOC);
+            }
+            
+            return $orders;
         } catch (\PDOException $e) {
             error_log("Order getOrdersByStoreIdPaginated error: " . $e->getMessage());
             return [];

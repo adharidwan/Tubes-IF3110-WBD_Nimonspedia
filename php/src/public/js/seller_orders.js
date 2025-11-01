@@ -106,12 +106,41 @@ document.addEventListener("DOMContentLoaded", () => {
   // Render Order List
   function renderOrderList(orders) {
     if (orders.length === 0) {
-      orderList.innerHTML = '<div class="empty-state">Tidak ada pesanan ditemukan.</div>';
+      // Empty state dengan pesan yang lebih spesifik berdasarkan filter
+      let emptyMessage = "Tidak ada pesanan ditemukan.";
+      if (currentFilterStatus === "waiting_approval") {
+        emptyMessage = "Tidak ada pesanan yang menunggu persetujuan.";
+      } else if (currentFilterStatus === "approved") {
+        emptyMessage = "Tidak ada pesanan yang sedang disetujui.";
+      } else if (currentFilterStatus === "on_delivery") {
+        emptyMessage = "Tidak ada pesanan yang sedang dikirim.";
+      } else if (currentFilterStatus === "received") {
+        emptyMessage = "Tidak ada pesanan yang sudah selesai.";
+      } else if (currentFilterStatus === "rejected") {
+        emptyMessage = "Tidak ada pesanan yang ditolak.";
+      }
+
+      if (currentSearchTerm) {
+        emptyMessage = `Tidak ada pesanan yang cocok dengan pencarian "${currentSearchTerm}".`;
+      }
+
+      orderList.innerHTML = `<div class="empty-state">${emptyMessage}</div>`;
       return;
     }
 
     orderList.innerHTML = "";
     orders.forEach((order) => {
+      // Format daftar produk secara singkat
+      let productSummary = "";
+      if (order.products && order.products.length > 0) {
+        const productTexts = order.products.map((p) => `${p.product_name} (${p.quantity}x)`);
+        if (productTexts.length <= 2) {
+          productSummary = productTexts.join(", ");
+        } else {
+          productSummary = `${productTexts.slice(0, 2).join(", ")}, +${productTexts.length - 2} lainnya`;
+        }
+      }
+
       const card = document.createElement("div");
       card.className = "order-card";
       card.innerHTML = `
@@ -123,9 +152,19 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span class="status-badge ${order.status}">${order.status.replace("_", " ")}</span>
                 </div>
                 <div class="order-card-body">
-                    <div class="order-card-buyer">
-                        <span>Pembeli:</span>
-                        <strong>${order.buyer_name}</strong>
+                    <div class="order-card-left">
+                        <div class="order-card-buyer">
+                            <span>Pembeli:</span>
+                            <strong>${order.buyer_name}</strong>
+                        </div>
+                        ${
+                          productSummary
+                            ? `<div class="order-card-products">
+                            <span>Produk:</span>
+                            <span>${productSummary}</span>
+                        </div>`
+                            : ""
+                        }
                     </div>
                     <div class="order-card-total">
                         <span>Total Harga:</span>
@@ -200,6 +239,65 @@ document.addEventListener("DOMContentLoaded", () => {
       )
       .join("");
 
+    // Status History
+    let statusHistory = [];
+
+    if (order.created_at) {
+      statusHistory.push({
+        label: "Pesanan Dibuat",
+        date: formatDate(order.created_at),
+        status: "waiting_approval",
+      });
+    }
+
+    if (order.status === "rejected" && order.confirmed_at) {
+      statusHistory.push({
+        label: "Ditolak",
+        date: formatDate(order.confirmed_at),
+        status: "rejected",
+      });
+    } else if (order.confirmed_at) {
+      statusHistory.push({
+        label: "Disetujui",
+        date: formatDate(order.confirmed_at),
+        status: "approved",
+      });
+    }
+
+    if (order.delivery_time && order.status !== "rejected") {
+      statusHistory.push({
+        label: "Sedang Dikirim",
+        date: `Estimasi tiba: ${new Date(order.delivery_time).toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric",
+        })}`,
+        status: "on_delivery",
+      });
+    }
+
+    if (order.received_at) {
+      statusHistory.push({
+        label: "Diterima Pembeli",
+        date: formatDate(order.received_at),
+        status: "received",
+      });
+    }
+
+    let statusHistoryHtml = statusHistory
+      .map(
+        (history) => `
+      <div class="status-history-item">
+        <div class="status-history-dot"></div>
+        <div class="status-history-content">
+          <strong>${history.label}</strong>
+          <span>${history.date}</span>
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
     detailModalBody.innerHTML = `
             <div class="order-detail-grid">
                 <div><strong>Pembeli:</strong> <span>${order.buyer_name} (${order.buyer_email})</span></div>
@@ -209,27 +307,20 @@ document.addEventListener("DOMContentLoaded", () => {
     )}</span></div>
                 <div class="full-width"><strong>Alamat Pengiriman:</strong> <p>${order.shipping_address}</p></div>
                 <div><strong>Total Harga:</strong> <span>${formatRupiah(order.total_price)}</span></div>
-                <div><strong>Tanggal Pesan:</strong> <span>${formatDate(order.created_at)}</span></div>
-                ${
-                  order.confirmed_at
-                    ? `<div><strong>Dikonfirmasi:</strong> <span>${formatDate(order.confirmed_at)}</span></div>`
-                    : ""
-                }
-                ${
-                  order.delivery_time
-                    ? `<div><strong>Estimasi Tiba:</strong> <span>${new Date(order.delivery_time).toLocaleDateString("id-ID", {
-                        day: "2-digit",
-                        month: "long",
-                        year: "numeric",
-                      })}</span></div>`
-                    : ""
-                }
                 ${
                   order.reject_reason
-                    ? `<div class="full-width"><strong>Alasan Ditolak:</strong> <p>${order.reject_reason}</p></div>`
+                    ? `<div class="full-width"><strong>Alasan Ditolak:</strong> <p style="color: #dc2626;">${order.reject_reason}</p></div>`
                     : ""
                 }
             </div>
+            
+            <div class="status-history-section">
+                <h3>Riwayat Status</h3>
+                <div class="status-history-timeline">
+                    ${statusHistoryHtml}
+                </div>
+            </div>
+            
             <div class="order-items-list">
                 <h3>Produk Dipesan</h3>
                 ${itemsHtml}
