@@ -164,10 +164,31 @@ function renderOrderDetail(order) {
   let rejectReasonHtml = "";
   if (order.status === "rejected" && order.reject_reason) {
     rejectReasonHtml = `
-            <div class="detail-section">
-                <h4>Alasan Penolakan</h4>
-                <div class="address-box" style="background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%); border-color: #ffcccc; color: #721C24;">
-                    ${order.reject_reason}
+            <div class="detail-section reject-info-section">
+                <h4>Informasi Penolakan</h4>
+                <div class="reject-info-box">
+                    <div class="reject-reason-label">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="15" y1="9" x2="9" y2="15"></line>
+                            <line x1="9" y1="9" x2="15" y2="15"></line>
+                        </svg>
+                        <strong>Alasan Penolakan</strong>
+                    </div>
+                    <div class="reject-reason-text">${order.reject_reason}</div>
+                    
+                    <div class="refund-info">
+                        <div class="refund-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                            </svg>
+                        </div>
+                        <div class="refund-details">
+                            <div class="refund-label">Dana Dikembalikan</div>
+                            <div class="refund-amount">Rp ${parseInt(order.total_price).toLocaleString("id-ID")}</div>
+                            <div class="refund-note">Dana telah dikembalikan ke saldo Anda</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         `;

@@ -389,6 +389,93 @@
     color: #721C24;
 }
 
+/* Reject Info Section */
+.reject-info-section {
+    background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+    border-radius: 12px;
+    padding: 20px;
+    border: 2px solid #ffcccc;
+}
+
+.reject-info-box {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.reject-reason-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #721C24;
+    font-size: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #ffdddd;
+}
+
+.reject-reason-label svg {
+    stroke: #dc3545;
+}
+
+.reject-reason-text {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    color: #721C24;
+    border-left: 4px solid #dc3545;
+    line-height: 1.6;
+}
+
+.refund-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%);
+    padding: 20px;
+    border-radius: 10px;
+    border: 2px solid #81c784;
+    margin-top: 10px;
+}
+
+.refund-icon {
+    flex-shrink: 0;
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.refund-icon svg {
+    stroke: white;
+}
+
+.refund-details {
+    flex: 1;
+}
+
+.refund-label {
+    font-size: 13px;
+    color: #2e7d32;
+    font-weight: 500;
+    margin-bottom: 5px;
+}
+
+.refund-amount {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1b5e20;
+    margin-bottom: 3px;
+}
+
+.refund-note {
+    font-size: 12px;
+    color: #4caf50;
+    font-style: italic;
+}
+
 @media (max-width: 768px) {
     .orders-container {
         padding: 20px 10px;
@@ -425,5 +512,28 @@
 
     .btn-detail {
         width: 100%;
+    }
+
+    /* Responsive Refund Info */
+    .refund-info {
+        flex-direction: column;
+        text-align: center;
+        gap: 12px;
+        padding: 15px;
+    }
+
+    .refund-icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto;
+    }
+
+    .refund-amount {
+        font-size: 20px;
+    }
+
+    .reject-reason-text {
+        padding: 12px;
+        font-size: 14px;
     }
 }
