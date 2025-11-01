@@ -6,6 +6,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   font-family: var(--font-family-sans);
   color: var(--color-text);
@@ -37,6 +41,17 @@ body {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
   color: var(--color-primary);
+  text-decoration: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.home-nav-logo:hover {
+  opacity: 0.8;
+  transform: translateY(-2px);
+}
+
+.home-nav-logo:active {
+  transform: translateY(0);
 }
 
 .home-nav-logo img {

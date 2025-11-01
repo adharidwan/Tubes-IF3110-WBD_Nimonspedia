@@ -33,6 +33,9 @@ AuthMiddleware::redirectIfAuthenticated();
 
         <div class="auth-right">
             <div class="auth-card">
+                <a href="/" class="auth-logo-link" title="Kembali ke Beranda">
+                    <img src="/image/logo.png" alt="Nimonspedia Logo">
+                </a>
                 <div class="auth-header">
                     <h1 class="auth-title">Daftar Akun</h1>
                     <p class="auth-subtitle">Bergabung dengan Nimonspedia</p>

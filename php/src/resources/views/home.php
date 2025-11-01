@@ -13,10 +13,10 @@
     <!-- Guest Navbar -->
     <nav class="home-nav">
         <div class="home-nav-container">
-            <div class="home-nav-logo">
+            <a href="#product-discovery" class="home-nav-logo">
                 <img src="/image/logo.png" alt="Nimonspedia Logo">
                 <span>Nimonspedia</span>
-            </div>
+            </a>
             
             <div class="home-nav-actions">
                 <a href="/login" class="btn btn-outline">Masuk</a>
@@ -60,7 +60,7 @@
         </div>
     </section>
 
-    <section class="product-discovery">
+    <section class="product-discovery" id="product-discovery">
         <div class="discovery-container">
             <h2 class="section-title">Jelajahi Produk Terbaik</h2>
             <p class="section-subtitle">Temukan berbagai produk berkualitas dari penjual terpercaya</p>

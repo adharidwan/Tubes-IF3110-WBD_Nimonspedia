@@ -100,10 +100,13 @@ body:has(#registerForm) .auth-card {
 @media (max-width: 640px) {
   .auth-right {
     padding: var(--spacing-lg);
+    align-items: flex-start;
+    padding-top: var(--spacing-xl);
   }
 
   .auth-card {
     max-width: 100%;
+    padding-top: 0;
   }
 
   body:has(#registerForm) .auth-card {
