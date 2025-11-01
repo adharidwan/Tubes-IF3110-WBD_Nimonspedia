@@ -397,6 +397,56 @@ class Product
             return [];
         }
     }
+
+    public function getProductCountByStoreId($store_id) {
+        $query = "SELECT COUNT(product_id) as total 
+                  FROM " . $this->table . " 
+                  WHERE store_id = :store_id AND deleted_at IS NULL";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':store_id', $store_id, \PDO::PARAM_INT);
+        $stmt->execute();
+        
+        return $stmt->fetchColumn();
+    }
+
+    public function getLowStockCountByStoreId($store_id, $threshold = 10) {
+        $query = "SELECT COUNT(product_id) as total 
+                  FROM " . $this->table . " 
+                  WHERE store_id = :store_id AND stock < :threshold AND deleted_at IS NULL";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindParam(':store_id', $store_id, \PDO::PARAM_INT);
+        $stmt->bindParam(':threshold', $threshold, \PDO::PARAM_INT);
+        $stmt->execute();
+        
+        return $stmt->fetchColumn();
+    }
+
+    public function getProductsByStoreId($store_id) {
+        $query = "
+            SELECT 
+                p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
+                c.name as category_name
+            FROM " . $this->table . " p
+            LEFT JOIN category_items ci ON p.product_id = ci.product_id
+            LEFT JOIN categories c ON ci.category_id = c.category_id
+            WHERE p.store_id = :store_id AND p.deleted_at IS NULL
+            ORDER BY p.created_at DESC
+        ";
+        
+        try {
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':store_id', $store_id, \PDO::PARAM_INT);
+            $stmt->execute();
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $e) {
+            error_log("Product getProductsByStoreId error: " . $e->getMessage());
+            return [];
+        }
+    }
 }
+
+
 
 

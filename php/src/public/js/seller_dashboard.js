@@ -10,6 +10,9 @@ function initializeEventListeners() {
   document.getElementById("btnEditStoreInfo")?.addEventListener("click", enableStoreEdit);
   document.getElementById("btnCancelStoreEdit")?.addEventListener("click", cancelStoreEdit);
   document.getElementById("editStoreForm")?.addEventListener("submit", handleStoreSubmit);
+
+  // Export data button
+  document.getElementById("btnExportData")?.addEventListener("click", handleExportData);
 }
 
 async function loadDashboardData() {
@@ -207,4 +210,38 @@ function clearStoreErrors() {
   document.querySelectorAll("#storeInfoEdit .form-error").forEach((el) => {
     el.textContent = "";
   });
+}
+
+async function handleExportData() {
+  const btn = document.getElementById("btnExportData");
+  const originalText = btn.innerHTML;
+
+  try {
+    btn.disabled = true;
+    btn.innerHTML = "<span>Mengunduh...</span>";
+
+    // Create a temporary link to trigger download
+    const link = document.createElement("a");
+    link.href = "/api/seller/export";
+    link.download = "store_performance_" + new Date().toISOString().split("T")[0] + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // Show success message
+    setTimeout(() => {
+      if (typeof showSuccessMessage === "function") {
+        showSuccessMessage("Data berhasil diexport!");
+      }
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }, 1000);
+  } catch (error) {
+    console.error("Error exporting data:", error);
+    if (typeof showErrorMessage === "function") {
+      showErrorMessage("Gagal mengexport data");
+    }
+    btn.disabled = false;
+    btn.innerHTML = originalText;
+  }
 }

@@ -26,9 +26,13 @@ $pageTitle = "Dashboard";
     <!-- Konten Halaman -->
     <main class="seller-content">
         <div class="seller-header">
-            <h1>Dashboard</h1>
-            <!-- ID ini akan diisi oleh JS -->
-            <p id="dashboard-store-name">Memuat nama toko...</p>
+            <div>
+                <h1>Dashboard</h1>
+                <p id="dashboard-store-name">Memuat nama toko...</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnExportData">
+                <span>Export Data</span>
+            </button>
         </div>
 
         <!-- Store Info Section -->

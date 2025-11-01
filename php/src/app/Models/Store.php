@@ -157,6 +157,29 @@ class Store {
         return false;
     }
 
+    // Return store as array by ID
+    public function getStoreById($store_id) {
+        try {
+            $query = "SELECT store_id, user_id, store_name, store_description, store_logo_path, balance, created_at, updated_at 
+                      FROM " . $this->table . " 
+                      WHERE store_id = :store_id 
+                      LIMIT 1";
+
+            $stmt = $this->conn->prepare($query);
+            $stmt->bindParam(':store_id', $store_id, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->rowCount() > 0) {
+                return $stmt->fetch(PDO::FETCH_ASSOC);
+            }
+
+            return null;
+        } catch (PDOException $e) {
+            error_log("Store getStoreById error: " . $e->getMessage());
+            return null;
+        }
+    }
+
     public function findByUserId($user_id) {
         try {
             $query = "SELECT store_id, user_id, store_name, store_description, store_logo_path, balance, created_at, updated_at 

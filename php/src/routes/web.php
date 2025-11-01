@@ -10,6 +10,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\SellerController;
 use App\Http\Controllers\SellerProductController;
 use App\Http\Controllers\SellerOrderController;
+use App\Http\Controllers\SellerExportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CSRFMiddleware;
@@ -118,6 +119,10 @@ Router::get('/api/seller/orders/{id}', SellerOrderController::class, 'show', [Au
 Router::post('/api/seller/orders/{id}/approve', SellerOrderController::class, 'approve', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/seller/orders/{id}/reject', SellerOrderController::class, 'reject', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/seller/orders/{id}/ship', SellerOrderController::class, 'ship', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+
+// Seller Export
+Router::get('/api/seller/export', SellerExportController::class, 'exportPerformanceData', [AuthMiddleware::class]);
+
 Router::get('/api/buyer/orders', BuyerOrderController::class, 'index', [AuthMiddleware::class]);
 Router::get('/api/buyer/orders/{id}', BuyerOrderController::class, 'show', [AuthMiddleware::class]);
 Router::post('/api/buyer/orders/checkout', BuyerOrderController::class, 'checkout', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
