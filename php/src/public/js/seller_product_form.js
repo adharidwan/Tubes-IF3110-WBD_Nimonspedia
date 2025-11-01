@@ -197,6 +197,24 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    // Show confirmation modal before submitting
+    const confirmTitle = editMode ? "Konfirmasi Edit Produk" : "Konfirmasi Tambah Produk";
+    const confirmMessage = editMode
+      ? "Apakah Anda yakin ingin menyimpan perubahan produk ini?"
+      : "Apakah Anda yakin ingin menambahkan produk ini?";
+
+    const confirmed = await showConfirm({
+      title: confirmTitle,
+      message: confirmMessage,
+      confirmText: editMode ? "Ya, Simpan Perubahan" : "Ya, Tambah Produk",
+      cancelText: "Batal",
+      type: "primary",
+    });
+
+    if (!confirmed) {
+      return; // User cancelled
+    }
+
     submitBtn.disabled = true;
     submitBtn.textContent = "Menyimpan...";
 
