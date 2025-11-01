@@ -308,7 +308,7 @@ function updateSummary() {
 }
 
 function getTotalItems() {
-  return cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  return cartItems.length;
 }
 
 function updateCartBadge(count) {

@@ -162,16 +162,12 @@ class CartController {
         
         try {
             $items = $this->cart->getByBuyerId($userId);
-            $totalCount = 0;
-            
-            foreach ($items as $item) {
-                $totalCount += $item['quantity'];
-            }
+            $uniqueCount = count($items);
             
             http_response_code(200);
             echo json_encode([
                 'success' => true,
-                'count' => $totalCount
+                'count' => $uniqueCount
             ]);
         } catch (\Exception $e) {
             http_response_code(500);
