@@ -35,6 +35,15 @@ $pageTitle = "Produk";
                     <option value="">Semua Kategori</option>
                     <!-- Kategori akan diisi oleh JS -->
                 </select>
+                <select id="sortBy" class="form-control filter-select">
+                    <option value="created_at_desc">Terbaru</option>
+                    <option value="name_asc">Nama A-Z</option>
+                    <option value="name_desc">Nama Z-A</option>
+                    <option value="price_asc">Harga Terendah</option>
+                    <option value="price_desc">Harga Tertinggi</option>
+                    <option value="stock_asc">Stok Terendah</option>
+                    <option value="stock_desc">Stok Tertinggi</option>
+                </select>
             </div>
         </div>
 
@@ -80,9 +89,6 @@ $pageTitle = "Produk";
 <?php include __DIR__ . '/../components/modal_alert.php'; ?>
 <?php include __DIR__ . '/../components/toast.php'; ?>
 
-<script src="/js/global-error-handler.js"></script>
-<script src="/js/ajax-helper.js"></script>
-<script src="/js/modal_alert.js"></script>
 <script src="/js/seller_products.js"></script>
 </body>
 </html>

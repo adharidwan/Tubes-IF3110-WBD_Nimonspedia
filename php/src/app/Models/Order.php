@@ -366,4 +366,20 @@ class Order {
         $stmt->execute([':order_id' => $orderId]);
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
+
+    public function hasPendingOrdersWithProduct($product_id) {
+        $query = "
+            SELECT COUNT(*) as count
+            FROM {$this->itemTable} oi
+            JOIN {$this->orderTable} o ON oi.order_id = o.order_id
+            WHERE oi.product_id = :product_id 
+            AND o.status IN ('waiting_approval', 'processing')
+        ";
+        
+        $stmt = $this->conn->prepare($query);
+        $stmt->execute([':product_id' => $product_id]);
+        $result = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return (int)$result['count'] > 0;
+    }
 }
+

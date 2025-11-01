@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const tableBody = document.getElementById("productTableBody");
   const searchInput = document.getElementById("searchInput");
   const categoryFilter = document.getElementById("categoryFilter");
+  const sortBy = document.getElementById("sortBy");
 
   const deleteModal = document.getElementById("deleteModal");
   const closeModalBtn = document.getElementById("closeModalBtn");
@@ -41,8 +42,11 @@ document.addEventListener("DOMContentLoaded", () => {
   async function fetchProducts() {
     const searchTerm = searchInput.value;
     const categoryId = categoryFilter.value;
+    const sortValue = sortBy.value;
 
-    let apiUrl = `/api/seller/products?search=${encodeURIComponent(searchTerm)}&category_id=${encodeURIComponent(categoryId)}`;
+    let apiUrl = `/api/seller/products?search=${encodeURIComponent(searchTerm)}&category_id=${encodeURIComponent(
+      categoryId
+    )}&sort=${encodeURIComponent(sortValue)}`;
 
     try {
       tableBody.innerHTML = '<tr><td colspan="5" class="empty-state">Memuat produk...</td></tr>';
@@ -56,7 +60,17 @@ document.addEventListener("DOMContentLoaded", () => {
       if (res.ok && res.data.success && res.data.data.length > 0) {
         renderTable(res.data.data);
       } else if (res.ok && res.data.success) {
-        tableBody.innerHTML = '<tr><td colspan="5" class="empty-state">Tidak ada produk ditemukan.</td></tr>';
+        // Empty state with button
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty-state">
+              <div class="empty-state-content">
+                <p class="empty-state-text">Tidak ada produk ditemukan.</p>
+                <a href="/seller/products/add" class="btn btn-primary">Tambah Produk Pertama</a>
+              </div>
+            </td>
+          </tr>
+        `;
       } else {
         throw new Error(res.data.message);
       }
@@ -105,6 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   categoryFilter.addEventListener("change", fetchProducts);
+  sortBy.addEventListener("change", fetchProducts);
 
   // Event Delegation untuk tombol Delete
   tableBody.addEventListener("click", (e) => {

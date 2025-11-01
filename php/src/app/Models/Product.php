@@ -92,7 +92,7 @@ class Product
         return $stmt->fetchColumn();
     }
 
-    public function getByStoreId($store_id, $search = '', $category_ids = null, $min_price = null, $max_price = null) {
+    public function getByStoreId($store_id, $search = '', $category_ids = null, $min_price = null, $max_price = null, $sort = 'created_at_desc') {
         $query = "
             SELECT 
                 p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
@@ -131,7 +131,20 @@ class Product
             $params[':max_price'] = (int)$max_price;
         }
         
-        $query .= " ORDER BY p.created_at DESC";
+        // Dynamic sort
+        $allowedSorts = [
+            'created_at_desc' => 'p.created_at DESC',
+            'created_at_asc' => 'p.created_at ASC',
+            'name_asc' => 'p.product_name ASC',
+            'name_desc' => 'p.product_name DESC',
+            'price_asc' => 'p.price ASC',
+            'price_desc' => 'p.price DESC',
+            'stock_asc' => 'p.stock ASC',
+            'stock_desc' => 'p.stock DESC'
+        ];
+        
+        $orderBy = $allowedSorts[$sort] ?? 'p.created_at DESC';
+        $query .= " ORDER BY " . $orderBy;
 
         try {
             $stmt = $this->conn->prepare($query);

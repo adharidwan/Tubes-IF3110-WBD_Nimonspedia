@@ -17,7 +17,7 @@ class Category {
     //ambil smua kategori
     public function getAll() {
         try {
-            $query = "SELECT category_id, name as category_name FROM " . $this->table . " ORDER BY name ASC";
+            $query = "SELECT category_id, name FROM " . $this->table . " ORDER BY name ASC";
             $stmt = $this->conn->prepare($query);
             $stmt->execute();
             return $stmt->fetchAll(\PDO::FETCH_ASSOC);

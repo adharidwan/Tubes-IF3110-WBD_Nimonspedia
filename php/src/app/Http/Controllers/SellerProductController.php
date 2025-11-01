@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\Order;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\Sanitizer;
@@ -13,10 +14,12 @@ class SellerProductController {
     
     private $validation;
     private $productModel;
+    private $orderModel;
 
     public function __construct() {
         $this->validation = new Validation();
         $this->productModel = new Product();
+        $this->orderModel = new Order();
     }
 
     private function requireSeller() {
@@ -74,8 +77,15 @@ class SellerProductController {
             $store_id = $this->requireSeller();
             $search = $_GET['search'] ?? '';
             $category_id = $_GET['category_id'] ?? null;
+            $sort = $_GET['sort'] ?? 'created_at_desc';
             
-            $products = $this->productModel->getByStoreId($store_id, $search, $category_id);
+            // Convert single category_id to array format for model
+            $category_ids = null;
+            if (!empty($category_id)) {
+                $category_ids = [$category_id];
+            }
+            
+            $products = $this->productModel->getByStoreId($store_id, $search, $category_ids, null, null, $sort);
             
             http_response_code(200);
             echo json_encode(['success' => true, 'data' => $products]);
@@ -220,6 +230,16 @@ class SellerProductController {
         header('Content-Type: application/json');
         try {
             $store_id = $this->requireSeller();
+            
+            // Check if product has pending orders
+            if ($this->orderModel->hasPendingOrdersWithProduct($id)) {
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false, 
+                    'message' => 'Tidak dapat menghapus produk yang memiliki pesanan aktif'
+                ]);
+                return;
+            }
             
             if ($this->productModel->softDelete($id, $store_id)) {
                 http_response_code(200);
