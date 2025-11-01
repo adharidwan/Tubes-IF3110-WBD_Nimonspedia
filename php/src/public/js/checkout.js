@@ -367,9 +367,22 @@ document.getElementById("checkoutBtn")?.addEventListener("click", async () => {
     });
     return;
   }
+
+  const revalidationResult = await validateCartItems(cartItems);
+  
+  if (revalidationResult.unavailable.length > 0) {
+    unavailableItems = revalidationResult.unavailable;
+    cartItems = cartItems;
+    renderProducts(cartItems);
+    calculateTotal();
+    showUnavailableItemsModal(revalidationResult.unavailable);
+    return;
+  }
+
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const adminFee = Math.ceil(subtotal * 0.01);
   const total = subtotal + adminFee;
+  
   if (userBalance < total) {
     await showAlert({
       message: "Saldo tidak mencukupi. Silakan top up terlebih dahulu.",
