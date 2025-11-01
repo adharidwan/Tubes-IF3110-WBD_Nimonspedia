@@ -121,6 +121,7 @@ Router::post('/api/seller/orders/{id}/ship', SellerOrderController::class, 'ship
 Router::get('/api/buyer/orders', BuyerOrderController::class, 'index', [AuthMiddleware::class]);
 Router::get('/api/buyer/orders/{id}', BuyerOrderController::class, 'show', [AuthMiddleware::class]);
 Router::post('/api/buyer/orders/checkout', BuyerOrderController::class, 'checkout', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+Router::post('/api/buyer/orders/{id}/confirm-receipt', BuyerOrderController::class, 'confirmReceipt', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 
 Router::get('/api/categories', CategoryController::class, 'getAll');
 

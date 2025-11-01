@@ -220,4 +220,69 @@ class BuyerOrderController {
             ]);
         }
     }
+
+    public function confirmReceipt($orderId) {
+        header('Content-Type: application/json');
+        
+        $buyerId = $this->requireBuyer();
+
+        try {
+            $this->conn->beginTransaction();
+
+            $order = $this->order->getOrderByIdForBuyer($orderId);
+            
+            if (!$order) {
+                $this->conn->rollBack();
+                http_response_code(404);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Order not found'
+                ]);
+                return;
+            }
+
+            if ($order['buyer_id'] != $buyerId) {
+                $this->conn->rollBack();
+                http_response_code(403);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Access denied'
+                ]);
+                return;
+            }
+
+            if ($order['status'] !== 'on_delivery') {
+                $this->conn->rollBack();
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Order tidak dapat dikonfirmasi. Status order: ' . $order['status']
+                ]);
+                return;
+            }
+
+            $updated = $this->order->updateOrderStatus($orderId, $order['store_id'], 'received', 'received_at');
+
+            if (!$updated) {
+                throw new \Exception('Failed to update order status');
+            }
+
+            $this->conn->commit();
+
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'message' => 'Terima kasih! Pesanan telah dikonfirmasi diterima.'
+            ]);
+
+        } catch (\Exception $e) {
+            $this->conn->rollBack();
+            error_log("Confirm receipt error: " . $e->getMessage());
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to confirm receipt'
+            ]);
+        }
+    }
 }

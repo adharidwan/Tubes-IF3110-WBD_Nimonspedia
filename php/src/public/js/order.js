@@ -61,7 +61,9 @@ function renderOrders(orders) {
     displayItems.forEach((item) => {
       itemsHtml += `
                 <div class="order-item">
-                    <img src="${item.main_image_path || '/image/logo.png'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/logo.png'">
+                    <img src="${item.main_image_path || "/image/logo.png"}" alt="${
+        item.product_name
+      }" class="item-image" onerror="this.src='/image/logo.png'">
                     <div class="item-details">
                         <div class="item-name">${item.product_name}</div>
                         <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString(
@@ -139,7 +141,9 @@ function renderOrderDetail(order) {
     totalItems += parseInt(item.quantity);
     itemsHtml += `
             <div class="order-item">
-                <img src="${item.main_image_path || '/image/logo.png'}" alt="${item.product_name}" class="item-image" onerror="this.src='/image/logo.png'">
+                <img src="${item.main_image_path || "/image/logo.png"}" alt="${
+      item.product_name
+    }" class="item-image" onerror="this.src='/image/logo.png'">
                 <div class="item-details">
                     <div class="item-name">${item.product_name}</div>
                     <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString(
@@ -173,6 +177,20 @@ function renderOrderDetail(order) {
             <div class="detail-row">
                 <span class="detail-label">Estimasi Pengiriman</span>
                 <span class="detail-value">${deliveryDate}</span>
+            </div>
+        `;
+  }
+
+  let actionButtonHtml = "";
+  if (order.status === "on_delivery") {
+    actionButtonHtml = `
+            <div class="detail-section">
+                <button class="btn-confirm-receipt" onclick="confirmReceipt(${order.order_id})">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Terima Pesanan
+                </button>
             </div>
         `;
   }
@@ -226,6 +244,8 @@ function renderOrderDetail(order) {
                 ).toLocaleString("id-ID")}</span>
             </div>
         </div>
+
+        ${actionButtonHtml}
     `;
 }
 
@@ -249,6 +269,44 @@ function showEmpty() {
             <button class="btn-shop" onclick="window.location.href='/buyer/home'">Mulai Belanja</button>
         </div>
     `;
+}
+
+async function confirmReceipt(orderId) {
+  const confirmed = await showConfirm({
+    title: "Konfirmasi Penerimaan Barang",
+    message: "Apakah Anda yakin telah menerima pesanan ini?",
+    details: "Setelah dikonfirmasi, pesanan akan selesai dan tidak dapat diubah lagi.",
+    confirmText: "Ya, Sudah Terima",
+    cancelText: "Belum",
+    type: "primary",
+  });
+
+  if (!confirmed) return;
+
+  try {
+    const res = await ajaxPost(`/api/buyer/orders/${orderId}/confirm-receipt`, {});
+
+    if (res.ok && res.data.success) {
+      await showAlert({
+        message: res.data.message || "Pesanan berhasil dikonfirmasi!",
+        type: "success",
+      });
+
+      await loadOrders();
+      document.getElementById("orderDetailModal").classList.remove("active");
+    } else {
+      await showAlert({
+        message: res.data.message || "Gagal mengkonfirmasi pesanan",
+        type: "error",
+      });
+    }
+  } catch (err) {
+    console.error("Error confirming receipt:", err);
+    await showAlert({
+      message: "Terjadi kesalahan saat mengkonfirmasi pesanan",
+      type: "error",
+    });
+  }
 }
 
 document.querySelectorAll(".filter-btn").forEach((btn) => {

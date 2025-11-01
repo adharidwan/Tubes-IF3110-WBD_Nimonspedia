@@ -20,9 +20,14 @@ $pageTitle = "Pesanan Saya";
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/buyer.css">
     <link rel="stylesheet" href="/css/order.css">
+    <link rel="stylesheet" href="/css/order_confirm_button.css">
+    <link rel="stylesheet" href="/css/modal_confirm.css">
+    <link rel="stylesheet" href="/css/modal_alert.css">
 </head>
 <body>
 <?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
+<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
+<?php require_once __DIR__ . '/../components/modal_alert.php'; ?>
 
 <main class="orders-container">
     <div class="orders-wrapper">
@@ -59,6 +64,8 @@ $pageTitle = "Pesanan Saya";
 </div>
 
 <script src="/js/ajax-helper.js"></script>
+<script src="/js/modal_confirm.js"></script>
+<script src="/js/modal_alert.js"></script>
 <script src="/js/order.js"></script>
 </body>
 </html>

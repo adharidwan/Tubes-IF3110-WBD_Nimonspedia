@@ -29,6 +29,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const logoutBtn = document.getElementById('logout-btn');
     if(logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
+            const confirmed = await showConfirm({
+                title: 'Konfirmasi Logout',
+                message: 'Apakah Anda yakin ingin keluar dari Seller Center?',
+                confirmText: 'Ya, Keluar',
+                cancelText: 'Batal'
+            });
+
+            if (!confirmed) return;
+
             try {
                 const res = await ajaxGet('/api/auth/logout');
                 if(res.ok && res.data.success) {
@@ -36,9 +45,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } catch (error) {
                 console.error('Logout failed:', error);
-                alert('Logout gagal. Silakan coba lagi.');
+                await showAlert({
+                    title: 'Logout Gagal',
+                    message: 'Logout gagal. Silakan coba lagi.',
+                    type: 'error'
+                });
             }
         });
     }
 });
 </script>
+
+<link rel="stylesheet" href="/css/modal_confirm.css">
+<link rel="stylesheet" href="/css/modal_alert.css">
+<?php include __DIR__ . '/../components/modal_confirm.php'; ?>
+<?php include __DIR__ . '/../components/modal_alert.php'; ?>
+<script src="/js/modal_confirm.js"></script>
+<script src="/js/modal_alert.js"></script>

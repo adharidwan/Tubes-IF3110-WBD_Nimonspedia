@@ -135,12 +135,25 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await ajaxDelete(`/api/seller/products/${currentProductId}`);
 
       if (res.ok && res.data.success) {
+        await showAlert({
+          title: "Berhasil Dihapus",
+          message: "Produk berhasil dihapus dari katalog",
+          type: "success",
+        });
         fetchProducts(); // Refresh tabel
       } else {
-        alert("Gagal menghapus produk: " + res.data.message);
+        await showAlert({
+          title: "Gagal Menghapus",
+          message: res.data.message || "Gagal menghapus produk",
+          type: "error",
+        });
       }
     } catch (error) {
-      alert("Terjadi kesalahan: " + error.message);
+      await showAlert({
+        title: "Terjadi Kesalahan",
+        message: "Terjadi kesalahan: " + error.message,
+        type: "error",
+      });
     } finally {
       deleteModal.classList.remove("show");
       confirmDeleteBtn.disabled = false;

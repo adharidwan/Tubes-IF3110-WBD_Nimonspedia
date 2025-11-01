@@ -65,6 +65,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const logoutBtn = document.getElementById('logoutBtn');
     logoutBtn?.addEventListener('click', async () => {
+        const confirmed = await showConfirm({
+            title: 'Konfirmasi Logout',
+            message: 'Apakah Anda yakin ingin keluar?',
+            confirmText: 'Ya, Keluar',
+            cancelText: 'Batal'
+        });
+
+        if (!confirmed) return;
+
         try {
             const res = await ajaxGet('/api/auth/logout');
             const data = res.data;
@@ -72,7 +81,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 window.location.href = '/login';
             }
         } catch (err) {
-            alert('Gagal logout. Coba lagi.');
+            await showAlert({
+                title: 'Logout Gagal',
+                message: 'Gagal logout. Silakan coba lagi.',
+                type: 'error'
+            });
         }
     });
 
@@ -140,3 +153,14 @@ function updateNavbarBalance(balance) {
     }
 }
 </script>
+
+<!-- Top-up Modal Component -->
+<link rel="stylesheet" href="/css/topup_modal.css">
+<link rel="stylesheet" href="/css/modal_confirm.css">
+<link rel="stylesheet" href="/css/modal_alert.css">
+<?php include __DIR__ . '/../components/topup_modal.php'; ?>
+<?php include __DIR__ . '/../components/modal_confirm.php'; ?>
+<?php include __DIR__ . '/../components/modal_alert.php'; ?>
+<script src="/js/modal_confirm.js"></script>
+<script src="/js/modal_alert.js"></script>
+<script src="/js/topup_modal.js"></script>
