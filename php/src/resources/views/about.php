@@ -215,6 +215,8 @@
         }
 
         .about-cta .btn:hover {
+            background: #2563eb;
+            color: white;
             transform: translateY(-2px);
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
         }

@@ -628,7 +628,9 @@ body {
   color: var(--color-white);
 }
 .btn-primary:hover {
-  background: var(--color-primary-dark);
+  background: var(--color-primary);
+  filter: brightness(1.1);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:disabled {

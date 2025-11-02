@@ -318,9 +318,10 @@ body {
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary-dark) 100%);
+  background: var(--color-primary);
   transform: translateY(-2px);
   box-shadow: var(--shadow-lg);
+  filter: brightness(1.1);
 }
 
 .btn-outline {
@@ -344,7 +345,7 @@ body {
 
 .hero .btn-outline:hover {
   background: white;
-  color: var(--primary-color);
+  color: var(--color-primary);
 }
 
 /* Footer */

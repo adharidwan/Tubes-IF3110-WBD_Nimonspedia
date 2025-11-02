@@ -185,8 +185,10 @@
 }
 
 .topup-modal-footer .btn-primary:hover {
+  background: #0066ff;
   box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
   transform: translateY(-2px);
+  filter: brightness(1.1);
 }
 
 .topup-modal-footer .btn-primary:active {
