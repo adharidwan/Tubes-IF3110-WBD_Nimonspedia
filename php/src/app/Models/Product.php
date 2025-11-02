@@ -120,12 +120,12 @@ class Product
         $query = "
             SELECT 
                 p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
-                c.name as category_name
+                STRING_AGG(DISTINCT c.name, ', ') as category_names
             FROM " . $this->table . " p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
             WHERE p.store_id = :store_id 
-              AND p.deleted_at IS NULL
+            AND p.deleted_at IS NULL
         ";
 
         $params = [':store_id' => (int)$store_id];
@@ -155,7 +155,8 @@ class Product
             $params[':max_price'] = (int)$max_price;
         }
         
-        // Dynamic sort
+        $query .= " GROUP BY p.product_id, p.product_name, p.price, p.stock, p.main_image_path";
+        
         $allowedSorts = [
             'created_at_desc' => 'p.created_at DESC',
             'created_at_asc' => 'p.created_at ASC',
