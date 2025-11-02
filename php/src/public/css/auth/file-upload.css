@@ -160,12 +160,18 @@
   border: 2px solid var(--color-white);
   border-radius: 50%;
   cursor: pointer;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: bold;
   line-height: 1;
   transition: all var(--transition-base);
   padding: 0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.file-remove svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
 }
 
 .file-remove:hover {

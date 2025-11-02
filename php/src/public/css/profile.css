@@ -768,12 +768,18 @@ textarea.form-control {
   border: 2px solid white;
   border-radius: 50%;
   cursor: pointer;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: bold;
   line-height: 1;
   transition: all 0.3s ease;
   padding: 0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.file-remove svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3;
 }
 
 .file-remove:hover {
