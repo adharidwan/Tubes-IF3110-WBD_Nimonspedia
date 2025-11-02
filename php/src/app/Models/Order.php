@@ -388,7 +388,7 @@ class Order {
             FROM {$this->itemTable} oi
             JOIN {$this->orderTable} o ON oi.order_id = o.order_id
             WHERE oi.product_id = :product_id 
-            AND o.status IN ('waiting_approval', 'processing')
+            AND o.status IN ('waiting_approval', 'approved', 'on_delivery')
         ";
         
         $stmt = $this->conn->prepare($query);
