@@ -734,7 +734,7 @@ body {
 }
 
 .price-filter input {
-  width: 110px;
+  width: 130px;
 }
 
 .price-filter input::placeholder {
