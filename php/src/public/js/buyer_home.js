@@ -37,7 +37,7 @@ async function fetchProducts(shouldScroll = false) {
   updateFilterLabel();
 
   const grid = document.getElementById("productGrid");
-  grid.innerHTML = createLoadingSkeleton(itemsPerPage); // Loading skeleton
+  grid.innerHTML = createLoadingSkeleton(itemsPerPage);
 
   try {
     const res = await ajaxGet(`/api/products?${params.toString()}`);
@@ -70,7 +70,7 @@ function createLoadingSkeleton(count = 12) {
   let skeletons = "";
   for (let i = 0; i < count; i++) {
     skeletons += `
-      <div class="product-card skeleton">
+      <div class="product-card skeleton" aria-hidden="true">
         <div class="skeleton-image"></div>
         <div class="skeleton-body">
           <div class="skeleton-title"></div>
@@ -91,22 +91,25 @@ function renderProducts(products) {
   products.forEach((p) => {
     const card = document.createElement("div");
     card.className = `product-card ${p.stock <= 0 ? "out-of-stock" : ""}`;
+    card.setAttribute("role", "article");
+    card.setAttribute("aria-label", `Produk: ${p.product_name}`);
 
     const imageSrc = p.main_image_path && p.main_image_path.trim() !== "" ? p.main_image_path : "/images/no-image.png";
+    const storeName = p.store_name || `Toko ID: ${p.store_id}`;
 
     card.innerHTML = `
       <img 
         src="${imageSrc}" 
-        alt="${p.product_name}" 
+        alt="Gambar produk ${p.product_name}" 
         loading="lazy"
         onerror="if (!this.dataset.fallback) { this.dataset.fallback = true; this.src='/images/no-image.png'; }"
       >
       <div class="card-body">
         <h4>${p.product_name}</h4>
         <p class="price">Rp ${p.price.toLocaleString("id-ID")}</p>
-        <p class="store" onclick="event.stopPropagation(); window.location.href='/store/${p.store_id}'" style="cursor: pointer;">
-          ${p.store_name || "Toko ID: " + p.store_id}
-        </p>
+        <a href="/store/${p.store_id}" class="store" onclick="event.stopPropagation()" aria-label="Kunjungi toko ${storeName}">
+          ${storeName}
+        </a>
         <p class="stock">Stok: ${p.stock > 0 ? p.stock : "Habis"}</p>
       </div>
     `;
@@ -115,9 +118,19 @@ function renderProducts(products) {
       window.location.href = `/buyer/product/${p.product_id}`;
     });
 
+    // Make card keyboard accessible
+    card.setAttribute("tabindex", "0");
+    card.addEventListener("keypress", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        window.location.href = `/buyer/product/${p.product_id}`;
+      }
+    });
+
     grid.appendChild(card);
   });
 }
+
 function renderPagination(pagination) {
   const container = document.getElementById("pagination");
   container.innerHTML = "";
@@ -128,6 +141,7 @@ function renderPagination(pagination) {
   prevBtn.innerHTML = "&laquo; Prev";
   prevBtn.className = "pagination-arrow";
   prevBtn.disabled = !pagination.has_prev;
+  prevBtn.setAttribute("aria-label", "Halaman sebelumnya");
   prevBtn.addEventListener("click", (e) => {
     e.preventDefault();
     if (pagination.has_prev) {
@@ -153,6 +167,7 @@ function renderPagination(pagination) {
       const dots = document.createElement("span");
       dots.textContent = "...";
       dots.className = "pagination-dots";
+      dots.setAttribute("aria-hidden", "true");
       container.appendChild(dots);
     }
   }
@@ -167,6 +182,7 @@ function renderPagination(pagination) {
       const dots = document.createElement("span");
       dots.textContent = "...";
       dots.className = "pagination-dots";
+      dots.setAttribute("aria-hidden", "true");
       container.appendChild(dots);
     }
 
@@ -178,6 +194,7 @@ function renderPagination(pagination) {
   nextBtn.innerHTML = "Next &raquo;";
   nextBtn.className = "pagination-arrow";
   nextBtn.disabled = !pagination.has_next;
+  nextBtn.setAttribute("aria-label", "Halaman selanjutnya");
   nextBtn.addEventListener("click", (e) => {
     e.preventDefault();
     if (pagination.has_next) {
@@ -192,6 +209,8 @@ function createPageButton(pageNum, pagination) {
   const btn = document.createElement("button");
   btn.textContent = pageNum;
   btn.className = pageNum === pagination.current_page ? "active" : "";
+  btn.setAttribute("aria-label", `Halaman ${pageNum}`);
+  btn.setAttribute("aria-current", pageNum === pagination.current_page ? "page" : "false");
   btn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -207,7 +226,7 @@ async function loadCategories() {
 
     if (res.ok && res.data.success && res.data.data) {
       const container = homeCategoryFilter;
-      container.innerHTML = ""; // Clear existing content
+      container.innerHTML = "";
 
       res.data.data.forEach((cat) => {
         const div = document.createElement("div");
@@ -267,13 +286,14 @@ function updateFilterLabel() {
   }
 }
 
-// Setup dropdown toggle
+// Setup dropdown toggle with aria-expanded
 const homeFilterDropdown = document.getElementById("homeFilterDropdown");
 const homeFilterBtn = document.getElementById("homeFilterBtn");
 
 homeFilterBtn?.addEventListener("click", (e) => {
   e.stopPropagation();
-  homeFilterDropdown?.classList.toggle("active");
+  const isActive = homeFilterDropdown?.classList.toggle("active");
+  homeFilterBtn.setAttribute("aria-expanded", isActive ? "true" : "false");
 });
 
 const homeFilterContent = homeFilterDropdown?.querySelector(".home-filter-content");
@@ -282,7 +302,10 @@ homeFilterContent?.addEventListener("click", (e) => {
 });
 
 document.addEventListener("click", () => {
-  homeFilterDropdown?.classList.remove("active");
+  if (homeFilterDropdown?.classList.contains("active")) {
+    homeFilterDropdown.classList.remove("active");
+    homeFilterBtn?.setAttribute("aria-expanded", "false");
+  }
 });
 
 homeSearchInput?.addEventListener("input", () => {
@@ -302,6 +325,7 @@ homeApplyFilterBtn?.addEventListener("click", () => {
   currentPage = 1;
   fetchProducts(false);
   homeFilterDropdown?.classList.remove("active");
+  homeFilterBtn?.setAttribute("aria-expanded", "false");
 });
 
 homeSearchInput?.addEventListener("keypress", (e) => {
@@ -312,7 +336,6 @@ homeSearchInput?.addEventListener("keypress", (e) => {
   }
 });
 
-// Load filters from URL on page load
 function loadFromURL() {
   const urlParams = new URLSearchParams(window.location.search);
 
@@ -348,7 +371,7 @@ function loadFromURL() {
 if (itemsPerPageSelect) {
   itemsPerPageSelect.addEventListener("change", () => {
     itemsPerPage = parseInt(itemsPerPageSelect.value);
-    currentPage = 1; // Reset to first page
+    currentPage = 1;
     fetchProducts(false);
   });
 }
