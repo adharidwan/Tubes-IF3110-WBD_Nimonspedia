@@ -584,7 +584,6 @@ Optimasi website untuk mencapai skor Google Lighthouse yang tinggi:
 - Performance: > 80
 - Best Practices: > 90
 - Accessibility: > 90
-- SEO: > 90
 
 **Optimasi yang Dilakukan:**
 
