@@ -128,7 +128,7 @@ a {
 }
 
 .search-input-wrapper button:hover {
-  background: #003da0;
+  background: #4e596c;
 }
 
 .filter-dropdown {
@@ -405,12 +405,12 @@ a {
 
 .btn-register {
   background: #0055d4;
-  border: none;
+  border: 1 px solid #0055d4;
   color: white;
 }
 
 .btn-register:hover {
-  background: #003da0;
+  background: #e6f0ff;
 }
 
 /* Home Search & Filter Section */
