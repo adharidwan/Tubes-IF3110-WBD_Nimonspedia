@@ -122,6 +122,7 @@ body {
   font-weight: 800;
   margin-bottom: 1rem;
   line-height: 1.2;
+  color: white;
   animation: fadeInUp 0.8s ease-out 0.2s both;
 }
 
@@ -542,15 +543,17 @@ body {
 }
 
 .filter-group {
-  display: grid;
-  grid-template-columns: 200px 2fr auto auto;
+  display: flex;
   gap: 12px;
   align-items: center;
+  flex-wrap: nowrap;
 }
 
 /* Filter Dropdown for Categories */
 .filter-dropdown-wrapper {
   position: relative;
+  width: 200px;
+  flex-shrink: 0;
 }
 
 .filter-dropdown-btn {
@@ -679,6 +682,8 @@ body {
   align-items: center;
   gap: 8px;
   white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .items-per-page label {
@@ -702,7 +707,7 @@ body {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  min-width: 100px;
+  width: 110px;
 }
 
 .items-per-page-select:hover {
@@ -725,10 +730,11 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .price-filter input {
-  width: 140px;
+  width: 110px;
 }
 
 .price-filter input::placeholder {
@@ -742,11 +748,14 @@ body {
 }
 
 .btn-filter {
-  padding: 10px 24px;
+  padding: 10px 20px;
   background: white;
   color: var(--color-primary);
   border: 2px solid var(--color-primary);
   border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1131,7 +1140,8 @@ body {
 /* Responsive */
 @media (max-width: 768px) {
   .filter-group {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .filter-dropdown-wrapper,
@@ -1141,8 +1151,13 @@ body {
     width: 100%;
   }
 
+  .filter-dropdown-wrapper {
+    width: 100%;
+  }
+
   .items-per-page {
     justify-content: space-between;
+    margin-left: 0;
   }
 
   .search-wrapper {
@@ -1170,11 +1185,15 @@ body {
 
 @media (max-width: 1024px) and (min-width: 769px) {
   .filter-group {
-    grid-template-columns: 1fr 1fr;
+    flex-wrap: wrap;
   }
 
   .filter-dropdown-wrapper {
-    grid-column: 1 / 2;
+    width: 200px;
+  }
+
+  .price-filter {
+    flex: 1;
   }
 
   .items-per-page {
