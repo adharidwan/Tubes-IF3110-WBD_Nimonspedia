@@ -599,7 +599,39 @@ Optimasi website untuk mencapai skor Google Lighthouse yang tinggi:
 - Keyboard navigation support
 
 **Dokumentasi:**
-
+  1. Homepage Guest
+  <img width="2546" height="1350" alt="image" src="https://github.com/user-attachments/assets/33654429-5b03-4393-a760-334400a4b76a" />
+  2. Homepage Buyer
+  <img width="2552" height="1344" alt="image" src="https://github.com/user-attachments/assets/0235d825-f5f6-4eb0-916c-d447ec287d50" />
+  3. Login
+  <img width="2546" height="1310" alt="image" src="https://github.com/user-attachments/assets/8fd734f2-b35a-4df4-a8e5-df0e43a841fc" />
+  4. Register
+  <img width="2552" height="1351" alt="image" src="https://github.com/user-attachments/assets/ee65a2a6-6ec4-45b8-8c42-cbf2dda33f41" />
+  5. Cart
+  <img width="2546" height="1338" alt="image" src="https://github.com/user-attachments/assets/8ffcdd47-3cc3-4ea5-81cf-e22899dabf80" />
+  6. Checkout
+  <img width="2556" height="1344" alt="image" src="https://github.com/user-attachments/assets/18387d07-dc9f-49bf-8efa-74ecf81d241d" />
+  7. Order History
+  <img width="2543" height="1291" alt="image" src="https://github.com/user-attachments/assets/fa45418b-4199-4bd2-9256-deab05f22ad8" />
+  8. Profile
+  <img width="2548" height="1353" alt="image" src="https://github.com/user-attachments/assets/488713ce-58bf-4029-983d-3602ced53481" />
+  9. Product Detail
+  <img width="2547" height="1354" alt="image" src="https://github.com/user-attachments/assets/772e758e-8cad-4f8f-b714-7bd911c1b5f6" />
+  10. Store Detail
+  <img width="2552" height="1349" alt="image" src="https://github.com/user-attachments/assets/0a5855d1-96aa-4a35-9cf0-96f163dd1710" />
+  11. Dashboard Seller
+  <img width="2549" height="1343" alt="image" src="https://github.com/user-attachments/assets/d119bbf4-8b86-448d-93a0-718c463fda2a" />
+  12. Product Management
+  <img width="2548" height="1354" alt="image" src="https://github.com/user-attachments/assets/9833b6a7-0fef-470a-94a7-8aa33b0e80c0" />
+  13. Add Product
+  <img width="2541" height="1348" alt="image" src="https://github.com/user-attachments/assets/7d15cac4-3067-418e-b74c-0b024456da0d" />
+  14. Edit Product
+  <img width="2550" height="1353" alt="image" src="https://github.com/user-attachments/assets/0e0f0417-f540-4fca-b803-8704422adbf7" />
+  15. Order Management
+  <img width="2556" height="1343" alt="image" src="https://github.com/user-attachments/assets/6c395434-61ef-47c2-8292-b7b293e4acef" />
+  16. Seller Store & Profile
+  <img width="2557" height="1342" alt="image" src="https://github.com/user-attachments/assets/925bea47-3980-4b05-9345-b9efc69c9cb2" />
+  
 ## Pembagian Tugas
 
 Setiap anggota kelompok mengerjakan bagian server-side (PHP) dan client-side (HTML, CSS, JS), dengan rincian sebagai berikut (dibagi menjadi per fitur atau halaman)
@@ -608,53 +640,53 @@ Setiap anggota kelompok mengerjakan bagian server-side (PHP) dan client-side (HT
 
 | Fitur/Halaman             | NIM Pengerjaan |
 | ------------------------- | -------------- |
-| Login                     |                |
-| Register                  |                |
-| Product Discovery/Home    |                |
-| Product Detail            |                |
-| Store Detail              |                |
-| Shopping Cart             |                |
-| Checkout                  |                |
-| Order History (Buyer)     |                |
-| Profile (Buyer)           |                |
-| Top-up Balance            |                |
-| Dashboard (Seller)        |                |
-| Product Management        |                |
-| Add/Edit Product          |                |
-| Order Management (Seller) |                |
-| Profile (Seller)          |                |
-| Search & Filter           |                |
-| Elasticsearch Integration |                |
-| Data Export (CSV)         |                |
-| Authentication & Session  |                |
-| Database Operations       |                |
+| Login                     |    13523008    |
+| Register                  |    13523008    |
+| Product Discovery/Home    |    13523098    |
+| Product Detail            |    13523098    |
+| Store Detail              |    13523098    |
+| Shopping Cart             |    13523098    |
+| Checkout                  |    13523098    |
+| Order History (Buyer)     |    13523098    |
+| Profile (Buyer)           |    13523008    |
+| Top-up Balance            |    13523008    |
+| Dashboard (Seller)        |    13523012    |
+| Product Management        |    13523012, 13523098    |
+| Add/Edit Product          |    13523012, 13523098    |
+| Order Management (Seller) |    13523008, 13523012    |
+| Profile (Seller)          |    13523008, 13523012    |
+| Search & Filter           |    13523008    |
+| Elasticsearch Integration |    13523008    |
+| Data Export (CSV)         |    13523008    |
+| Authentication & Session  |    13523008    |
+| Database Operations       |    13523008    |
 
 ### Client-side (HTML, CSS, JavaScript)
 
 | Fitur/Halaman                       | NIM Pengerjaan |
 | ----------------------------------- | -------------- |
-| Login                               |                |
-| Register                            |                |
-| Product Discovery/Home              |                |
-| Product Detail                      |                |
-| Store Detail                        |                |
-| Shopping Cart                       |                |
-| Checkout                            |                |
-| Order History (Buyer)               |                |
-| Profile (Buyer)                     |                |
-| Top-up Modal                        |                |
-| Dashboard (Seller)                  |                |
-| Product Management                  |                |
-| Add/Edit Product Form               |                |
-| Order Management (Seller)           |                |
-| Profile (Seller)                    |                |
-| Navigation Bar (Guest/Buyer/Seller) |                |
-| Search & Filter UI                  |                |
-| Cart Badge Counter                  |                |
-| Loading Indicators                  |                |
-| Toast Notifications                 |                |
-| Modal Components                    |                |
-| Responsive Design                   |                |
-| PWA Implementation                  |                |
+| Login                               |    13523008       |
+| Register                            |    13523008    |
+| Product Discovery/Home              |    13523008, 13523098    |
+| Product Detail                      |    13523098    |
+| Store Detail                        |    13523008, 13523098    |
+| Shopping Cart                       |    13523008, 13523098    |
+| Checkout                            |    13523008, 13523098            |
+| Order History (Buyer)               |    13523098            |
+| Profile (Buyer)                     |    13523008            |
+| Top-up Modal                        |    13523008            |
+| Dashboard (Seller)                  |    13523008, 13523012            |
+| Product Management                  |    13523008, 13523012, 13523098    |
+| Add/Edit Product Form               |    13523008, 13523012, 13523098            |
+| Order Management (Seller)           |    13523008, 13523012            |
+| Profile (Seller)                    |    13523008, 13523012            |
+| Navigation Bar (Guest/Buyer/Seller) |    13523008, 13523012, 13523098            |
+| Search & Filter UI                  |    13523008, 13523098            |
+| Cart Badge Counter                  |    13523008, 13523098            |
+| Loading Indicators                  |    13523008            |
+| Toast Notifications                 |    13523008            |
+| Modal Components                    |    13523008            |
+| Responsive Design                   |    13523008, 13523012 13523098    |
+| PWA Implementation                  |    13523008            |
 
 ---
