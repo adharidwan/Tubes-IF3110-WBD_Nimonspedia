@@ -240,7 +240,7 @@ async function loadCategories() {
 
         const label = document.createElement("label");
         label.htmlFor = `cat_${cat.category_id}`;
-        label.textContent = cat.category_name;
+        label.textContent = cat.name || cat.category_name || "Kategori";
 
         div.appendChild(checkbox);
         div.appendChild(label);
