@@ -11,6 +11,7 @@ $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
 $viewRoutes = [
     '/' => __DIR__ . '/resources/views/home.php',
+    '/about' => __DIR__ . '/resources/views/about.php',
     '/login' => __DIR__ . '/resources/views/auth/login.php',
     '/register' => __DIR__ . '/resources/views/auth/register.php',
     '/buyer/home' => __DIR__ . '/resources/views/buyer/home.php',

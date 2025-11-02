@@ -229,20 +229,9 @@
                 </div>
                 
                 <div class="footer-section">
-                    <h4>Tentang</h4>
+                    <h4>Informasi</h4>
                     <ul>
                         <li><a href="/about" aria-label="Tentang Kami">Tentang Kami</a></li>
-                        <li><a href="/career" aria-label="Karir">Karir</a></li>
-                        <li><a href="/blog" aria-label="Blog">Blog</a></li>
-                    </ul>
-                </div>
-
-                <div class="footer-section">
-                    <h4>Bantuan</h4>
-                    <ul>
-                        <li><a href="/help" aria-label="Pusat Bantuan">Pusat Bantuan</a></li>
-                        <li><a href="/how-to-buy" aria-label="Cara Belanja">Cara Belanja</a></li>
-                        <li><a href="/how-to-sell" aria-label="Cara Berjualan">Cara Berjualan</a></li>
                     </ul>
                 </div>
                 
