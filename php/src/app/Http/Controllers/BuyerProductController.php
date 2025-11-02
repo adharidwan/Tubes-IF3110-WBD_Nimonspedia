@@ -119,13 +119,50 @@ class BuyerProductController {
             echo json_encode([
                 'success' => true,
                 'query' => $keyword,
-                'data' => $results
+                'data' => $results,
+                'count' => count($results),
+                'powered_by' => 'Elasticsearch'
             ]);
         } catch (Exception $e) {
             http_response_code(500);
             echo json_encode([
                 'success' => false,
-                'message' => 'Search failed'
+                'message' => 'Search failed',
+                'error' => $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Get autocomplete suggestions
+     */
+    public function suggestions() {
+        header('Content-Type: application/json');
+        try {
+            $input = $_GET['q'] ?? '';
+            
+            if (strlen($input) < 2) {
+                http_response_code(200);
+                echo json_encode([
+                    'success' => true,
+                    'suggestions' => []
+                ]);
+                return;
+            }
+            
+            $searchService = new \App\Services\ProductSearchService();
+            $suggestions = $searchService->suggest($input, 10);
+
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'suggestions' => $suggestions
+            ]);
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Failed to get suggestions'
             ]);
         }
     }

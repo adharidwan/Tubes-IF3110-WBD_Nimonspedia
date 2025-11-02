@@ -88,12 +88,13 @@ Router::get('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware
 Router::post('/api/auth/logout', AuthController::class, 'logout', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::get('/api/auth/check', AuthController::class, 'checkAuth');
 
-Router::get('/api/products', BuyerProductController::class, 'index');          
+Router::get('/api/products', BuyerProductController::class, 'index');
+Router::get('/api/products/search', BuyerProductController::class, 'search');
+Router::get('/api/products/suggestions', BuyerProductController::class, 'suggestions');
 Router::get('/api/products/{id}', BuyerProductController::class, 'show');       
 Router::post('/api/products', BuyerProductController::class, 'store', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV         
 Router::put('/api/products/{id}', BuyerProductController::class, 'update', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV    
-Router::delete('/api/products/{id}', BuyerProductController::class, 'destroy', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
-Router::get('/api/products/search', BuyerProductController::class, 'search');  
+Router::delete('/api/products/{id}', BuyerProductController::class, 'destroy', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV  
 
 Router::post('/api/cart', CartController::class, 'add', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::get('/api/cart', CartController::class, 'index', [AuthMiddleware::class]);

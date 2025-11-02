@@ -50,8 +50,28 @@ class Product
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Smart search using Elasticsearch with fallback to database
+     */
     public function search($keyword) {
-        $query = "SELECT * FROM {$this->table} WHERE product_name ILIKE :keyword AND deleted_at IS NULL ORDER BY created_at DESC";
+        // Try Elasticsearch first
+        try {
+            $searchService = new \App\Services\ProductSearchService();
+            if ($searchService->isAvailable()) {
+                $result = $searchService->search($keyword);
+                return $result['products'];
+            }
+        } catch (\Exception $e) {
+            error_log("Elasticsearch search failed, falling back to database: " . $e->getMessage());
+        }
+        
+        // Fallback to database search
+        $query = "SELECT p.*, s.store_name, s.store_id 
+                  FROM {$this->table} p
+                  LEFT JOIN stores s ON p.store_id = s.store_id
+                  WHERE p.product_name ILIKE :keyword 
+                    AND p.deleted_at IS NULL 
+                  ORDER BY p.created_at DESC";
         $stmt = $this->conn->prepare($query);
         $like = "%{$keyword}%";
         $stmt->bindParam(':keyword', $like);
@@ -342,6 +362,37 @@ class Product
     public function getPaginated($page = 1, $limit = 12, $search = '', $category_ids = null, $min_price = null, $max_price = null) {
         $offset = ($page - 1) * $limit;
         
+        // Try Elasticsearch first for search queries
+        if (!empty($search)) {
+            try {
+                $searchService = new \App\Services\ProductSearchService();
+                if ($searchService->isAvailable()) {
+                    $filters = [
+                        'from' => $offset,
+                        'size' => $limit
+                    ];
+                    
+                    if ($category_ids && is_array($category_ids) && count($category_ids) > 0) {
+                        $filters['category_ids'] = $category_ids;
+                    }
+                    
+                    if ($min_price !== null) {
+                        $filters['min_price'] = $min_price;
+                    }
+                    
+                    if ($max_price !== null) {
+                        $filters['max_price'] = $max_price;
+                    }
+                    
+                    $result = $searchService->search($search, $filters);
+                    return $result['products'];
+                }
+            } catch (\Exception $e) {
+                error_log("Elasticsearch search failed, falling back to database: " . $e->getMessage());
+            }
+        }
+        
+        // Fallback to database query or when no search term
         $query = "SELECT DISTINCT p.product_id, p.product_name, p.description, p.price, p.stock, 
                   p.main_image_path, p.created_at, s.store_name, s.store_id,
                   STRING_AGG(DISTINCT c.name, ', ') as categories
