@@ -387,17 +387,13 @@ Dashboard seller yang menampilkan informasi toko (nama, deskripsi, balance) deng
 
 ### 12. Halaman Seller - Products
 
-![Halaman Seller Products]()
-
-_[Screenshot akan ditambahkan]_
+![Halaman Seller Products](assets/product-management.png)
 
 Halaman manajemen produk seller. Menampilkan tabel produk dengan kolom thumbnail, nama, kategori, harga, stok, status, dan aksi (Edit, Delete). Terdapat fitur search, filter kategori, sorting, dan tombol "Tambah Produk Baru" di bagian atas.
 
 ### 13. Halaman Seller - Product Form (Add/Edit)
 
-![Halaman Seller Product Form]()
-
-_[Screenshot akan ditambahkan]_
+![Halaman Seller Product Form](assets/add-product.png)
 
 Halaman form untuk menambah atau mengedit produk. Form mencakup nama produk, deskripsi dengan rich text editor (Quill.js), kategori dropdown, harga, stok, dan upload foto produk. Terdapat preview foto yang sudah di-upload dengan tombol "Ganti Foto". Tombol "Simpan" dan "Batal" di bagian bawah form.
 
