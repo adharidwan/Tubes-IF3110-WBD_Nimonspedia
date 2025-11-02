@@ -20,9 +20,9 @@ AuthMiddleware::redirectIfAuthenticated();
     <div class="auth-container">
         <div class="auth-left">
             <div class="auth-brand">
-                <div class="auth-logo">
+                <a href="/" class="auth-logo" title="Kembali ke Beranda">
                     <img src="/image/logo.png" alt="Nimonspedia Logo">
-                </div>
+                </a>
                 <p class="auth-tagline">Mulai Berjualan atau Belanja Sekarang</p>
                 <p class="auth-description">
                     Bergabunglah dengan ribuan pengguna Nimonspedia. 
@@ -122,7 +122,9 @@ AuthMiddleware::redirectIfAuthenticated();
                                     </label>
                                     <div id="logo-preview" class="file-preview" style="display: none;">
                                         <img id="logo-preview-img" src="" alt="Logo preview">
-                                        <button type="button" id="remove-logo" class="file-remove">×</button>
+                                        <button type="button" id="remove-logo" class="file-remove">
+                                            <img src="/image/icon/x.svg" alt="x-icon" aria-hidden="true">
+                                        </button>
                                     </div>
                                 </div>
                                 <small class="form-help">Format: JPG, PNG, GIF, WEBP. Maksimal 2MB</small>

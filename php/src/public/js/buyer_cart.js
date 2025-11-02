@@ -202,14 +202,21 @@ function renderCartItems() {
                     ${
                       stockIsZero
                         ? `
-                        <div style="background: #f8d7da; border: 1px solid #dc3545; border-radius: 4px; padding: 8px; margin: 8px 0;">
-                            <p style="color: #721c24; font-size: 12px; margin: 0 0 8px 0;">
-                                ❌ Stock habis! Produk tidak tersedia.
-                            </p>
-                            <button onclick="removeItem(${item.product_id})" 
-                                    style="background: #dc3545; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">
-                                Hapus dari Keranjang
-                            </button>
+                        <div style="background: #f8d7da; border: 1px solid #dc3545; border-radius: 4px; padding: 8px; margin: 8px 0; display: flex; align-items: start; gap: 8px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="15" y1="9" x2="9" y2="15"></line>
+                                <line x1="9" y1="9" x2="15" y2="15"></line>
+                            </svg>
+                            <div style="flex: 1;">
+                                <p style="color: #721c24; font-size: 12px; margin: 0 0 8px 0;">
+                                    Stock habis! Produk tidak tersedia.
+                                </p>
+                                <button onclick="removeItem(${item.product_id})" 
+                                        style="background: #dc3545; color: white; border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">
+                                    Hapus dari Keranjang
+                                </button>
+                            </div>
                         </div>
                     `
                         : quantityExceedsStock

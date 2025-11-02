@@ -44,7 +44,7 @@ class SellerController {
             $orderModel = new Order();
 
             $totalProducts = $productModel->getStoreProductCount($store_id);
-            $lowStockProducts = $productModel->getLowStockCount($store_id, 10); // Sesuai spek < 10
+            $lowStockProducts = $productModel->getLowStockCount($store_id, 10);
             $pendingOrders = $orderModel->getStoreOrderCountByStatus($store_id, 'waiting_approval');
             $totalRevenue = $orderModel->getTotalRevenue($store_id);
 

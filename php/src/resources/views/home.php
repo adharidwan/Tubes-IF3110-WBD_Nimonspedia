@@ -35,7 +35,7 @@
     <!-- Hero Section -->
     <section class="hero">
         <div class="hero-content">
-            <div class="hero-badge">🚀 Platform Jual Beli #1 untuk UMKM Indonesia</div>
+            <div class="hero-badge">Platform Jual Beli #1 untuk UMKM Indonesia</div>
             <h1 class="hero-title">Nimonspedia: Tempat Jual Beli yang Menguntungkan</h1>
             <p class="hero-subtitle">Belanja Hemat, Jualan Untung - Semua dalam Satu Platform</p>
             <p class="hero-description">
@@ -44,10 +44,10 @@
             </p>
             <div class="hero-actions">
                 <a href="/register?role=buyer" class="btn btn-primary btn-lg">
-                    🛒 Mulai Belanja Sekarang
+                    Mulai Belanja Sekarang
                 </a>
                 <a href="/register?role=seller" class="btn btn-outline btn-lg">
-                    💼 Buka Toko Gratis
+                    Buka Toko Gratis
                 </a>
             </div>
             <div class="hero-stats">
@@ -115,32 +115,57 @@
             
             <div class="features-grid">
                 <div class="feature-card">
-                    <div class="feature-icon">🛍️</div>
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="9" cy="21" r="1"></circle>
+                            <circle cx="20" cy="21" r="1"></circle>
+                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                        </svg>
+                    </div>
                     <h3 class="feature-title">Belanja Mudah & Cepat</h3>
                     <p class="feature-description">
-                        Temukan ribuan produk berkualitas dengan fitur pencarian canggih dan filter kategori yang lengkap. 
+                        Temukan ribuan produk berkualitas dengan fitur pencarian canggih dan filter kategori yang lengkap.
                         Checkout hanya dalam beberapa klik!
                     </p>
                 </div>
-                
+
                 <div class="feature-card">
-                    <div class="feature-icon">🔒</div>
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                    </div>
                     <h3 class="feature-title">100% Transaksi Aman</h3>
                     <p class="feature-description">
                         Sistem balance holding yang melindungi pembeli dan penjual. Dana ditahan sampai barang diterima dengan baik.
                     </p>
                 </div>
-                
+
                 <div class="feature-card">
-                    <div class="feature-icon">📦</div>
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="16.5" y1="9.4" x2="7.5" y2="4.21"></line>
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                        </svg>
+                    </div>
                     <h3 class="feature-title">Pengiriman Terpercaya</h3>
                     <p class="feature-description">
                         Lacak pesanan Anda secara real-time. Integrasi dengan berbagai ekspedisi untuk pengiriman cepat ke seluruh Indonesia.
                     </p>
                 </div>
-                
+
                 <div class="feature-card">
-                    <div class="feature-icon">💼</div>
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 7h-9"></path>
+                            <path d="M14 17H5"></path>
+                            <circle cx="17" cy="17" r="3"></circle>
+                            <circle cx="7" cy="7" r="3"></circle>
+                        </svg>
+                    </div>
                     <h3 class="feature-title">Buka Toko GRATIS</h3>
                     <p class="feature-description">
                         Tanpa biaya berlangganan! Kelola produk, pesanan, dan keuangan toko Anda dengan dashboard seller yang intuitif.
@@ -148,7 +173,11 @@
                 </div>
 
                 <div class="feature-card">
-                    <div class="feature-icon">⚡</div>
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                        </svg>
+                    </div>
                     <h3 class="feature-title">Proses Instant</h3>
                     <p class="feature-description">
                         Daftar dalam hitungan detik, langsung bisa belanja atau berjualan. Tidak perlu verifikasi yang rumit.
@@ -156,7 +185,12 @@
                 </div>
 
                 <div class="feature-card">
-                    <div class="feature-icon">🎯</div>
+                    <div class="feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                    </div>
                     <h3 class="feature-title">Fitur Lengkap</h3>
                     <p class="feature-description">
                         Keranjang belanja, wishlist, manajemen stok, riwayat transaksi, dan notifikasi real-time untuk pengalaman terbaik.

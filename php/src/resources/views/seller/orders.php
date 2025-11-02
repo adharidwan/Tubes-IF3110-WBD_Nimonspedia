@@ -62,7 +62,7 @@ $pageTitle = "Pesanan";
     </main>
 </div>
 
-<!-- Modal 1: Detail Order (Sesuai Spek Hal. 33) -->
+<!-- Modal 1: Detail Order -->
 <div id="detailModal" class="modal">
     <div class="modal-content modal-lg">
         <div class="modal-header">
@@ -78,7 +78,7 @@ $pageTitle = "Pesanan";
     </div>
 </div>
 
-<!-- Modal 2: Tolak Pesanan (Sesuai Spek Hal. 33) -->
+<!-- Modal 2: Tolak Pesanan  -->
 <div id="rejectModal" class="modal">
     <div class="modal-content">
         <form id="rejectForm">
@@ -101,7 +101,7 @@ $pageTitle = "Pesanan";
     </div>
 </div>
 
-<!-- Modal 3: Kirim Pesanan (Sesuai Spek Hal. 33) -->
+<!-- Modal 3: Kirim Pesanan -->
 <div id="shipModal" class="modal">
     <div class="modal-content">
         <form id="shipForm">

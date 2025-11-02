@@ -53,7 +53,9 @@ $pageTitle = "Profil & Toko";
                                 <small class="form-help">Format: JPG, PNG, GIF, WEBP. Maksimal 2MB</small>
                                 <div id="new_logo_preview" class="file-preview" style="display: none;">
                                     <img id="new_logo_img" src="" alt="Preview Logo Baru">
-                                    <button type="button" id="remove_new_logo" class="file-remove">×</button>
+                                    <button type="button" id="remove_new_logo" class="file-remove">
+                                        <img src="/image/icon/x.svg" alt="x-icon" aria-hidden="true">
+                                    </button>
                                 </div>
                             </div>
                         </div>

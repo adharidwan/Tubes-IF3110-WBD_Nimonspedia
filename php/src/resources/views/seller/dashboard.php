@@ -86,7 +86,7 @@ $pageTitle = "Dashboard";
             </div>
         </div>
 
-        <!-- Quick Stats Cards (Sesuai Spek Hal. 30) -->
+        <!-- Quick Stats Cards -->
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-card-title">Total Produk Unik</div>
@@ -106,7 +106,7 @@ $pageTitle = "Dashboard";
             </div>
         </div>
 
-        <!-- Quick Actions Buttons (Sesuai Spek Hal. 30) -->
+        <!-- Quick Actions Buttons -->
         <h2>Aksi Cepat</h2>
         <div class="action-buttons">
             <a href="/seller/products" class="action-card">
@@ -117,7 +117,7 @@ $pageTitle = "Dashboard";
                 <div class="action-card-title">Lihat Orders</div>
                 <p class="action-card-desc">Kelola pesanan yang masuk ke toko Anda.</p>
             </a>
-            <a href="/seller/products/add" class="action-card"> <!-- Nanti kita buat rute ini -->
+            <a href="/seller/products/add" class="action-card">
                 <div class="action-card-title">Tambah Produk Baru</div>
                 <p class="action-card-desc">Tambahkan produk baru ke etalase toko.</p>
             </a>

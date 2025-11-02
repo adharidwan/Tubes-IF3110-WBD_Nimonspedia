@@ -27,19 +27,19 @@ class TerminalColor {
 }
 
 function success($message) {
-    echo TerminalColor::$GREEN . "✓ " . $message . TerminalColor::$NC . "\n";
+    echo TerminalColor::$GREEN . "[OK] " . $message . TerminalColor::$NC . "\n";
 }
 
 function error($message) {
-    echo TerminalColor::$RED . "✗ " . $message . TerminalColor::$NC . "\n";
+    echo TerminalColor::$RED . "[ERROR] " . $message . TerminalColor::$NC . "\n";
 }
 
 function info($message) {
-    echo TerminalColor::$BLUE . "ℹ " . $message . TerminalColor::$NC . "\n";
+    echo TerminalColor::$BLUE . "[INFO] " . $message . TerminalColor::$NC . "\n";
 }
 
 function warning($message) {
-    echo TerminalColor::$YELLOW . "⚠ " . $message . TerminalColor::$NC . "\n";
+    echo TerminalColor::$YELLOW . "[WARNING] " . $message . TerminalColor::$NC . "\n";
 }
 
 function showUsage() {

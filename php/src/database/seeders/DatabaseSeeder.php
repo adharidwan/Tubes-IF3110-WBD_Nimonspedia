@@ -61,7 +61,7 @@ class DatabaseSeeder {
     }
 
     public function run() {
-        echo "🌱 Starting database seeding...\n\n";
+        echo "[SEEDING] Starting database seeding...\n\n";
 
         try {
             $this->conn->beginTransaction();
@@ -76,17 +76,17 @@ class DatabaseSeeder {
             $this->seedOrders($userIds['buyers'], $storeIds, $productIds);
 
             $this->conn->commit();
-            echo "\n✅ Database seeding completed successfully!\n";
+            echo "\n[SUCCESS] Database seeding completed successfully!\n";
 
         } catch (Exception $e) {
             $this->conn->rollBack();
-            echo "\n❌ Error seeding database: " . $e->getMessage() . "\n";
+            echo "\n[ERROR] Error seeding database: " . $e->getMessage() . "\n";
             echo $e->getTraceAsString() . "\n";
         }
     }
 
     private function seedUsers($count) {
-        echo "👤 Seeding users...\n";
+        echo "[USERS] Seeding users...\n";
         $buyerIds = [];
         $sellerIds = [];
 
@@ -111,7 +111,7 @@ class DatabaseSeeder {
             $stmt->execute();
 
             $buyerIds[] = $stmt->fetchColumn();
-            echo "  ✓ Created buyer: {$email}\n";
+            echo "  [OK] Created buyer: {$email}\n";
         }
 
         // Create sellers
@@ -133,14 +133,14 @@ class DatabaseSeeder {
             $stmt->execute();
 
             $sellerIds[] = $stmt->fetchColumn();
-            echo "  ✓ Created seller: {$email}\n";
+            echo "  [OK] Created seller: {$email}\n";
         }
 
         return ['buyers' => $buyerIds, 'sellers' => $sellerIds];
     }
 
     private function seedStores($sellerIds) {
-        echo "\n🏪 Seeding stores...\n";
+        echo "\n[STORES] Seeding stores...\n";
         $storeIds = [];
 
         foreach ($sellerIds as $sellerId) {
@@ -160,14 +160,14 @@ class DatabaseSeeder {
             $stmt->execute();
 
             $storeIds[] = $stmt->fetchColumn();
-            echo "  ✓ Created store: {$storeName}\n";
+            echo "  [OK] Created store: {$storeName}\n";
         }
 
         return $storeIds;
     }
 
     private function seedCategories() {
-        echo "\n📂 Seeding categories...\n";
+        echo "\n[CATEGORIES] Seeding categories...\n";
         $categories = [
             'Elektronik',
             'Fashion Pria',
@@ -193,14 +193,14 @@ class DatabaseSeeder {
             $stmt->execute();
 
             $categoryIds[] = $stmt->fetchColumn();
-            echo "  ✓ Created category: {$category}\n";
+            echo "  [OK] Created category: {$category}\n";
         }
 
         return $categoryIds;
     }
 
     private function seedProducts($storeIds, $count) {
-        echo "\n📦 Seeding products...\n";
+        echo "\n[PRODUCTS] Seeding products...\n";
         $productIds = [];
 
         $productNames = [
@@ -239,16 +239,16 @@ class DatabaseSeeder {
             
             $current = $i + 1;
             if ($current % 10 == 0) {
-                echo "  ✓ Created {$current} products...\n";
+                echo "  [OK] Created {$current} products...\n";
             }
         }
 
-        echo "  ✓ Created total {$count} products\n";
+        echo "  [OK] Created total {$count} products\n";
         return $productIds;
     }
 
     private function seedCategoryItems($productIds, $categoryIds) {
-        echo "\n🏷️  Seeding category items...\n";
+        echo "\n[CATEGORY ITEMS] Seeding category items...\n";
         $count = 0;
 
         foreach ($productIds as $productId) {
@@ -273,11 +273,11 @@ class DatabaseSeeder {
             }
         }
 
-        echo "  ✓ Created {$count} category items\n";
+        echo "  [OK] Created {$count} category items\n";
     }
 
     private function seedCartItems($buyerIds, $productIds) {
-        echo "\n🛒 Seeding cart items...\n";
+        echo "\n[CART] Seeding cart items...\n";
         $count = 0;
 
         // Add 3-8 items to each buyer's cart
@@ -305,11 +305,11 @@ class DatabaseSeeder {
             }
         }
 
-        echo "  ✓ Created {$count} cart items\n";
+        echo "  [OK] Created {$count} cart items\n";
     }
 
     private function seedOrders($buyerIds, $storeIds, $productIds) {
-        echo "\n📋 Seeding orders...\n";
+        echo "\n[ORDERS] Seeding orders...\n";
         $statuses = ['waiting_approval', 'approved', 'rejected', 'on_delivery', 'received'];
         $orderCount = 0;
         $orderItemCount = 0;
@@ -391,7 +391,7 @@ class DatabaseSeeder {
             }
         }
 
-        echo "  ✓ Created {$orderCount} orders with {$orderItemCount} order items\n";
+        echo "  [OK] Created {$orderCount} orders with {$orderItemCount} order items\n";
     }
 }
 
@@ -406,7 +406,7 @@ $seeder->run();
 echo "\n════════════════════════════════════════════\n";
 echo "   Seeding Summary\n";
 echo "════════════════════════════════════════════\n";
-echo "📧 Test Login Credentials:\n";
+echo "[CREDENTIALS] Test Login Credentials:\n";
 echo "   Buyer:  buyer1@test.com / Password123!\n";
 echo "   Seller: seller1@test.com / Password123!\n";
 echo "════════════════════════════════════════════\n\n";

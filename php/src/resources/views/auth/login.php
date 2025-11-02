@@ -26,9 +26,9 @@ AuthMiddleware::redirectIfAuthenticated();
         <!-- Left Side - Brand -->
         <div class="auth-left">
             <div class="auth-brand">
-                <div class="auth-logo">
+                <a href="/" class="auth-logo" title="Kembali ke Beranda">
                     <img src="/image/logo.png" alt="Nimonspedia Logo">
-                </div>
+                </a>
                 <p class="auth-tagline">Jual Beli Mudah Hanya di Nimonspedia</p>
                 <p class="auth-description">
                     Gabung dan rasakan kemudahan bertransaksi di Nimonspedia. 
