@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Beranda - Nimonspedia | Platform Jual Beli Online Terpercaya</title>
     <meta name="description" content="Nimonspedia - Platform jual beli online terpercaya. Belanja mudah, transaksi aman, atau buka toko gratis dan mulai berjualan hari ini!">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/image/logo.png">
+
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/home.css">
     <link rel="stylesheet" href="/css/buyer.css">
@@ -19,8 +26,8 @@
             </a>
             
             <div class="home-nav-actions">
-                <a href="/login" class="btn btn-outline">Masuk</a>
-                <a href="/register" class="btn btn-primary">Daftar</a>
+                <a href="/login" class="btn btn-outline" aria-label="Masuk ke akun">Masuk</a>
+                <a href="/register" class="btn btn-primary" aria-label="Daftar akun baru">Daftar</a>
             </div>
         </div>
     </nav>
@@ -67,28 +74,32 @@
             
             <div class="discovery-search">
                 <div class="search-wrapper">
-                    <input type="text" id="homeSearchInput" placeholder="Cari produk..." />
-                    <button id="homeSearchBtn">Cari</button>
+                    <label for="homeSearchInput" class="sr-only">Cari produk</label>
+                    <input type="text" id="homeSearchInput" placeholder="Cari produk..." aria-label="Cari produk" />
+                    <button id="homeSearchBtn" aria-label="Cari produk">Cari</button>
                 </div>
-                
+
                 <div class="filter-group">
-                    <select id="homeCategoryFilter">
+                    <label for="homeCategoryFilter" class="sr-only">Pilih kategori</label>
+                    <select id="homeCategoryFilter" aria-label="Filter kategori">
                         <option value="">Semua Kategori</option>
                     </select>
-                    
+
                     <div class="price-filter">
-                        <input type="number" id="homeMinPrice" placeholder="Min Harga" min="0" />
-                        <span>-</span>
-                        <input type="number" id="homeMaxPrice" placeholder="Max Harga" min="0" />
+                        <label for="homeMinPrice" class="sr-only">Harga minimum</label>
+                        <input type="number" id="homeMinPrice" placeholder="Min Harga" min="0" aria-label="Harga minimum" />
+                        <span aria-hidden="true">-</span>
+                        <label for="homeMaxPrice" class="sr-only">Harga maksimum</label>
+                        <input type="number" id="homeMaxPrice" placeholder="Max Harga" min="0" aria-label="Harga maksimum" />
                     </div>
-                    
-                    <button id="homeApplyFilter" class="btn-filter">Terapkan Filter</button>
+
+                    <button id="homeApplyFilter" class="btn-filter" aria-label="Terapkan filter">Terapkan Filter</button>
                 </div>
             </div>
             
-            <div id="homeProductGrid" class="product-grid"></div>
-            
-            <div id="homePagination" class="pagination"></div>
+            <div id="homeProductGrid" class="product-grid" role="region" aria-live="polite" aria-label="Daftar produk"></div>
+
+            <nav id="homePagination" class="pagination" aria-label="Navigasi halaman produk"></nav>
             
             <div class="discovery-cta">
                 <a href="/register" class="btn btn-primary">Lihat Semua Produk →</a>
@@ -186,18 +197,18 @@
                 <div class="footer-section">
                     <h4>Tentang</h4>
                     <ul>
-                        <li><a href="#">Tentang Kami</a></li>
-                        <li><a href="#">Karir</a></li>
-                        <li><a href="#">Blog</a></li>
+                        <li><a href="/about" aria-label="Tentang Kami">Tentang Kami</a></li>
+                        <li><a href="/career" aria-label="Karir">Karir</a></li>
+                        <li><a href="/blog" aria-label="Blog">Blog</a></li>
                     </ul>
                 </div>
-                
+
                 <div class="footer-section">
                     <h4>Bantuan</h4>
                     <ul>
-                        <li><a href="#">Pusat Bantuan</a></li>
-                        <li><a href="#">Cara Belanja</a></li>
-                        <li><a href="#">Cara Berjualan</a></li>
+                        <li><a href="/help" aria-label="Pusat Bantuan">Pusat Bantuan</a></li>
+                        <li><a href="/how-to-buy" aria-label="Cara Belanja">Cara Belanja</a></li>
+                        <li><a href="/how-to-sell" aria-label="Cara Berjualan">Cara Berjualan</a></li>
                     </ul>
                 </div>
                 
@@ -220,5 +231,16 @@
     <script src="/js/global-error-handler.js"></script>
     <script src="/js/ajax-helper.js"></script>
     <script src="/js/home_product_discovery.js"></script>
+
+    <script>
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(err => console.log('SW registration failed'));
+            });
+        }
+    </script>
 </body>
 </html>

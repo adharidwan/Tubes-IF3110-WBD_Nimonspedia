@@ -12,6 +12,12 @@ $pageTitle = "Keranjang Belanja";
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= $pageTitle; ?> - Nimonspedia</title>
+  <meta name="description" content="Kelola keranjang belanja Anda dan lanjutkan ke proses checkout di Nimonspedia.">
+  <meta name="theme-color" content="#4F46E5">
+
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/image/logo.png">
+
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/buyer.css">
   <link rel="stylesheet" href="/css/cart.css">
@@ -33,14 +39,14 @@ $pageTitle = "Keranjang Belanja";
       </div>
 
       <div id="emptyState" class="empty-state" style="display: none;">
-        <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="9" cy="21" r="1"></circle>
           <circle cx="20" cy="21" r="1"></circle>
           <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
         </svg>
         <h2>Wah, keranjang belanjamu kosong</h2>
         <p>Yuk, isi dengan barang-barang impianmu!</p>
-        <a href="/buyer/home" class="btn-shop-now">Mulai Belanja</a>
+        <a href="/buyer/home" class="btn-shop-now" aria-label="Mulai berbelanja sekarang">Mulai Belanja</a>
       </div>
 
       <div id="cartContent" style="display: none;">
@@ -79,5 +85,16 @@ $pageTitle = "Keranjang Belanja";
 <script src="/js/modal_confirm.js"></script>
 <script src="/js/modal_alert.js"></script>
 <script src="/js/buyer_cart.js"></script>
+
+<script>
+  // Register Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(registration => console.log('SW registered'))
+        .catch(err => console.log('SW registration failed'));
+    });
+  }
+</script>
 </body>
 </html>

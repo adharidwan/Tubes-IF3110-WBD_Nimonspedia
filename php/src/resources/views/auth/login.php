@@ -11,6 +11,12 @@ AuthMiddleware::redirectIfAuthenticated();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Nimonspedia</title>
+    <meta name="description" content="Masuk ke akun Nimonspedia Anda untuk mulai berbelanja atau mengelola toko Anda.">
+    <meta name="theme-color" content="#4F46E5">
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/image/logo.png">
+
     <link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
@@ -56,8 +62,8 @@ AuthMiddleware::redirectIfAuthenticated();
                             <label for="password" class="form-label">Password</label>
                             <div class="password-input-group">
                                 <input type="password" id="password" name="password" class="form-control" required>
-                                <button type="button" class="password-toggle" id="togglePassword">
-                                    <img src="/image/icon/eye.svg" alt="Show password" class="password-icon">
+                                <button type="button" class="password-toggle" id="togglePassword" aria-label="Tampilkan password">
+                                    <img src="/image/icon/eye.svg" alt="" class="password-icon" aria-hidden="true">
                                 </button>
                             </div>
                             <span class="form-error" id="password-error"></span>
@@ -82,5 +88,16 @@ AuthMiddleware::redirectIfAuthenticated();
 <script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/login.js"></script>
+
+<script>
+    // Register Service Worker
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+                .then(registration => console.log('SW registered'))
+                .catch(err => console.log('SW registration failed'));
+        });
+    }
+</script>
 </body>
 </html>

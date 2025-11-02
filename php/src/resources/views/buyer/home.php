@@ -9,6 +9,12 @@ $pageTitle = "Beranda Pembeli";
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= $pageTitle; ?> - Nimonspedia</title>
+  <meta name="description" content="Jelajahi ribuan produk berkualitas dari berbagai toko terpercaya di Nimonspedia.">
+  <meta name="theme-color" content="#4F46E5">
+
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/image/logo.png">
+
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/buyer.css">
 </head>
@@ -68,5 +74,16 @@ $pageTitle = "Beranda Pembeli";
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/mobile-menu.js"></script>
 <script src="/js/buyer_home.js"></script>
+
+<script>
+  // Register Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(registration => console.log('SW registered'))
+        .catch(err => console.log('SW registration failed'));
+    });
+  }
+</script>
 </body>
 </html>

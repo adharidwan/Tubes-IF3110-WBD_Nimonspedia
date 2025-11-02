@@ -16,6 +16,12 @@ if (!$productId) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle; ?> - Nimonspedia</title>
+    <meta name="description" content="Lihat detail produk dan tambahkan ke keranjang belanja Anda di Nimonspedia.">
+    <meta name="theme-color" content="#4F46E5">
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/image/logo.png">
+
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/buyer.css">
     <link rel="stylesheet" href="/css/product_detail.css">
@@ -72,15 +78,15 @@ if (!$productId) {
                         <div class="quantity-section">
                             <label for="quantity">Jumlah:</label>
                             <div class="quantity-control">
-                                <button id="btnDecrease" class="quantity-btn">−</button>
-                                <input type="number" id="quantity" class="quantity-input" value="1" min="1" readonly>
-                                <button id="btnIncrease" class="quantity-btn">+</button>
+                                <button id="btnDecrease" class="quantity-btn" aria-label="Kurangi jumlah">−</button>
+                                <input type="number" id="quantity" class="quantity-input" value="1" min="1" readonly aria-label="Jumlah produk">
+                                <button id="btnIncrease" class="quantity-btn" aria-label="Tambah jumlah">+</button>
                             </div>
                         </div>
 
                         <div class="action-buttons">
-                            <button id="btnAddToCart" class="btn-add-cart" style="display: none;">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <button id="btnAddToCart" class="btn-add-cart" style="display: none;" aria-label="Tambah produk ke keranjang">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="9" cy="21" r="1"></circle>
                                     <circle cx="20" cy="21" r="1"></circle>
                                     <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
@@ -112,5 +118,16 @@ if (!$productId) {
     <script src="/js/ajax-helper.js"></script>
     <script src="/js/mobile-menu.js"></script>
     <script src="/js/product_detail.js"></script>
+
+    <script>
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(err => console.log('SW registration failed'));
+            });
+        }
+    </script>
 </body>
 </html>
