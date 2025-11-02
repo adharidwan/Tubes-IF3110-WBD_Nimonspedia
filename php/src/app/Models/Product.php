@@ -328,9 +328,12 @@ class Product
     }
 
     public function getCount($search = '', $category_ids = null, $min_price = null, $max_price = null) {
+        // Use INNER JOIN when filtering by category to ensure only products with those categories are counted
+        $join_type = ($category_ids && is_array($category_ids) && count($category_ids) > 0) ? "INNER" : "LEFT";
+        
         $query = "SELECT COUNT(DISTINCT p.product_id) as total 
                   FROM {$this->table} p
-                  LEFT JOIN category_items ci ON p.product_id = ci.product_id
+                  {$join_type} JOIN category_items ci ON p.product_id = ci.product_id
                   LEFT JOIN stores s ON p.store_id = s.store_id
                   WHERE p.deleted_at IS NULL";
         
@@ -408,11 +411,14 @@ class Product
         }
         
         // Fallback to database query or when no search term
+        // Use INNER JOIN when filtering by category to ensure only products with those categories are returned
+        $join_type = ($category_ids && is_array($category_ids) && count($category_ids) > 0) ? "INNER" : "LEFT";
+        
         $query = "SELECT DISTINCT p.product_id, p.product_name, p.description, p.price, p.stock, 
                   p.main_image_path, p.created_at, s.store_name, s.store_id,
                   STRING_AGG(DISTINCT c.name, ', ') as categories
                   FROM {$this->table} p
-                  LEFT JOIN category_items ci ON p.product_id = ci.product_id
+                  {$join_type} JOIN category_items ci ON p.product_id = ci.product_id
                   LEFT JOIN categories c ON ci.category_id = c.category_id
                   LEFT JOIN stores s ON p.store_id = s.store_id
                   WHERE p.deleted_at IS NULL";

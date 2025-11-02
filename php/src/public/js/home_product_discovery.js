@@ -50,7 +50,7 @@ async function fetchProducts(shouldScroll = false) {
   // Add selected categories
   if (selectedCategories.length > 0) {
     selectedCategories.forEach((catId) => {
-      params.append("category_ids[]", catId);
+      params.append("category_id[]", catId);
     });
   }
 
@@ -334,9 +334,9 @@ async function loadCategories() {
 
         checkbox.addEventListener("change", (e) => {
           if (e.target.checked) {
-            selectedCategories.push(cat.category_id);
+            selectedCategories.push(cat.category_id.toString());
           } else {
-            selectedCategories = selectedCategories.filter((id) => id !== cat.category_id);
+            selectedCategories = selectedCategories.filter((id) => id !== cat.category_id.toString());
           }
           updateCategoryLabel();
         });
@@ -354,6 +354,9 @@ async function loadCategories() {
         item.appendChild(label);
         categoryFilter.appendChild(item);
       });
+
+      // Apply URL filters AFTER categories are loaded
+      applyURLFiltersToCheckboxes();
     }
   } catch (err) {
     console.error("Failed to load categories:", err);
@@ -407,7 +410,7 @@ function loadFromURL() {
 
   const page = urlParams.get("page");
   const search = urlParams.get("search");
-  const categoryIds = urlParams.getAll("category_ids[]");
+  const categoryIds = urlParams.getAll("category_id[]");
   const minPriceVal = urlParams.get("min_price");
   const maxPriceVal = urlParams.get("max_price");
   const itemsPerPageVal = urlParams.get("limit");
@@ -421,23 +424,40 @@ function loadFromURL() {
     itemsPerPageSelect.value = itemsPerPageVal;
   }
 
-  // Load selected categories
-  if (categoryIds.length > 0) {
-    selectedCategories = categoryIds;
-    // Check the checkboxes after categories are loaded
-    setTimeout(() => {
-      categoryIds.forEach((catId) => {
-        const checkbox = document.querySelector(`input[name="category"][value="${catId}"]`);
-        if (checkbox) checkbox.checked = true;
-      });
-      updateCategoryLabel();
-    }, 100);
-  }
+  // Load selected categories (ALWAYS reset from URL)
+  selectedCategories = categoryIds.length > 0 ? categoryIds.map((id) => id.toString()) : [];
+
+  // DON'T sync checkboxes here - they don't exist yet
+  // syncCheckboxesWithSelectedCategories() will be called after categories load
+}
+
+// Sync checkboxes with selectedCategories array
+function syncCheckboxesWithSelectedCategories() {
+  // Uncheck all checkboxes first
+  document.querySelectorAll('input[name="category"]').forEach((cb) => {
+    cb.checked = false;
+  });
+
+  // Check only the ones in selectedCategories
+  selectedCategories.forEach((catId) => {
+    const checkbox = document.querySelector(`input[name="category"][value="${catId}"]`);
+    if (checkbox) {
+      checkbox.checked = true;
+    }
+  });
+
+  updateCategoryLabel();
+}
+
+// Apply URL filters to checkboxes (called after categories are loaded)
+function applyURLFiltersToCheckboxes() {
+  syncCheckboxesWithSelectedCategories();
 }
 
 // Handle browser back/forward
 window.addEventListener("popstate", (event) => {
   loadFromURL();
+  syncCheckboxesWithSelectedCategories(); // Sync checkboxes after URL changes
   fetchProducts(false);
 });
 

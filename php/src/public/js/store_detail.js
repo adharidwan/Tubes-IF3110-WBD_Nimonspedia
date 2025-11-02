@@ -50,8 +50,32 @@ function loadFromURL() {
   const page = parseInt(params.get("page")) || 1;
   currentPage = page;
 
-  // Load categories - will be checked after categories are loaded
-  loadProducts();
+  // Store categories for later application (ALWAYS reset from URL)
+  // Support both 'categories' (old) and 'category_id' (new, matching API)
+  const categoryParam = params.get("category_id") || params.get("categories");
+  window.pendingStoreCategoryIds = categoryParam ? categoryParam.split(",") : [];
+
+  // DON'T call loadProducts() here - let the caller decide
+  // This allows proper sync after popstate events
+}
+
+// Apply URL filters to checkboxes (called after categories are loaded)
+function applyURLFiltersToCheckboxes() {
+  // Uncheck all first
+  document.querySelectorAll('#storeCategoryFilter input[type="checkbox"]').forEach((cb) => {
+    cb.checked = false;
+  });
+
+  // Check only the ones from URL
+  if (window.pendingStoreCategoryIds && window.pendingStoreCategoryIds.length > 0) {
+    window.pendingStoreCategoryIds.forEach((id) => {
+      const checkbox = document.getElementById(`store_cat_${id}`);
+      if (checkbox) checkbox.checked = true;
+    });
+  }
+
+  updateFilterLabel();
+  delete window.pendingStoreCategoryIds;
 }
 
 function updateURL() {
@@ -63,7 +87,8 @@ function updateURL() {
   const categoryCheckboxes = document.querySelectorAll('#storeCategoryFilter input[type="checkbox"]:checked');
   const categoryIds = Array.from(categoryCheckboxes).map((cb) => cb.value);
   if (categoryIds.length > 0) {
-    params.set("categories", categoryIds.join(","));
+    // Use 'category_id' to match API parameter name (instead of 'categories')
+    params.set("category_id", categoryIds.join(","));
   }
 
   const minPrice = document.getElementById("minPrice").value;
@@ -374,17 +399,11 @@ async function loadCategories() {
         });
       });
 
-      // Check categories from URL
-      const urlParams = new URLSearchParams(window.location.search);
-      const categoryParam = urlParams.get("categories");
-      if (categoryParam) {
-        const categoryIds = categoryParam.split(",");
-        categoryIds.forEach((id) => {
-          const checkbox = document.getElementById(`store_cat_${id}`);
-          if (checkbox) checkbox.checked = true;
-        });
-        updateFilterLabel();
-      }
+      // Apply URL filters AFTER categories are loaded
+      applyURLFiltersToCheckboxes();
+
+      // Load products after categories and filters are applied
+      loadProducts();
     }
   } catch (err) {
     console.error("Error loading categories:", err);
@@ -438,6 +457,13 @@ document.getElementById("searchInput")?.addEventListener("keypress", (e) => {
     e.preventDefault();
     loadProducts();
   }
+});
+
+// Handle browser back/forward
+window.addEventListener("popstate", (event) => {
+  loadFromURL();
+  applyURLFiltersToCheckboxes(); // Sync checkboxes after URL changes
+  loadProducts();
 });
 
 loadStoreDetail();

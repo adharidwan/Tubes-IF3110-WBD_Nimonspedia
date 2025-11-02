@@ -33,10 +33,11 @@ class BuyerProductController {
             $search = isset($_GET['search']) ? trim($_GET['search']) : '';
             
             $category_ids = [];
-            if (isset($_GET['category_id']) && $_GET['category_id'] !== '') {
-                $category_ids = [intval($_GET['category_id'])];
-            } elseif (isset($_GET['category_id']) && is_array($_GET['category_id'])) {
+            // Check array first, then string
+            if (isset($_GET['category_id']) && is_array($_GET['category_id'])) {
                 $category_ids = array_map('intval', array_filter($_GET['category_id']));
+            } elseif (isset($_GET['category_id']) && $_GET['category_id'] !== '') {
+                $category_ids = [intval($_GET['category_id'])];
             }
             
             $min_price = isset($_GET['min_price']) && $_GET['min_price'] !== '' ? max(0, intval($_GET['min_price'])) : null;

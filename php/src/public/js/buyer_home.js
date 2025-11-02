@@ -1,6 +1,7 @@
 let debounceTimeout;
 let currentPage = 1;
 let itemsPerPage = 12;
+let selectedCategories = []; // Track selected categories globally
 
 const homeSearchInput = document.getElementById("homeSearchInput");
 const homeCategoryFilter = document.getElementById("homeCategoryFilter");
@@ -15,21 +16,23 @@ async function fetchProducts(shouldScroll = false) {
   const minPrice = homeMinPrice?.value || "";
   const maxPrice = homeMaxPrice?.value || "";
 
-  const categoryCheckboxes = document.querySelectorAll('#homeCategoryFilter input[type="checkbox"]:checked');
-  const categoryIds = Array.from(categoryCheckboxes).map((cb) => cb.value);
+  console.log("[fetchProducts] selectedCategories:", selectedCategories); // DEBUG
 
+  // Use selectedCategories array instead of reading checkboxes
   const params = new URLSearchParams();
   params.append("page", currentPage);
   params.append("limit", itemsPerPage);
 
   if (search) params.append("search", search);
 
-  if (categoryIds.length > 0) {
-    categoryIds.forEach((id) => params.append("category_id[]", id));
+  if (selectedCategories.length > 0) {
+    selectedCategories.forEach((id) => params.append("category_id[]", id));
   }
 
   if (minPrice) params.append("min_price", minPrice);
   if (maxPrice) params.append("max_price", maxPrice);
+
+  console.log("[fetchProducts] API params:", params.toString()); // DEBUG
 
   const newUrl = `${window.location.pathname}?${params.toString()}`;
   window.history.pushState({ page: currentPage }, "", newUrl);
@@ -247,6 +250,14 @@ async function loadCategories() {
         container.appendChild(div);
 
         checkbox.addEventListener("change", () => {
+          // Update selectedCategories array when checkbox changes
+          if (checkbox.checked) {
+            if (!selectedCategories.includes(cat.category_id.toString())) {
+              selectedCategories.push(cat.category_id.toString());
+            }
+          } else {
+            selectedCategories = selectedCategories.filter((id) => id !== cat.category_id.toString());
+          }
           updateFilterLabel();
         });
 
@@ -257,6 +268,9 @@ async function loadCategories() {
           }
         });
       });
+
+      // Apply URL filters AFTER categories are loaded
+      applyURLFiltersToCheckboxes();
     }
   } catch (err) {
     console.error("Error loading categories:", err);
@@ -346,6 +360,8 @@ function loadFromURL() {
   const minPrice = urlParams.get("min_price");
   const maxPrice = urlParams.get("max_price");
 
+  console.log("[loadFromURL] categoryIds from URL:", categoryIds); // DEBUG
+
   if (page) currentPage = parseInt(page);
   if (limit && [4, 8, 12, 20].includes(parseInt(limit))) {
     itemsPerPage = parseInt(limit);
@@ -353,18 +369,39 @@ function loadFromURL() {
   }
   if (search && homeSearchInput) homeSearchInput.value = search;
 
-  if (categoryIds.length > 0) {
-    setTimeout(() => {
-      categoryIds.forEach((id) => {
-        const checkbox = document.querySelector(`#homeCategoryFilter input[value="${id}"]`);
-        if (checkbox) checkbox.checked = true;
-      });
-      updateFilterLabel();
-    }, 500);
-  }
+  // Load selected categories (ALWAYS reset from URL)
+  selectedCategories = categoryIds.length > 0 ? categoryIds.map((id) => id.toString()) : [];
+
+  console.log("[loadFromURL] selectedCategories set to:", selectedCategories); // DEBUG
 
   if (minPrice && homeMinPrice) homeMinPrice.value = minPrice;
   if (maxPrice && homeMaxPrice) homeMaxPrice.value = maxPrice;
+
+  // DON'T call fetchProducts() here - let the caller decide
+  // This allows proper sync after popstate events
+}
+
+// Sync checkboxes with selectedCategories array
+function syncCheckboxesWithSelectedCategories() {
+  // Uncheck all first
+  document.querySelectorAll('#homeCategoryFilter input[type="checkbox"]').forEach((cb) => {
+    cb.checked = false;
+  });
+
+  // Check only the ones in selectedCategories
+  selectedCategories.forEach((catId) => {
+    const checkbox = document.querySelector(`#homeCategoryFilter input[value="${catId}"]`);
+    if (checkbox) {
+      checkbox.checked = true;
+    }
+  });
+
+  updateFilterLabel();
+}
+
+// Apply URL filters to checkboxes (called after categories are loaded)
+function applyURLFiltersToCheckboxes() {
+  syncCheckboxesWithSelectedCategories();
 }
 
 // Handle items per page change
@@ -378,7 +415,9 @@ if (itemsPerPageSelect) {
 
 // Handle browser back/forward
 window.addEventListener("popstate", (event) => {
+  console.log("[popstate] Browser back/forward detected"); // DEBUG
   loadFromURL();
+  syncCheckboxesWithSelectedCategories(); // Sync checkboxes after URL changes
   fetchProducts(false);
 });
 

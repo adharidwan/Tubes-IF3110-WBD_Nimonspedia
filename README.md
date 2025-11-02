@@ -43,7 +43,6 @@ Aplikasi ini memiliki dua peran pengguna utama:
 
 - Validasi input client-side dan server-side
 - Password hashing
-- CSRF protection
 - XSS prevention dengan HTML sanitization (HTMLPurifier)
 - Rate limiting
 - Role-based access control
@@ -107,7 +106,6 @@ Aplikasi ini memiliki dua peran pengguna utama:
 - Role-based access control
 - Secure file upload
 - XSS prevention
-- CSRF protection
 
 **Deployment:**
 
@@ -430,7 +428,6 @@ Modal popup untuk top-up saldo buyer. Menampilkan input jumlah top-up dengan val
 │       ├── .htaccess              # Apache rewrite rules
 │       ├── app/
 │       │   ├── Helpers/           # Utility classes
-│       │   │   ├── CSRF.php
 │       │   │   ├── ElasticsearchClient.php
 │       │   │   ├── RateLimiter.php
 │       │   │   ├── Sanitizer.php
