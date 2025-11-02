@@ -60,13 +60,12 @@ function renderProduct() {
   document.getElementById("productName").textContent = product.product_name;
   document.getElementById("productPrice").textContent = `Rp ${product.price.toLocaleString("id-ID")}`;
 
-  // Setup store link
   const storeLink = document.getElementById("storeLink");
   storeLink.textContent = product.store_name;
   storeLink.href = `/store/${product.store_id}`;
 
   document.getElementById("storeDescription").textContent = product.store_description || "Tidak ada deskripsi toko";
-  document.getElementById("productCategory").textContent = product.category_name || "Uncategorized";
+  document.getElementById("productCategory").textContent = product.category_names || "Uncategorized";
 
   const stockElement = document.getElementById("productStock");
   stockElement.textContent = product.stock;
@@ -82,11 +81,10 @@ function renderProduct() {
 
   updateQuantityButtons();
 
-  // Handle guest user vs logged in user
   const addToCartBtn = document.getElementById("btnAddToCart");
   const guestMessage = document.getElementById("guestMessage");
 
-  console.log("Rendering product - isLoggedIn:", isLoggedIn); // Debug log
+  console.log("Rendering product - isLoggedIn:", isLoggedIn);
 
   if (isLoggedIn) {
     addToCartBtn.style.display = "flex";
@@ -161,7 +159,6 @@ async function addToCart() {
 }
 
 function showToast(message, type = "info") {
-  // Remove existing toast if any
   const existingToast = document.querySelector(".toast-notification");
   if (existingToast) {
     existingToast.remove();
@@ -172,10 +169,8 @@ function showToast(message, type = "info") {
   toast.textContent = message;
   document.body.appendChild(toast);
 
-  // Trigger animation
   setTimeout(() => toast.classList.add("show"), 10);
 
-  // Auto remove after 3 seconds
   setTimeout(() => {
     toast.classList.remove("show");
     setTimeout(() => toast.remove(), 300);

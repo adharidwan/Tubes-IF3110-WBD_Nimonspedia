@@ -36,20 +36,24 @@ class Product
 
     public function findById($id) {
         $query = "
-            SELECT p.*, s.store_name, s.store_description, ci.category_id, c.name as category_name
+            SELECT 
+                p.*, 
+                s.store_name, 
+                s.store_description,
+                STRING_AGG(DISTINCT c.name, ', ') as category_names,
+                STRING_AGG(DISTINCT ci.category_id::text, ',') as category_ids
             FROM {$this->table} p
             JOIN stores s ON p.store_id = s.store_id
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
             WHERE p.product_id = :id AND p.deleted_at IS NULL 
-            LIMIT 1
+            GROUP BY p.product_id, s.store_id
         ";
         $stmt = $this->conn->prepare($query);
         $stmt->bindParam(':id', $id);
         $stmt->execute();
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
-
     /**
      * Smart search using Elasticsearch with fallback to database
      */
@@ -116,12 +120,12 @@ class Product
         $query = "
             SELECT 
                 p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
-                c.name as category_name
+                STRING_AGG(DISTINCT c.name, ', ') as category_names
             FROM " . $this->table . " p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id
             LEFT JOIN categories c ON ci.category_id = c.category_id
             WHERE p.store_id = :store_id 
-              AND p.deleted_at IS NULL
+            AND p.deleted_at IS NULL
         ";
 
         $params = [':store_id' => (int)$store_id];
@@ -151,7 +155,8 @@ class Product
             $params[':max_price'] = (int)$max_price;
         }
         
-        // Dynamic sort
+        $query .= " GROUP BY p.product_id, p.product_name, p.price, p.stock, p.main_image_path";
+        
         $allowedSorts = [
             'created_at_desc' => 'p.created_at DESC',
             'created_at_asc' => 'p.created_at ASC',

@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Tandai link navbar aktif
   document.querySelector('.seller-nav-links a[href="/seller/products"]').classList.add("active");
 
   const tableBody = document.getElementById("productTableBody");
@@ -16,16 +15,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentProductId = null;
   let debounceTimer;
 
-  // Helper
   const formatRupiah = (number) =>
     new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", minimumFractionDigits: 0 }).format(number);
 
-  // Fetch Kategori untuk Filter
   async function fetchCategories() {
     try {
       const res = await ajaxGet("/api/categories");
       if (res.ok && res.data.success) {
-        categoryFilter.innerHTML = '<option value="">Semua Kategori</option>'; // Reset
+        categoryFilter.innerHTML = '<option value="">Semua Kategori</option>';
         res.data.data.forEach((cat) => {
           const option = document.createElement("option");
           option.value = cat.category_id;
@@ -38,7 +35,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Fetch Produk
   async function fetchProducts() {
     const searchTerm = searchInput.value;
     const categoryId = categoryFilter.value;
@@ -60,7 +56,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (res.ok && res.data.success && res.data.data.length > 0) {
         renderTable(res.data.data);
       } else if (res.ok && res.data.success) {
-        // Empty state with button
         tableBody.innerHTML = `
           <tr>
             <td colspan="5" class="empty-state">
@@ -80,7 +75,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Render Tabel
   function renderTable(products) {
     tableBody.innerHTML = "";
     products.forEach((product) => {
@@ -96,7 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
                     </div>
                 </td>
-                <td><div class="product-category">${product.category_name || "N/A"}</div></td>
+                <td><div class="product-category">${product.category_names || "N/A"}</div></td>
                 <td>${formatRupiah(product.price)}</td>
                 <td>${product.stock}</td>
                 <td>
@@ -112,16 +106,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Event Listeners
   searchInput.addEventListener("input", () => {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(fetchProducts, 500); // Debounce 500ms
+    debounceTimer = setTimeout(fetchProducts, 500);
   });
 
   categoryFilter.addEventListener("change", fetchProducts);
   sortBy.addEventListener("change", fetchProducts);
 
-  // Event Delegation untuk tombol Delete
   tableBody.addEventListener("click", (e) => {
     if (e.target.classList.contains("btn-delete")) {
       currentProductId = e.target.dataset.id;
@@ -130,7 +122,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Modal close events
   closeModalBtn.onclick = () => deleteModal.classList.remove("show");
   cancelDeleteBtn.onclick = () => deleteModal.classList.remove("show");
   window.onclick = (e) => {
@@ -139,7 +130,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  // Konfirmasi Hapus
   confirmDeleteBtn.addEventListener("click", async () => {
     if (!currentProductId) return;
 
@@ -155,7 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
           message: "Produk berhasil dihapus dari katalog",
           type: "success",
         });
-        fetchProducts(); // Refresh tabel
+        fetchProducts();
       } else {
         await showAlert({
           title: "Gagal Menghapus",
@@ -177,7 +167,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Inisialisasi
   fetchCategories();
   fetchProducts();
 });
