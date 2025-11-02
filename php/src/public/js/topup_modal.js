@@ -10,11 +10,23 @@ document.addEventListener("DOMContentLoaded", function () {
   const quickAmountBtns = document.querySelectorAll(".quick-amount");
 
   // Open modal when balance is clicked
-  function openTopupModal() {
-    topupModal.style.display = "flex";
-    setTimeout(() => topupModal.classList.add("active"), 10);
-    topupAmount.value = "";
-    quickAmountBtns.forEach((btn) => btn.classList.remove("selected"));
+  async function openTopupModal() {
+    try {
+      const res = await ajaxGet("/api/auth/check");
+      const data = res.data;
+
+      if (!data.success || !data.authenticated) {
+        window.location.href = "/login";
+        return;
+      }
+
+      topupModal.style.display = "flex";
+      setTimeout(() => topupModal.classList.add("active"), 10);
+      topupAmount.value = "";
+      quickAmountBtns.forEach((btn) => btn.classList.remove("selected"));
+    } catch (err) {
+      window.location.href = "/login";
+    }
   }
 
   navBalance?.addEventListener("click", openTopupModal);

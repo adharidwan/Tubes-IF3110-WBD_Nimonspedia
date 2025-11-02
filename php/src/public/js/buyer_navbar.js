@@ -18,6 +18,24 @@ document.addEventListener("DOMContentLoaded", function () {
     profileDropdown?.classList.remove("active");
   });
 
+  const navCart = document.getElementById("navCart");
+  navCart?.addEventListener("click", async (e) => {
+    e.preventDefault();
+
+    try {
+      const res = await ajaxGet("/api/auth/check");
+      const data = res.data;
+
+      if (data.success && data.authenticated) {
+        window.location.href = "/buyer/cart";
+      } else {
+        window.location.href = "/login";
+      }
+    } catch (err) {
+      window.location.href = "/login";
+    }
+  });
+
   // Logout button
   const logoutBtn = document.getElementById("logoutBtn");
   logoutBtn?.addEventListener("click", async () => {
