@@ -1,0 +1,70 @@
+/* Seller - Form khusus untuk penjual */
+
+.seller-section {
+  grid-column: 1 / -1;
+  border-top: 2px solid var(--color-gray-200);
+  padding-top: var(--spacing-lg);
+  margin-top: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  background: linear-gradient(to bottom, rgba(37, 99, 235, 0.02), transparent);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.seller-section::before {
+  display: block;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 2px solid var(--color-primary);
+  width: fit-content;
+}
+
+.seller-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md) var(--spacing-lg);
+}
+
+/* Quill Editor Styling for Store Description */
+#store-editor-container {
+  min-height: 150px;
+  background: var(--color-white);
+}
+
+#store-editor-container .ql-editor {
+  min-height: 120px;
+  font-size: var(--font-size-base);
+}
+
+#store-editor-container .ql-toolbar {
+  background: var(--color-gray-50);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+}
+
+#store-editor-container .ql-container {
+  border-bottom-left-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .seller-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}

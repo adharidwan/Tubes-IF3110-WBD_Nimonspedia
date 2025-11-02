@@ -1,0 +1,174 @@
+/* Layout - Struktur layout utama halaman auth */
+
+.auth-wrapper {
+  height: 100vh;
+  display: flex;
+  background: var(--color-background);
+  overflow: hidden;
+}
+
+.auth-container {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100vh;
+}
+
+.auth-left {
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-2xl);
+  color: var(--color-white);
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-left::before {
+  content: "";
+  position: absolute;
+  width: 500px;
+  height: 500px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  top: -250px;
+  left: -250px;
+  animation: float 6s ease-in-out infinite;
+}
+
+.auth-left::after {
+  content: "";
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 50%;
+  bottom: -200px;
+  right: -200px;
+  animation: float 8s ease-in-out infinite reverse;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+.auth-right {
+  background: var(--color-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-2xl);
+  overflow: hidden;
+  height: 100vh;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding-right: var(--spacing-sm);
+}
+
+body:has(#registerForm) .auth-card {
+  max-width: 720px;
+}
+
+/* Back Button */
+.back-button {
+  position: absolute;
+  top: var(--spacing-xl);
+  left: var(--spacing-xl);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  color: var(--color-white);
+  text-decoration: none;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+.back-button:hover {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateX(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.back-button:active {
+  transform: translateX(-2px);
+}
+
+.back-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .auth-container {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-left {
+    display: none;
+  }
+
+  .auth-right {
+    padding: var(--spacing-xl);
+  }
+
+  /* Back button untuk mobile - putih dengan latar belakang */
+  .back-button {
+    background: var(--color-white);
+    border: 2px solid var(--color-gray-200);
+    color: var(--color-primary);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .back-button:hover {
+    background: var(--color-gray-50);
+    border-color: var(--color-primary);
+    transform: translateX(-4px);
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-right {
+    padding: var(--spacing-lg);
+    align-items: flex-start;
+    padding-top: calc(var(--spacing-xl) + 64px); /* Tambah ruang untuk back button */
+  }
+
+  .auth-card {
+    max-width: 100%;
+    padding-top: 0;
+  }
+
+  body:has(#registerForm) .auth-card {
+    max-width: 100%;
+  }
+
+  /* Back button posisi untuk mobile kecil */
+  .back-button {
+    top: var(--spacing-lg);
+    left: var(--spacing-lg);
+    width: 44px;
+    height: 44px;
+  }
+}

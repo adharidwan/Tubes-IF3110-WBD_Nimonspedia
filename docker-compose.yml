@@ -3,6 +3,59 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # TODO
+    container_name: nimonspedia-php
+    ports:
+      - "8080:80"
+    volumes:
+      - ./php/src:/var/www/html
+      - ./php/php.ini:/usr/local/etc/php/php.ini
+    depends_on:
+      - db
+    networks:
+      - nimonspedia-network
+    env_file:
+      - .env
+
   db:
-# TODO
+    image: postgres:17
+    container_name: nimonspedia-db
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_DB=nimonspedia
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - nimonspedia-network
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: nimonspedia-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    networks:
+      - nimonspedia-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+networks:
+  nimonspedia-network:
+    driver: bridge
+
+volumes:
+  db-data:
+  es-data:

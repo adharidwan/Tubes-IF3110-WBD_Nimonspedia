@@ -1,0 +1,219 @@
+/* Top-up Modal Styles */
+.topup-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.topup-modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.topup-modal-container {
+  background: white;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 480px;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.4);
+  animation: topupSlideIn 0.3s ease;
+  overflow: hidden;
+}
+
+@keyframes topupSlideIn {
+  from {
+    transform: translateY(-60px) scale(0.95);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.topup-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 28px;
+  border-bottom: 1px solid #e8e8e8;
+  background: linear-gradient(135deg, #0055d4 0%, #0066ff 100%);
+  color: white;
+}
+
+.topup-modal-header h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: white;
+}
+
+.topup-modal-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+}
+
+.topup-modal-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.topup-modal-body {
+  padding: 28px;
+}
+
+.topup-info {
+  color: #666;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+
+.topup-form label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: #333;
+  font-size: 14px;
+}
+
+.topup-form input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  font-size: 16px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  box-sizing: border-box;
+}
+
+.topup-form input:focus {
+  outline: none;
+  border-color: #0066ff;
+  box-shadow: 0 0 0 4px rgba(0, 102, 255, 0.1);
+}
+
+.topup-quick-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.quick-amount {
+  padding: 12px 16px;
+  background: #f8f9fa;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  color: #333;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 14px;
+}
+
+.quick-amount:hover {
+  background: #e8f0fe;
+  border-color: #0066ff;
+  color: #0066ff;
+}
+
+.quick-amount.selected {
+  background: linear-gradient(135deg, #0055d4 0%, #0066ff 100%);
+  border-color: #0055d4;
+  color: white;
+}
+
+.topup-note {
+  color: #999;
+  font-size: 12px;
+  margin-top: 12px;
+  font-style: italic;
+}
+
+.topup-modal-footer {
+  display: flex;
+  gap: 12px;
+  padding: 20px 28px;
+  background: #f8f9fa;
+  border-top: 1px solid #e8e8e8;
+}
+
+.topup-modal-footer button {
+  flex: 1;
+  padding: 14px 24px;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.topup-modal-footer .btn-secondary {
+  background: white;
+  color: #666;
+  border: 2px solid #e0e0e0;
+}
+
+.topup-modal-footer .btn-secondary:hover {
+  background: #f5f5f5;
+  border-color: #ccc;
+}
+
+.topup-modal-footer .btn-primary {
+  background: linear-gradient(135deg, #0055d4 0%, #0066ff 100%);
+  color: white;
+  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.3);
+}
+
+.topup-modal-footer .btn-primary:hover {
+  background: #0066ff;
+  box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+.topup-modal-footer .btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(0, 102, 255, 0.3);
+}
+
+.topup-modal-footer .btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Make balance clickable */
+.balance-display {
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.balance-display:hover {
+  color: #0066ff;
+  transform: scale(1.05);
+}
+
+#navBalance {
+  cursor: pointer;
+}

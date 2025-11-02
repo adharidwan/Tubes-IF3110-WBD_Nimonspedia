@@ -1,0 +1,85 @@
+/* Header - Header card dan footer */
+
+.auth-logo-link {
+  display: none;
+  text-align: center;
+  margin-bottom: var(--spacing-lg);
+  transition: all 0.3s ease;
+}
+
+.auth-logo-link img {
+  height: 50px;
+  width: auto;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.auth-logo-link:hover img {
+  transform: scale(1.05);
+  opacity: 0.8;
+}
+
+.auth-header {
+  margin-bottom: var(--spacing-lg);
+  text-align: center;
+}
+
+.auth-title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  margin-bottom: var(--spacing-xs);
+  color: var(--color-text);
+}
+
+.auth-subtitle {
+  font-size: var(--font-size-base);
+  color: var(--color-gray-600);
+  font-weight: var(--font-weight-normal);
+}
+
+.auth-body {
+  padding: 0;
+}
+
+.auth-footer {
+  margin-top: var(--spacing-xl);
+  padding-top: var(--spacing-lg);
+  text-align: center;
+  border-top: 1px solid var(--color-gray-200);
+}
+
+.auth-footer p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-600);
+}
+
+.auth-footer a {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.auth-footer a:hover {
+  color: var(--color-primary-dark);
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .auth-logo-link {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-title {
+    font-size: var(--font-size-xl);
+  }
+
+  .auth-logo-link {
+    margin-top: var(--spacing-md);
+    margin-bottom: var(--spacing-xl);
+  }
+
+  .auth-logo-link img {
+    height: 45px;
+  }
+}

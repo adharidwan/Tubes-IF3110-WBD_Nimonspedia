@@ -1,0 +1,32 @@
+/* Confirm Receipt Button */
+.btn-confirm-receipt {
+  width: 100%;
+  background: linear-gradient(135deg, #00a651 0%, #008d44 100%);
+  color: white;
+  border: none;
+  padding: 14px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(0, 166, 81, 0.3);
+}
+
+.btn-confirm-receipt:hover {
+  background: linear-gradient(135deg, #008d44 0%, #00a651 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 166, 81, 0.4);
+}
+
+.btn-confirm-receipt:active {
+  transform: translateY(0);
+}
+
+.btn-confirm-receipt svg {
+  flex-shrink: 0;
+}
