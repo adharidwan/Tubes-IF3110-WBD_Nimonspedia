@@ -76,14 +76,30 @@
                 <div class="search-wrapper">
                     <label for="homeSearchInput" class="sr-only">Cari produk</label>
                     <input type="text" id="homeSearchInput" placeholder="Cari produk..." aria-label="Cari produk" />
-                    <button id="homeSearchBtn" aria-label="Cari produk">Cari</button>
+                    <button id="homeSearchBtn" aria-label="Cari produk">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.35-4.35"></path>
+                        </svg>
+                        Cari
+                    </button>
                 </div>
 
                 <div class="filter-group">
-                    <label for="homeCategoryFilter" class="sr-only">Pilih kategori</label>
-                    <select id="homeCategoryFilter" aria-label="Filter kategori">
-                        <option value="">Semua Kategori</option>
-                    </select>
+                    <div class="filter-dropdown-wrapper">
+                        <button class="filter-dropdown-btn" id="homeCategoryDropdownBtn" type="button" aria-label="Pilih kategori">
+                            <span id="categoryDropdownLabel">Semua Kategori</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                        <div class="filter-dropdown-content" id="homeCategoryDropdown">
+                            <label>Kategori (Pilih beberapa)</label>
+                            <div id="homeCategoryFilter" class="category-checkbox-group" role="group" aria-label="Pilih kategori produk">
+                                <!-- Categories will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="price-filter">
                         <label for="homeMinPrice" class="sr-only">Harga minimum</label>
@@ -93,8 +109,26 @@
                         <input type="number" id="homeMaxPrice" placeholder="Max Harga" min="0" aria-label="Harga maksimum" />
                     </div>
 
-                    <button id="homeApplyFilter" class="btn-filter" aria-label="Terapkan filter">Terapkan Filter</button>
+                    <button id="homeApplyFilter" class="btn-filter" aria-label="Terapkan filter">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                        Terapkan Filter
+                    </button>
+
+                    <div class="items-per-page">
+                        <label for="homeItemsPerPage">Tampilkan:</label>
+                        <select id="homeItemsPerPage" class="items-per-page-select" aria-label="Jumlah item per halaman">
+                            <option value="4">4 item</option>
+                            <option value="8" selected>8 item</option>
+                            <option value="12">12 item</option>
+                            <option value="16">16 item</option>
+                        </select>
+                    </div>
                 </div>
+
+                <!-- Active Filters Display -->
+                <div id="homeActiveFilters" class="active-filters" style="display: none;"></div>
             </div>
             
             <div id="homeProductGrid" class="product-grid" role="region" aria-live="polite" aria-label="Daftar produk"></div>

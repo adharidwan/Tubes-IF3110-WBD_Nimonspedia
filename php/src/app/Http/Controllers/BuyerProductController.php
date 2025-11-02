@@ -24,7 +24,7 @@ class BuyerProductController {
             $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
             $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 12;
             
-            if (!in_array($limit, [4, 8, 12, 20])) {
+            if (!in_array($limit, [4, 8, 12, 16, 20])) {
                 $limit = 12;
             }
             
