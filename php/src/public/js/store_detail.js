@@ -2,7 +2,7 @@ let storeData = null;
 let allProducts = [];
 let categories = [];
 let currentPage = 1;
-const ITEMS_PER_PAGE = 12;
+let itemsPerPage = 12; // Default value
 
 async function loadStoreDetail() {
   try {
@@ -39,6 +39,13 @@ function loadFromURL() {
   if (minPrice) document.getElementById("minPrice").value = minPrice;
   if (maxPrice) document.getElementById("maxPrice").value = maxPrice;
 
+  // Load items per page
+  const limit = params.get("limit");
+  if (limit) {
+    itemsPerPage = parseInt(limit);
+    document.getElementById("itemsPerPage").value = limit;
+  }
+
   // Load page
   const page = parseInt(params.get("page")) || 1;
   currentPage = page;
@@ -64,6 +71,9 @@ function updateURL() {
   if (minPrice) params.set("min_price", minPrice);
   if (maxPrice) params.set("max_price", maxPrice);
 
+  // Add items per page to URL
+  if (itemsPerPage !== 12) params.set("limit", itemsPerPage);
+
   if (currentPage > 1) params.set("page", currentPage);
 
   const newURL = `${window.location.pathname}?${params.toString()}`;
@@ -76,6 +86,13 @@ function setupFilterHandlers() {
     currentPage = 1;
     loadProducts();
     document.getElementById("storeCategoryDropdown").classList.remove("active");
+  });
+
+  // Items per page selector
+  document.getElementById("itemsPerPage")?.addEventListener("change", (e) => {
+    itemsPerPage = parseInt(e.target.value);
+    currentPage = 1; // Reset to first page
+    loadProducts();
   });
 
   // Price range inputs
@@ -117,7 +134,7 @@ function renderStoreInfo() {
   document.getElementById("loadingState").style.display = "none";
   document.getElementById("storeContent").style.display = "block";
 
-  const logoSrc = storeData.store_logo_path || "/image/placeholder.jpg";
+  const logoSrc = storeData.store_logo_path || "/image/logo.png";
   document.getElementById("storeLogo").src = logoSrc;
   document.getElementById("storeName").textContent = storeData.store_name;
   document.getElementById("storeDescription").textContent = storeData.store_description || "Tidak ada deskripsi";
@@ -185,9 +202,9 @@ async function loadProducts() {
 }
 
 function renderProductsWithPagination(products) {
-  const totalPages = Math.ceil(products.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const totalPages = Math.ceil(products.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
   const paginatedProducts = products.slice(startIndex, endIndex);
 
   renderProducts(paginatedProducts);
@@ -197,55 +214,66 @@ function renderProductsWithPagination(products) {
 function renderPagination(totalPages, totalItems) {
   const container = document.getElementById("storePagination");
 
-  if (totalPages <= 1) {
-    container.innerHTML = "";
+  if (!container) {
     return;
   }
 
-  let html = '<div class="pagination-info">Halaman ' + currentPage + " dari " + totalPages + " (" + totalItems + " produk)</div>";
-  html += '<div class="pagination-buttons">';
-
-  // Previous button
-  if (currentPage > 1) {
-    html += '<button class="page-btn" data-page="' + (currentPage - 1) + '">‹ Sebelumnya</button>';
+  // Always show pagination info, even if only 1 page
+  let html = '<div class="pagination-info">Menampilkan ' + totalItems + " produk";
+  if (totalPages > 1) {
+    html += " (Halaman " + currentPage + " dari " + totalPages + ")";
   }
-
-  // Page numbers
-  let startPage = Math.max(1, currentPage - 2);
-  let endPage = Math.min(totalPages, currentPage + 2);
-
-  if (startPage > 1) {
-    html += '<button class="page-btn" data-page="1">1</button>';
-    if (startPage > 2) html += '<span class="page-dots">...</span>';
-  }
-
-  for (let i = startPage; i <= endPage; i++) {
-    const activeClass = i === currentPage ? "active" : "";
-    html += '<button class="page-btn ' + activeClass + '" data-page="' + i + '">' + i + "</button>";
-  }
-
-  if (endPage < totalPages) {
-    if (endPage < totalPages - 1) html += '<span class="page-dots">...</span>';
-    html += '<button class="page-btn" data-page="' + totalPages + '">' + totalPages + "</button>";
-  }
-
-  // Next button
-  if (currentPage < totalPages) {
-    html += '<button class="page-btn" data-page="' + (currentPage + 1) + '">Selanjutnya ›</button>';
-  }
-
   html += "</div>";
+
+  // Only show pagination buttons if more than 1 page
+  if (totalPages > 1) {
+    html += '<div class="pagination-buttons">';
+
+    // Previous button
+    if (currentPage > 1) {
+      html += '<button class="page-btn" data-page="' + (currentPage - 1) + '">‹ Sebelumnya</button>';
+    }
+
+    // Page numbers
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, currentPage + 2);
+
+    if (startPage > 1) {
+      html += '<button class="page-btn" data-page="1">1</button>';
+      if (startPage > 2) html += '<span class="page-dots">...</span>';
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      const activeClass = i === currentPage ? "active" : "";
+      html += '<button class="page-btn ' + activeClass + '" data-page="' + i + '">' + i + "</button>";
+    }
+
+    if (endPage < totalPages) {
+      if (endPage < totalPages - 1) html += '<span class="page-dots">...</span>';
+      html += '<button class="page-btn" data-page="' + totalPages + '">' + totalPages + "</button>";
+    }
+
+    // Next button
+    if (currentPage < totalPages) {
+      html += '<button class="page-btn" data-page="' + (currentPage + 1) + '">Selanjutnya ›</button>';
+    }
+
+    html += "</div>";
+  }
+
   container.innerHTML = html;
 
-  // Add click handlers
-  container.querySelectorAll(".page-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentPage = parseInt(btn.dataset.page);
-      renderProductsWithPagination(allProducts);
-      updateURL();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+  // Add click handlers only if there are pagination buttons
+  if (totalPages > 1) {
+    container.querySelectorAll(".page-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentPage = parseInt(btn.dataset.page);
+        renderProductsWithPagination(allProducts);
+        updateURL();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
     });
-  });
+  }
 }
 
 function renderProducts(products) {
@@ -268,7 +296,7 @@ function renderProducts(products) {
     card.style.position = "relative";
 
     const imageSrc =
-      product.main_image_path && product.main_image_path.trim() !== "" ? product.main_image_path : "/images/no-image.png";
+      product.main_image_path && product.main_image_path.trim() !== "" ? product.main_image_path : "/image/logo.png";
 
     let stockClass = "";
     let stockText = `Stok: ${product.stock}`;
@@ -326,7 +354,7 @@ async function loadCategories() {
 
         const label = document.createElement("label");
         label.htmlFor = `store_cat_${cat.category_id}`;
-        label.textContent = cat.category_name;
+        label.textContent = cat.name;
 
         div.appendChild(checkbox);
         div.appendChild(label);
@@ -374,7 +402,7 @@ function updateFilterLabel() {
   if (checkboxes.length === 1) {
     const categoryId = parseInt(checkboxes[0].value);
     const category = categories.find((cat) => cat.category_id === categoryId);
-    parts.push(category ? category.category_name : "1 Kategori");
+    parts.push(category ? category.name : "1 Kategori");
   } else if (checkboxes.length > 1) {
     parts.push(`${checkboxes.length} Kategori`);
   }

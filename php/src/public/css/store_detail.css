@@ -232,7 +232,7 @@
 .category-checkbox-group {
   max-height: 250px;
   overflow-y: auto;
-  margin-bottom: 0;
+  margin-bottom: 16px;
   border: 1px solid #e0e0e0;
   border-radius: 6px;
   padding: 8px;
@@ -273,21 +273,21 @@
 
 /* Scrollbar styling for category list */
 .category-checkbox-group::-webkit-scrollbar {
-  width: 6px;
+  width: 8px;
 }
 
 .category-checkbox-group::-webkit-scrollbar-track {
   background: #f1f1f1;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .category-checkbox-group::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 3px;
+  background: #0055d4;
+  border-radius: 4px;
 }
 
 .category-checkbox-group::-webkit-scrollbar-thumb:hover {
-  background: #a1a1a1;
+  background: #003d99;
 }
 
 /* Price Range Filter */
@@ -295,7 +295,7 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .price-range input {
@@ -309,6 +309,44 @@
 .price-range span {
   color: #666;
   font-weight: 500;
+}
+
+/* Items Per Page Selector */
+.items-per-page-select {
+  width: 100%;
+  padding: 10px 35px 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  background: white
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12"><path fill="%23333" d="M6 9L1 4h10z"/></svg>')
+    no-repeat right 10px center;
+  background-size: 12px;
+  cursor: pointer;
+  margin-bottom: 16px;
+  transition: all 0.2s;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  color: #333;
+  font-weight: 500;
+}
+
+.items-per-page-select:hover {
+  border-color: #0055d4;
+  background-color: #f8faff;
+}
+
+.items-per-page-select:focus {
+  outline: none;
+  border-color: #0055d4;
+  box-shadow: 0 0 0 3px rgba(0, 85, 212, 0.1);
+}
+
+.items-per-page-select option {
+  padding: 10px;
+  background: white;
+  color: #333;
 }
 
 .btn-apply-filter {
@@ -331,6 +369,10 @@
 /* Pagination */
 .pagination {
   margin-top: 40px;
+  padding: 20px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -338,8 +380,9 @@
 }
 
 .pagination-info {
-  font-size: 14px;
-  color: #666;
+  font-size: 15px;
+  color: #333;
+  font-weight: 500;
 }
 
 .pagination-buttons {

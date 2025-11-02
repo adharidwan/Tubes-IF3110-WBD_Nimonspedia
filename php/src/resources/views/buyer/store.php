@@ -79,6 +79,15 @@ if (!$storeId) {
                                 <input type="number" id="maxPrice" placeholder="Maks" min="0">
                             </div>
                             
+                            <label>Produk per Halaman</label>
+                            <select id="itemsPerPage" class="items-per-page-select">
+                                <option value="4">4 produk</option>
+                                <option value="8">8 produk</option>
+                                <option value="12" selected>12 produk</option>
+                                <option value="16">16 produk</option>
+                                <option value="20">20 produk</option>
+                            </select>
+                            
                             <button id="applyStoreFilter" class="btn-apply-filter">Terapkan Filter</button>
                         </div>
                     </div>

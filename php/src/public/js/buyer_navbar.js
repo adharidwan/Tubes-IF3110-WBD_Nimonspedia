@@ -99,7 +99,9 @@ async function loadNavbarBalance() {
       updateNavbarBalance(balance);
     }
   } catch (err) {
-    console.error("Error loading balance:", err);
+    if (err.status !== 401) {
+      console.error("Error loading balance:", err);
+    }
   }
 }
 
