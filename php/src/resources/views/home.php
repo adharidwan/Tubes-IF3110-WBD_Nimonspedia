@@ -134,10 +134,6 @@
             <div id="homeProductGrid" class="product-grid" role="region" aria-live="polite" aria-label="Daftar produk"></div>
 
             <nav id="homePagination" class="pagination" aria-label="Navigasi halaman produk"></nav>
-            
-            <div class="discovery-cta">
-                <a href="/register" class="btn btn-primary">Lihat Semua Produk →</a>
-            </div>
         </div>
     </section>
 
