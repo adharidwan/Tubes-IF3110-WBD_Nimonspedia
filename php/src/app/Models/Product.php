@@ -221,17 +221,27 @@ class Product
         }
     }
 
-    public function setCategory($product_id, $category_id) {
-        // Hapus kategori lama dulu (jika ada)
-        $this->conn->prepare("DELETE FROM category_items WHERE product_id = :pid")
-                   ->execute([':pid' => $product_id]);
+    public function setCategories($product_id, $category_ids) {
+        if (!is_array($category_ids)) {
+            $category_ids = [$category_ids];
+        }
         
-        // Tambah kategori baru
-        $query = "INSERT INTO category_items (category_id, product_id) VALUES (:cid, :pid)";
-        $stmt = $this->conn->prepare($query);
-        $stmt->bindParam(':cid', $category_id);
-        $stmt->bindParam(':pid', $product_id);
-        return $stmt->execute();
+        $this->conn->prepare("DELETE FROM category_items WHERE product_id = :pid")
+                ->execute([':pid' => $product_id]);
+        
+        if (!empty($category_ids)) {
+            $query = "INSERT INTO category_items (category_id, product_id) VALUES (:cid, :pid)";
+            $stmt = $this->conn->prepare($query);
+            
+            foreach ($category_ids as $category_id) {
+                $stmt->execute([
+                    ':cid' => (int)$category_id,
+                    ':pid' => (int)$product_id
+                ]);
+            }
+        }
+        
+        return true;
     }
 
     public function update($product_id, $store_id, $data) {

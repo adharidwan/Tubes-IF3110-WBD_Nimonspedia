@@ -22,7 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const pageTitle = document.getElementById("pageTitle");
   const formHeader = document.getElementById("formHeader");
   const formSubheader = document.getElementById("formSubheader");
-  const categorySelect = document.getElementById("category_id");
+  const categoryCheckboxes = document.getElementById("categoryCheckboxes");
+  const categoryError = document.getElementById("categoryError");
   const descriptionTextarea = document.getElementById("description");
   const submitBtn = document.getElementById("submitBtn");
   const imageInput = document.getElementById("main_image");
@@ -56,11 +57,24 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const res = await ajaxGet("/api/categories");
       if (res.ok && res.data.success) {
+        categoryCheckboxes.innerHTML = "";
         res.data.data.forEach((cat) => {
-          const option = document.createElement("option");
-          option.value = cat.category_id;
-          option.textContent = cat.name;
-          categorySelect.appendChild(option);
+          const item = document.createElement("div");
+          item.className = "category-checkbox-item";
+          
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.name = "category_ids[]";
+          checkbox.value = cat.category_id;
+          checkbox.id = `cat_${cat.category_id}`;
+          
+          const label = document.createElement("label");
+          label.htmlFor = `cat_${cat.category_id}`;
+          label.textContent = cat.name;
+          
+          item.appendChild(checkbox);
+          item.appendChild(label);
+          categoryCheckboxes.appendChild(item);
         });
       }
     } catch (error) {
@@ -83,8 +97,15 @@ document.addEventListener("DOMContentLoaded", () => {
           imagePreview.src = product.main_image_path;
           imagePreviewContainer.style.display = "block";
         }
-        if (product.category_id) {
-          categorySelect.value = product.category_id;
+        
+        if (product.category_ids) {
+          const categoryIdsArray = product.category_ids.split(',').map(id => id.trim());
+          categoryIdsArray.forEach(catId => {
+            const checkbox = document.getElementById(`cat_${catId}`);
+            if (checkbox) {
+              checkbox.checked = true;
+            }
+          });
         }
       } else {
         showNotification("Gagal memuat data produk: " + res.data.message, true);
@@ -104,7 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
       formSubheader.textContent = "Perbarui detail produk Anda di bawah ini.";
       submitBtn.textContent = "Simpan Perubahan";
       imageHelpText.textContent = "Maks 2MB. Kosongkan jika tidak ingin mengubah gambar.";
-      imageInput.required = false; // Tidak wajib untuk edit
+      imageInput.required = false;
       await loadProductData(productId);
     } else {
       pageTitle.textContent = "Tambah Produk";
@@ -112,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
       formSubheader.textContent = "Isi detail produk baru Anda.";
       submitBtn.textContent = "Simpan Produk";
       imageHelpText.textContent = "Maks 2MB. Format: JPG, PNG, WEBP";
-      imageInput.required = true; // Wajib untuk produk baru
+      imageInput.required = true;
     }
   }
 
@@ -120,11 +141,10 @@ document.addEventListener("DOMContentLoaded", () => {
   imageInput.addEventListener("change", () => {
     const file = imageInput.files[0];
     if (file) {
-      // Validasi ukuran file (2MB)
-      const maxSize = 2 * 1024 * 1024; // 2MB in bytes
+      const maxSize = 2 * 1024 * 1024;
       if (file.size > maxSize) {
         showNotification("Ukuran file tidak boleh lebih dari 2MB", true);
-        imageInput.value = ""; // Clear input
+        imageInput.value = "";
         return;
       }
 
@@ -132,7 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
       if (!validTypes.includes(file.type)) {
         showNotification("File harus berupa gambar (JPG, PNG, WEBP)", true);
-        imageInput.value = ""; // Clear input
+        imageInput.value = "";
         return;
       }
 
@@ -191,7 +211,15 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // Validasi file untuk mode add
+    const checkedCategories = document.querySelectorAll('input[name="category_ids[]"]:checked');
+    if (checkedCategories.length === 0) {
+      categoryError.style.display = "block";
+      showNotification("Pilih minimal 1 kategori", true);
+      return;
+    } else {
+      categoryError.style.display = "none";
+    }
+
     if (!editMode && !imageInput.files[0]) {
       showNotification("Foto produk wajib diisi", true);
       return;
@@ -212,7 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (!confirmed) {
-      return; // User cancelled
+      return;
     }
 
     submitBtn.disabled = true;

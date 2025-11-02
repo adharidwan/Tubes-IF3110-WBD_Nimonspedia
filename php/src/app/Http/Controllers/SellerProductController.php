@@ -116,13 +116,16 @@ class SellerProductController {
         try {
             $store_id = $this->requireSeller();
             
-            // Validasi data
             $this->validation->validateRequired($_POST['product_name'], 'Nama Produk');
             $this->validation->validateRequired($_POST['description'], 'Deskripsi');
-            $this->validation->validateRequired($_POST['category_id'], 'Kategori');
             $this->validation->validateRequired($_POST['price'], 'Harga');
             $this->validation->validateRequired($_POST['stock'], 'Stok');
-            // Validasi file (wajib untuk produk baru)
+            
+            $category_ids = $_POST['category_ids'] ?? [];
+            if (empty($category_ids) || !is_array($category_ids)) {
+                $this->validation->validateRequired(null, 'Kategori');
+            }
+            
             if (!isset($_FILES['main_image']) || $_FILES['main_image']['error'] !== UPLOAD_ERR_OK) {
                 $this->validation->validateRequired(null, 'Foto Produk');
             }
@@ -133,7 +136,6 @@ class SellerProductController {
                  return;
             }
             
-            // Handle file upload
             $uploadResult = $this->handleFileUpload($_FILES['main_image'], Session::get('user_id'));
             if (!$uploadResult['success']) {
                 http_response_code(400);
@@ -152,11 +154,9 @@ class SellerProductController {
                 'main_image_path' => $uploadResult['path']
             ];
 
-            // Simpan produk
             $product_id = $this->productModel->create($data);
             if ($product_id) {
-                // Set kategori
-                $this->productModel->setCategory($product_id, $_POST['category_id']);
+                $this->productModel->setCategories($product_id, $category_ids);
                 http_response_code(201);
                 echo json_encode(['success' => true, 'message' => 'Produk berhasil ditambahkan']);
             } else {
@@ -175,12 +175,15 @@ class SellerProductController {
         try {
             $store_id = $this->requireSeller();
             
-            // Validasi data
             $this->validation->validateRequired($_POST['product_name'], 'Nama Produk');
             $this->validation->validateRequired($_POST['description'], 'Deskripsi');
-            $this->validation->validateRequired($_POST['category_id'], 'Kategori');
             $this->validation->validateRequired($_POST['price'], 'Harga');
             $this->validation->validateRequired($_POST['stock'], 'Stok');
+            
+            $category_ids = $_POST['category_ids'] ?? [];
+            if (empty($category_ids) || !is_array($category_ids)) {
+                $this->validation->validateRequired(null, 'Kategori');
+            }
 
             if ($this->validation->hasErrors()) {
                  http_response_code(400);
@@ -188,7 +191,6 @@ class SellerProductController {
                  return;
             }
             
-            // Handle file upload (jika ada file baru)
             $uploadResult = $this->handleFileUpload($_FILES['main_image'] ?? null, Session::get('user_id'));
             if (!$uploadResult['success']) {
                 http_response_code(400);
@@ -209,10 +211,8 @@ class SellerProductController {
                 $data['main_image_path'] = $uploadResult['path'];
             }
 
-            // Update produk
             if ($this->productModel->update($id, $store_id, $data)) {
-                // Update kategori
-                $this->productModel->setCategory($id, $_POST['category_id']);
+                $this->productModel->setCategories($id, $category_ids);
                 http_response_code(200);
                 echo json_encode(['success' => true, 'message' => 'Produk berhasil diperbarui']);
             } else {

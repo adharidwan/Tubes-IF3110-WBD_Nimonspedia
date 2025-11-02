@@ -39,11 +39,11 @@ $pageTitle = "Kelola Produk";
                 </div>
 
                 <div class="form-group">
-                    <label for="category_id" class="form-label">Kategori</label>
-                    <select id="category_id" name="category_id" class="form-control" required>
-                        <option value="">Pilih Kategori...</option>
-                        <!-- Kategori diisi JS -->
-                    </select>
+                    <label class="form-label">Kategori</label>
+                    <div id="categoryCheckboxes" class="category-checkboxes">
+                    </div>
+                    <small class="form-help">Pilih minimal 1 kategori</small>
+                    <div id="categoryError" class="category-error">Pilih minimal 1 kategori</div>
                 </div>
 
                 <div class="form-group">
@@ -69,10 +69,8 @@ $pageTitle = "Kelola Produk";
 
                 <div class="form-group">
                     <label for="description" class="form-label">Deskripsi</label>
-                    <!-- Buat container untuk Quill editor -->
                     <div id="editor-container"></div>
                     <small class="form-help">Maksimal 1000 karakter</small>
-                    <!-- Hidden textarea untuk menyimpan output Quill -->
                     <textarea name="description" id="description" style="display:none;"></textarea>
                 </div>
                 
