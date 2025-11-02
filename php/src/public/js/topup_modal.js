@@ -10,27 +10,42 @@ document.addEventListener("DOMContentLoaded", function () {
   const quickAmountBtns = document.querySelectorAll(".quick-amount");
 
   // Open modal when balance is clicked
-  async function openTopupModal() {
-    try {
-      const res = await ajaxGet("/api/auth/check");
-      const data = res.data;
+  function openTopupModal() {
+    // Check if user is authenticated
+    // Use global isAuthenticated variable if available (set by buyer_navbar.js)
+    let authenticated = false;
 
-      if (!data.success || !data.authenticated) {
-        window.location.href = "/login";
-        return;
-      }
+    if (typeof isAuthenticated !== "undefined") {
+      authenticated = isAuthenticated;
+    } else {
+      // Fallback: check if profile dropdown is visible
+      const profileDropdown = document.getElementById("profileDropdown");
+      authenticated = profileDropdown && profileDropdown.style.display === "block";
+    }
 
+    if (!authenticated) {
+      // User not authenticated, redirect to login
+      window.location.href = "/login";
+      return;
+    }
+
+    // User is authenticated, open the modal
+    if (topupModal) {
       topupModal.style.display = "flex";
       setTimeout(() => topupModal.classList.add("active"), 10);
-      topupAmount.value = "";
-      quickAmountBtns.forEach((btn) => btn.classList.remove("selected"));
-    } catch (err) {
-      window.location.href = "/login";
     }
+    if (topupAmount) {
+      topupAmount.value = "";
+    }
+    quickAmountBtns.forEach((btn) => btn.classList.remove("selected"));
   }
 
-  navBalance?.addEventListener("click", openTopupModal);
-  balanceDisplay?.addEventListener("click", openTopupModal);
+  if (navBalance) {
+    navBalance.addEventListener("click", openTopupModal);
+  }
+  if (balanceDisplay) {
+    balanceDisplay.addEventListener("click", openTopupModal);
+  }
 
   // Close modal
   function closeTopupModal() {

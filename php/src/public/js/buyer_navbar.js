@@ -1,4 +1,8 @@
+// Store auth state globally
+let isAuthenticated = false;
+
 document.addEventListener("DOMContentLoaded", function () {
+  // Initialize auth status first
   checkAuthStatus();
 
   // Profile dropdown toggle
@@ -18,23 +22,19 @@ document.addEventListener("DOMContentLoaded", function () {
     profileDropdown?.classList.remove("active");
   });
 
+  // Cart link - check auth state before allowing navigation
   const navCart = document.getElementById("navCart");
-  navCart?.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    try {
-      const res = await ajaxGet("/api/auth/check");
-      const data = res.data;
-
-      if (data.success && data.authenticated) {
-        window.location.href = "/buyer/cart";
-      } else {
+  if (navCart) {
+    navCart.addEventListener("click", function (e) {
+      // Check global auth state
+      if (!isAuthenticated) {
+        // User not authenticated, prevent and redirect to login
+        e.preventDefault();
         window.location.href = "/login";
       }
-    } catch (err) {
-      window.location.href = "/login";
-    }
-  });
+      // If authenticated, allow default navigation to /buyer/cart
+    });
+  }
 
   // Logout button
   const logoutBtn = document.getElementById("logoutBtn");
@@ -77,6 +77,7 @@ async function checkAuthStatus() {
     const res = await ajaxGet("/api/auth/check");
     const data = res.data;
     if (data.success && data.user) {
+      isAuthenticated = true;
       document.getElementById("authButtons").style.display = "none";
       document.getElementById("profileDropdown").style.display = "block";
       document.getElementById("profileName").textContent = data.user.name;
@@ -84,12 +85,14 @@ async function checkAuthStatus() {
       // Update logo link for logged in user
       document.getElementById("logoLink").href = "/buyer/home";
     } else {
+      isAuthenticated = false;
       document.getElementById("authButtons").style.display = "flex";
       document.getElementById("profileDropdown").style.display = "none";
       // Keep logo link to home for guest
       document.getElementById("logoLink").href = "/";
     }
   } catch (err) {
+    isAuthenticated = false;
     console.error("Error checking auth status:", err);
   }
 }
