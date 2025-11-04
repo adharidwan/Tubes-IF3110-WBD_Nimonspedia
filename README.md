@@ -1,4 +1,4 @@
-![WhatsApp Image 2025-11-04 at 13 17 29_c78e21a5](https://github.com/user-attachments/assets/fc5519b1-a44d-416e-93d6-b64df8d564c7)# Nimonspedia - Platform E-Commerce
+# Nimonspedia - Platform E-Commerce
 
 ## Deskripsi Aplikasi
 
