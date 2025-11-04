@@ -1,4 +1,4 @@
-# Nimonspedia - Platform E-Commerce
+![WhatsApp Image 2025-11-04 at 13 17 29_c78e21a5](https://github.com/user-attachments/assets/fc5519b1-a44d-416e-93d6-b64df8d564c7)# Nimonspedia - Platform E-Commerce
 
 ## Deskripsi Aplikasi
 
@@ -599,38 +599,134 @@ Optimasi website untuk mencapai skor Google Lighthouse yang tinggi:
 - Keyboard navigation support
 
 **Dokumentasi:**
-  1. Homepage Guest
-  <img width="2546" height="1350" alt="image" src="https://github.com/user-attachments/assets/33654429-5b03-4393-a760-334400a4b76a" />
-  2. Homepage Buyer
-  <img width="2552" height="1344" alt="image" src="https://github.com/user-attachments/assets/0235d825-f5f6-4eb0-916c-d447ec287d50" />
-  3. Login
-  <img width="2546" height="1310" alt="image" src="https://github.com/user-attachments/assets/8fd734f2-b35a-4df4-a8e5-df0e43a841fc" />
-  4. Register
-  <img width="2552" height="1351" alt="image" src="https://github.com/user-attachments/assets/ee65a2a6-6ec4-45b8-8c42-cbf2dda33f41" />
-  5. Cart
-  <img width="2546" height="1338" alt="image" src="https://github.com/user-attachments/assets/8ffcdd47-3cc3-4ea5-81cf-e22899dabf80" />
-  6. Checkout
-  <img width="2556" height="1344" alt="image" src="https://github.com/user-attachments/assets/18387d07-dc9f-49bf-8efa-74ecf81d241d" />
-  7. Order History
-  <img width="2543" height="1291" alt="image" src="https://github.com/user-attachments/assets/fa45418b-4199-4bd2-9256-deab05f22ad8" />
-  8. Profile
-  <img width="2548" height="1353" alt="image" src="https://github.com/user-attachments/assets/488713ce-58bf-4029-983d-3602ced53481" />
-  9. Product Detail
-  <img width="2547" height="1354" alt="image" src="https://github.com/user-attachments/assets/772e758e-8cad-4f8f-b714-7bd911c1b5f6" />
-  10. Store Detail
-  <img width="2552" height="1349" alt="image" src="https://github.com/user-attachments/assets/0a5855d1-96aa-4a35-9cf0-96f163dd1710" />
-  11. Dashboard Seller
-  <img width="2549" height="1343" alt="image" src="https://github.com/user-attachments/assets/d119bbf4-8b86-448d-93a0-718c463fda2a" />
-  12. Product Management
-  <img width="2548" height="1354" alt="image" src="https://github.com/user-attachments/assets/9833b6a7-0fef-470a-94a7-8aa33b0e80c0" />
-  13. Add Product
-  <img width="2541" height="1348" alt="image" src="https://github.com/user-attachments/assets/7d15cac4-3067-418e-b74c-0b024456da0d" />
-  14. Edit Product
-  <img width="2550" height="1353" alt="image" src="https://github.com/user-attachments/assets/0e0f0417-f540-4fca-b803-8704422adbf7" />
-  15. Order Management
-  <img width="2556" height="1343" alt="image" src="https://github.com/user-attachments/assets/6c395434-61ef-47c2-8292-b7b293e4acef" />
-  16. Seller Store & Profile
-  <img width="2557" height="1342" alt="image" src="https://github.com/user-attachments/assets/925bea47-3980-4b05-9345-b9efc69c9cb2" />
+## 1. Homepage Guest
+
+**Desktop:**
+<img width="2546" height="1350" alt="Homepage Guest Desktop" src="https://github.com/user-attachments/assets/33654429-5b03-4393-a760-334400a4b76a" />
+
+**Mobile:**
+<img width="400" alt="Homepage Guest Mobile" src="https://github.com/user-attachments/assets/97e6bcdd-2d91-4014-a362-807400541a41" />
+
+## 2. Homepage Buyer
+
+**Desktop:**
+<img width="2552" height="1344" alt="Homepage Buyer Desktop" src="https://github.com/user-attachments/assets/0235d825-f5f6-4eb0-916c-d447ec287d50" />
+
+**Mobile:**
+<img width="400" alt="Homepage Buyer Mobile" src="https://github.com/user-attachments/assets/8550485e-0c8d-4085-bc48-1f3f87faab95" />
+
+## 3. Login
+
+**Desktop:**
+<img width="2546" height="1310" alt="Login Desktop" src="https://github.com/user-attachments/assets/8fd734f2-b35a-4df4-a8e5-df0e43a841fc" />
+
+**Mobile:**
+<img width="400" alt="Login Mobile" src="https://github.com/user-attachments/assets/275d0d97-47b2-406b-872a-f6fd94a4615e" />
+
+## 4. Register
+
+**Desktop:**
+<img width="2552" height="1351" alt="Register Desktop" src="https://github.com/user-attachments/assets/ee65a2a6-6ec4-45b8-8c42-cbf2dda33f41" />
+
+**Mobile:**
+<img width="400" alt="Register Mobile" src="https://github.com/user-attachments/assets/0bfd3d1a-c5ba-409d-8378-f87e30016d57" />
+
+## 5. Cart
+
+**Desktop:**
+<img width="2546" height="1338" alt="Cart Desktop" src="https://github.com/user-attachments/assets/8ffcdd47-3cc3-4ea5-81cf-e22899dabf80" />
+
+**Mobile:**
+<img width="400" alt="Cart Mobile" src="https://github.com/user-attachments/assets/6eb6387f-568e-45f4-8f2e-4beea59eda41" />
+
+## 6. Checkout
+
+**Desktop:**
+<img width="2556" height="1344" alt="Checkout Desktop" src="https://github.com/user-attachments/assets/18387d07-dc9f-49bf-8efa-74ecf81d241d" />
+
+**Mobile:**
+<img width="400" alt="Checkout Mobile" src="https://github.com/user-attachments/assets/6c863ba1-e50a-4d38-8512-c5a6f530e065" />
+
+## 7. Order History
+
+**Desktop:**
+<img width="2543" height="1291" alt="Order History Desktop" src="https://github.com/user-attachments/assets/fa45418b-4199-4bd2-9256-deab05f22ad8" />
+
+**Mobile:**
+<img width="400" alt="Order History Mobile" src="https://github.com/user-attachments/assets/a7e710d3-30db-4aa8-b92e-c97a557cfe8a" />
+
+## 8. Profile
+
+**Desktop:**
+<img width="2548" height="1353" alt="Profile Desktop" src="https://github.com/user-attachments/assets/488713ce-58bf-4029-983d-3602ced53481" />
+
+**Mobile:**
+<img width="400" alt="Profile Mobile" src="https://github.com/user-attachments/assets/0385e5ca-38f0-4a57-8df8-b387d38192a0" />
+
+## 9. Product Detail
+
+**Desktop:**
+<img width="2547" height="1354" alt="Product Detail Desktop" src="https://github.com/user-attachments/assets/772e758e-8cad-4f8f-b714-7bd911c1b5f6" />
+
+**Mobile:**
+<img width="400" alt="Product Detail Mobile" src="https://github.com/user-attachments/assets/725f228f-b48b-4394-820a-e7816ee7b13e" />
+
+## 10. Store Detail
+
+**Desktop:**
+<img width="2552" height="1349" alt="Store Detail Desktop" src="https://github.com/user-attachments/assets/0a5855d1-96aa-4a35-9cf0-96f163dd1710" />
+
+**Mobile:**
+<img width="400" alt="Store Detail Mobile" src="https://github.com/user-attachments/assets/bec6d944-e6a7-4126-b815-878f521e53c9" />
+
+## 11. Dashboard Seller
+
+**Desktop:**
+<img width="2549" height="1343" alt="Dashboard Seller Desktop" src="https://github.com/user-attachments/assets/d119bbf4-8b86-448d-93a0-718c463fda2a" />
+
+**Mobile:**
+<img width="400" alt="Dashboard Seller Mobile" src="https://github.com/user-attachments/assets/ba033805-b0bd-47cb-b50f-fcfbba6b7b85" />
+
+## 12. Product Management
+
+**Desktop:**
+<img width="2548" height="1354" alt="Product Management Desktop" src="https://github.com/user-attachments/assets/9833b6a7-0fef-470a-94a7-8aa33b0e80c0" />
+
+**Mobile:**
+<img width="400" alt="Product Management Mobile" src="https://github.com/user-attachments/assets/dbe0aa98-7781-451f-8b7e-3aec80a4bbe1" />
+
+## 13. Add Product
+
+**Desktop:**
+<img width="2541" height="1348" alt="Add Product Desktop" src="https://github.com/user-attachments/assets/7d15cac4-3067-418e-b74c-0b024456da0d" />
+
+**Mobile:**
+<img width="400" alt="Add Product Mobile" src="https://github.com/user-attachments/assets/ff46e78c-0285-452b-817f-8ec0bb0fd68d" />
+
+## 14. Edit Product
+
+**Desktop:**
+<img width="2550" height="1353" alt="Edit Product Desktop" src="https://github.com/user-attachments/assets/0e0f0417-f540-4fca-b803-8704422adbf7" />
+
+**Mobile:**
+<img width="400" alt="Edit Product Mobile" src="https://github.com/user-attachments/assets/a59a5745-a812-4840-9c68-9a22c6bf9746" />
+
+## 15. Order Management
+
+**Desktop:**
+<img width="2556" height="1343" alt="Order Management Desktop" src="https://github.com/user-attachments/assets/6c395434-61ef-47c2-8292-b7b293e4acef" />
+
+**Mobile:**
+<img width="400" alt="Order Management Mobile" src="https://github.com/user-attachments/assets/4ffd10bf-d3ac-4cc3-aeb6-0f0b8d386ac2" />
+
+## 16. Seller Store & Profile
+
+**Desktop:**
+<img width="2557" height="1342" alt="Seller Store & Profile Desktop" src="https://github.com/user-attachments/assets/925bea47-3980-4b05-9345-b9efc69c9cb2" />
+
+**Mobile:**
+<img width="400" alt="Seller Store & Profile Mobile" src="https://github.com/user-attachments/assets/763ba1dd-0356-442a-a1e2-89d4678f340b" />
+
   
 ## Pembagian Tugas
 
