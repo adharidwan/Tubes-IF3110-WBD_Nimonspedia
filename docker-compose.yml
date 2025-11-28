@@ -14,6 +14,18 @@ services:
     env_file:
       - .env
   
+  react:
+    build:
+      context: ./react
+      dockerfile: Dockerfile
+    container_name: nimonspedia-react
+    ports:
+      - "5173:80"
+    networks:
+      - nimonspedia-network
+    depends_on:
+      - php 
+  
   nginx:
     image: nginx:latest
     container_name: nimonspedia-nginx
