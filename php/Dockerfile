@@ -21,7 +21,7 @@ RUN a2enmod rewrite
 WORKDIR /var/www/html
 
 # Copy application files
-COPY php/src /var/www/html
+COPY src /var/www/html
 
 # Set permissions
 RUN chown -R www-data:www-data /var/www/html \
