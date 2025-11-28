@@ -15,6 +15,7 @@ export default function AuctionList() {
       {auctions.map((a) => (
         <AuctionCard key={a.auction_id} auction={a} />
       ))}
+      <h1> Tess </h1>
     </div>
   );
 }

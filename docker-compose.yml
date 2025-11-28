@@ -14,30 +14,20 @@ services:
     env_file:
       - .env
   
-  react:
-    build:
-      context: ./react
-      dockerfile: Dockerfile
-    container_name: nimonspedia-react
-    ports:
-      - "5173:80"
-    networks:
-      - nimonspedia-network
-    depends_on:
-      - php 
-  
   nginx:
-    image: nginx:latest
+    build: ./nginx
     container_name: nimonspedia-nginx
     ports:
       - "8080:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./react/dist:/var/www/react
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - /dev/null:/docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
     depends_on:
-      - php
+     - php
     networks:
       - nimonspedia-network
-      
+
   db:
     image: postgres:17
     container_name: nimonspedia-db
@@ -81,3 +71,4 @@ networks:
 volumes:
   db-data:
   es-data:
+

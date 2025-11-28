@@ -6,7 +6,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<AuctionList />} />
+        <Route path="/auction" element={<AuctionList />} />
         <Route path="/auction/:id" element={<AuctionDetail />} />
       </Routes>
     </BrowserRouter>
