@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AuctionController;
+use App\Http\Controllers\AuctionBidController;
 use App\Http\Controllers\BuyerStoreController;
 use App\Http\Controllers\BuyerOrderController;
 use App\Http\Controllers\BuyerController;
@@ -141,6 +143,10 @@ Router::post('/api/buyer/topup', BuyerController::class, 'topUp', [AuthMiddlewar
 
 Router::get('/api/buyer/stores/{id}', BuyerStoreController::class, 'show');
 Router::get('/api/buyer/stores/{id}/products', BuyerStoreController::class, 'getProducts');
+
+Router::get('/api/auctions', AuctionController::class, 'list');
+Router::get('/api/auctions/{id}', AuctionController::class, 'detail');
+Router::get('/api/auctions/{id}/bids', AuctionBidController::class, 'loadMore');
 
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();

@@ -1,6 +1,7 @@
 -- Create ENUM types
 CREATE TYPE user_role AS ENUM ('BUYER', 'SELLER');
 CREATE TYPE order_status AS ENUM ('waiting_approval', 'approved', 'rejected', 'on_delivery', 'received');
+CREATE TYPE auction_status AS ENUM ('scheduled', 'active', 'ended', 'cancelled');
 
 -- Table: Users
 CREATE TABLE IF NOT EXISTS users (
@@ -123,6 +124,46 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 CREATE INDEX idx_order_items_order ON order_items(order_id);
 
+-- Table: Auction
+CREATE TABLE IF NOT EXISTS auctions (
+    auction_id SERIAL PRIMARY KEY,
+    product_id INTEGER NOT NULL,
+    starting_price INTEGER NOT NULL,
+    current_price INTEGER NOT NULL,
+    min_increment INTEGER NOT NULL,
+    quantity INTEGER NOT NULL,
+    start_time TIMESTAMP NOT NULL,
+    end_time TIMESTAMP NULL,
+    status auction_status DEFAULT 'scheduled',
+    winner_id INTEGER NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
+    FOREIGN KEY (winner_id) REFERENCES users(user_id) ON DELETE SET NULL
+);
+
+CREATE INDEX idx_auctions_product ON auctions(product_id);
+CREATE INDEX idx_auctions_status ON auctions(status);
+CREATE INDEX idx_auctions_start_time ON auctions(start_time);
+
+-- Table: Auction Bids
+CREATE TABLE IF NOT EXISTS auction_bids (
+    bid_id SERIAL PRIMARY KEY,
+    auction_id INTEGER NOT NULL,
+    bidder_id INTEGER NOT NULL,
+    bid_amount INTEGER NOT NULL,
+    bid_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (auction_id) REFERENCES auctions(auction_id) ON DELETE CASCADE,
+    FOREIGN KEY (bidder_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_auction_bids_auction ON auction_bids(auction_id);
+CREATE INDEX idx_auction_bids_bidder ON auction_bids(bidder_id);
+CREATE INDEX idx_auction_bids_time ON auction_bids(bid_time);
+
+
 -- Seed Categories
 INSERT INTO categories (name) VALUES
     ('Elektronik'),
@@ -157,5 +198,14 @@ FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_cart_items_updated_at BEFORE UPDATE ON cart_items
 FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_auctions_updated_at
+BEFORE UPDATE ON auctions
+FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_auction_bids_updated_at
+BEFORE UPDATE ON auction_bids
+FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 
 -- Create uploads directory (TODO later)

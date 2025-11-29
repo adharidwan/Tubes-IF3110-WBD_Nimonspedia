@@ -45,15 +45,11 @@ if (preg_match('#^/store/(\d+)$#', $uri, $matches)) {
     exit;
 }
 
-// Handle guest store detail (TODO)
-
-// Check if it's an API route
 if (strpos($uri, '/api/') === 0) {
     Router::dispatch();
     exit;
 }
 
-// Serve matching view
 if (isset($viewRoutes[$uri])) {
     require $viewRoutes[$uri];
 } else {
