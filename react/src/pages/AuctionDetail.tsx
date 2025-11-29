@@ -9,7 +9,6 @@ import BidList from "../components/BidList";
 export default function AuctionDetail() {
   const { id } = useParams();
   const auctionId = Number(id);
-
   const [auction, setAuction] = useState<Auction | null>(null);
   const [bids, setBids] = useState<Bid[]>([]);
   const [amount, setAmount] = useState("");
