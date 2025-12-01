@@ -1,8 +1,19 @@
-const API_BASE = "http://localhost:8080/api"; // nginx → php
+const API_BASE = "http://localhost:8080/api";
 
 export const auctionApi = {
-  async getAuctions() {
-    const res = await fetch(`${API_BASE}/auctions`);
+  async getAuctions({ status, search, page, pageSize }: {
+    status: string;
+    search: string;
+    page: number;
+    pageSize: number;
+  }) {
+    const params = new URLSearchParams();
+    params.append("page", page.toString());
+    params.append("limit", pageSize.toString());
+    if (status) params.append("status", status);
+    if (search) params.append("search", search);
+
+    const res = await fetch(`${API_BASE}/auctions?${params.toString()}`);
     return res.json();
   },
 
@@ -25,3 +36,4 @@ export const auctionApi = {
     return res.json();
   },
 };
+

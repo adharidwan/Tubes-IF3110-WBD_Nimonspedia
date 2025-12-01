@@ -13,11 +13,19 @@ export default function AuctionList() {
   const [pageSize, setPageSize] = useState(12);
 
   useEffect(() => {
-    auctionApi.getAuctions().then(res => {
-      setAuctions(res.data);
-      setLoading(false);
-    });
-  }, []);
+    setLoading(true);
+    auctionApi
+      .getAuctions({
+        status: tab,
+        search: debouncedSearch,
+        page,
+        pageSize,
+      })
+      .then((res) => {
+        setAuctions(res.data);
+        setLoading(false);
+      });
+  }, [tab, debouncedSearch, page, pageSize]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -28,15 +36,14 @@ export default function AuctionList() {
   }, [search]);
 
   const filtered = useMemo(() => {
-    return auctions.filter(a => {
-      if (a.status !== tab) return false;
+    return auctions.filter((a) => {
       if (!debouncedSearch) return true;
       return (
         a.product_name.toLowerCase().includes(debouncedSearch) ||
         (a.store_name ?? "").toLowerCase().includes(debouncedSearch)
       );
     });
-  }, [auctions, tab, debouncedSearch]);
+  }, [auctions, debouncedSearch]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const items = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -44,9 +51,7 @@ export default function AuctionList() {
   return (
     <div className="bg-gray-50 min-h-screen">
       <div className="max-w-[1200px] mx-auto px-4 py-6">
-        
         <div className="flex flex-wrap gap-4 items-center mb-6">
-          
           <div className="flex-1 max-w-[600px] flex border border-gray-300 rounded-lg overflow-hidden shadow-sm bg-white">
             <input
               type="text"
@@ -67,7 +72,10 @@ export default function AuctionList() {
                   ? "bg-blue-600 text-white border-blue-600 shadow"
                   : "bg-white border-gray-300 text-gray-600 hover:border-blue-600"
               }`}
-              onClick={() => setTab("active")}
+              onClick={() => {
+                setTab("active");
+                setPage(1);
+              }}
             >
               Lelang Aktif
             </button>
@@ -78,7 +86,10 @@ export default function AuctionList() {
                   ? "bg-blue-600 text-white border-blue-600 shadow"
                   : "bg-white border-gray-300 text-gray-600 hover:border-blue-600"
               }`}
-              onClick={() => setTab("scheduled")}
+              onClick={() => {
+                setTab("scheduled");
+                setPage(1);
+              }}
             >
               Lelang Akan Datang
             </button>
@@ -107,7 +118,7 @@ export default function AuctionList() {
           </div>
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
-            {items.map(a => (
+            {items.map((a) => (
               <AuctionCard key={a.auction_id} auction={a} />
             ))}
           </div>
@@ -116,14 +127,14 @@ export default function AuctionList() {
         {filtered.length > 0 && (
           <div className="flex justify-center mt-10 gap-2 flex-wrap">
             <button
-              onClick={() => setPage(p => Math.max(1, p - 1))}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="px-3 py-1 text-sm border rounded-md bg-white hover:bg-blue-50"
               disabled={page === 1}
             >
               &lt; Prev
             </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(num => (
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
               <button
                 key={num}
                 onClick={() => setPage(num)}
@@ -138,7 +149,7 @@ export default function AuctionList() {
             ))}
 
             <button
-              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               className="px-3 py-1 text-sm border rounded-md bg-white hover:bg-blue-50"
               disabled={page === totalPages}
             >
@@ -150,3 +161,4 @@ export default function AuctionList() {
     </div>
   );
 }
+

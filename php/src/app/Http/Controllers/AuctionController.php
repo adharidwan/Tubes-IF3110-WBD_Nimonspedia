@@ -16,29 +16,33 @@ class AuctionController {
     }
 
     public function list() {
-        header('Content-Type: application/json');
+      header('Content-Type: application/json');
 
-        $userId = Session::get('user_id');
-        if (!$userId) {
-            http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-            return;
-        }
-        
-        $status = $_GET['status'] ?? null;
-        $search = $_GET['search'] ?? null;
-        $page   = intval($_GET['page'] ?? 1);
-        $limit  = 10;
-        $offset = ($page - 1) * $limit;
+      $userId = Session::get('user_id');
+      if (!$userId) {
+          http_response_code(401);
+          echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+          return;
+      }
+    
+      $status = $_GET['status'] ?? null;
+      $search = $_GET['search'] ?? null;
 
-        $result = $this->auction->getAll($status, $search, $offset, $limit);
+      $page  = intval($_GET['page'] ?? 1);
+      $limit = intval($_GET['limit'] ?? 12);
+      if ($limit <= 0) $limit = 12;
 
-        http_response_code(200);
-        echo json_encode([
-            'success' => true,
-            'data' => $result
-        ]);
+      $offset = ($page - 1) * $limit;
+
+      $result = $this->auction->getAll($status, $search, $offset, $limit);
+
+      http_response_code(200);
+      echo json_encode([
+          'success' => true,
+          'data' => $result
+      ]);
     }
+
 
     public function detail($auction_id) {
         header('Content-Type: application/json');
