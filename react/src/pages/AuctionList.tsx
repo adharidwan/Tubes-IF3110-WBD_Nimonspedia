@@ -61,7 +61,10 @@ export default function AuctionList() {
               onChange={(e) => setSearch(e.target.value)}
             />
             <button className="bg-blue-600 text-white px-4 hover:bg-blue-700 transition-colors">
-              🔍
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.35-4.35"></path>
+              </svg>
             </button>
           </div>
 
