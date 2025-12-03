@@ -384,5 +384,40 @@ class AuthController {
             ]);
         }
     }
+
+    /**
+     * Verify current PHP session for WebSocket authentication
+     * Called by Node.js server to validate session
+     * 
+     * @return void
+     */
+    public function verifySession()
+    {
+        header('Content-Type: application/json');
+
+        // Check if user is logged in
+        if (!Session::has('user_id')) {
+            http_response_code(401);
+            echo json_encode([
+                'success' => false,
+                'message' => 'No active session'
+            ]);
+            return;
+        }
+
+        // Get user data from session
+        $userData = [
+            'user_id' => Session::get('user_id'),
+            'email' => Session::get('email'),
+            'role' => Session::get('role'),
+            'name' => Session::get('name'),
+            'store_id' => Session::get('store_id')
+        ];
+
+        echo json_encode([
+            'success' => true,
+            'user' => $userData
+        ]);
+    }
     
 }

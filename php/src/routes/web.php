@@ -148,6 +148,9 @@ Router::get('/api/auctions', AuctionController::class, 'list');
 Router::get('/api/auctions/{id}', AuctionController::class, 'detail');
 Router::get('/api/auctions/{id}/bids', AuctionBidController::class, 'loadMore');
 
+// Auth API (untuk Node.js WebSocket verification)
+Router::get('/api/auth/verify-session', AuthController::class, 'verifySession');
+
 if (basename($_SERVER['PHP_SELF']) === 'web.php') {
     Router::dispatch();
 }
