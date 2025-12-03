@@ -36,9 +36,9 @@ function initializeEventListeners() {
   });
 
   // Modal controls
-  document.getElementById("closeConfirmModal")?.addEventListener("click", cancelModal);
-  document.getElementById("cancelConfirmBtn")?.addEventListener("click", cancelModal);
-  document.getElementById("confirmActionBtn")?.addEventListener("click", executeConfirmedAction);
+  document.getElementById("confirmModalClose")?.addEventListener("click", cancelModal);
+  document.getElementById("confirmModalCancel")?.addEventListener("click", cancelModal);
+  document.getElementById("confirmModalConfirm")?.addEventListener("click", executeConfirmedAction);
 
   // Close modal on outside click
   document.getElementById("confirmModal")?.addEventListener("click", function (e) {
@@ -306,13 +306,30 @@ function isValidPassword(password) {
 }
 
 function showConfirmModal(title, message) {
+  const modal = document.getElementById("confirmModal");
+
+  if (!modal) {
+    console.error("Modal element not found!");
+    return;
+  }
+
   document.getElementById("confirmModalTitle").textContent = title;
   document.getElementById("confirmModalMessage").textContent = message;
-  document.getElementById("confirmModal").classList.add("show");
+
+  modal.style.display = "flex";
+  setTimeout(() => {
+    modal.classList.add("active");
+  }, 10);
+
 }
 
 function closeModal() {
-  document.getElementById("confirmModal").classList.remove("show");
+  const modal = document.getElementById("confirmModal");
+  modal.classList.remove("active");
+  // Wait for transition to complete before hiding
+  setTimeout(() => {
+    modal.style.display = "none";
+  }, 300);
 }
 
 function cancelModal() {
@@ -326,7 +343,7 @@ async function executeConfirmedAction() {
     currentAction = null; // Reset after saving reference
     closeModal();
     await actionToExecute();
-  }
+  } 
 }
 
 function showFieldError(field, message) {
@@ -433,5 +450,21 @@ async function handleTopUpSubmit(e) {
   } finally {
     btn.disabled = false;
     btn.textContent = originalText;
+  }
+}
+
+function showSuccessMessage(message) {
+  if (typeof window.showToast === "function") {
+    window.showToast(message, "success");
+  } else {
+    console.log("Success:", message);
+  }
+}
+
+function showErrorMessage(message) {
+  if (typeof window.showToast === "function") {
+    window.showToast(message, "error");
+  } else {
+    console.error("Error:", message);
   }
 }
