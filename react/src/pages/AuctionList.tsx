@@ -1,16 +1,35 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AuctionCard from "../components/AuctionCard";
 import type { Auction } from "../types/auction";
 import { auctionApi } from "../api/auctionApi";
 
 export default function AuctionList() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [auctions, setAuctions] = useState<Auction[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"active" | "scheduled">("active");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+
+  useEffect(() => {
+    const page = searchParams.get('page');
+    const limit = searchParams.get('limit');
+    const status = searchParams.get('status');
+    
+    if (!page || !limit || !status) {
+      setSearchParams({
+        page: page || '1',
+        limit: limit || '8',
+        status: status || 'active'
+      }, { replace: true });
+    }
+  }, []);
+
+  const tab = (searchParams.get('status') as "active" | "scheduled") || "active";
+  const page = parseInt(searchParams.get('page') || '1');
+  const pageSize = parseInt(searchParams.get('limit') || '8');
 
   useEffect(() => {
     setLoading(true);
@@ -23,30 +42,48 @@ export default function AuctionList() {
       })
       .then((res) => {
         setAuctions(res.data);
+        setTotal(res.total || 0);
+        setTotalPages(res.totalPages || 1);
         setLoading(false);
-      });
+      })
+      .catch(() => setLoading(false));
   }, [tab, debouncedSearch, page, pageSize]);
 
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search.toLowerCase());
-      setPage(1);
+      setSearchParams({
+        page: '1',
+        limit: String(pageSize),
+        status: tab
+      });
     }, 400);
     return () => clearTimeout(t);
   }, [search]);
 
-  const filtered = useMemo(() => {
-    return auctions.filter((a) => {
-      if (!debouncedSearch) return true;
-      return (
-        a.product_name.toLowerCase().includes(debouncedSearch) ||
-        (a.store_name ?? "").toLowerCase().includes(debouncedSearch)
-      );
+  const handleTabChange = (newTab: "active" | "scheduled") => {
+    setSearchParams({
+      page: '1',
+      limit: String(pageSize),
+      status: newTab
     });
-  }, [auctions, debouncedSearch]);
+  };
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const items = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const handlePageChange = (newPage: number) => {
+    setSearchParams({
+      page: String(newPage),
+      limit: String(pageSize),
+      status: tab
+    });
+  }; 
+
+  const handlePageSizeChange = (newSize: number) => {
+    setSearchParams({
+      page: '1',
+      limit: String(newSize),
+      status: tab
+    });
+  };
 
   return (
     <div className="bg-gray-50 min-h-screen">
@@ -61,7 +98,7 @@ export default function AuctionList() {
               onChange={(e) => setSearch(e.target.value)}
             />
             <button className="bg-blue-600 text-white px-4 hover:bg-blue-700 transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="8"></circle>
                 <path d="m21 21-4.35-4.35"></path>
               </svg>
@@ -75,10 +112,7 @@ export default function AuctionList() {
                   ? "bg-blue-600 text-white border-blue-600 shadow"
                   : "bg-white border-gray-300 text-gray-600 hover:border-blue-600"
               }`}
-              onClick={() => {
-                setTab("active");
-                setPage(1);
-              }}
+              onClick={() => handleTabChange("active")}
             >
               Lelang Aktif
             </button>
@@ -89,10 +123,7 @@ export default function AuctionList() {
                   ? "bg-blue-600 text-white border-blue-600 shadow"
                   : "bg-white border-gray-300 text-gray-600 hover:border-blue-600"
               }`}
-              onClick={() => {
-                setTab("scheduled");
-                setPage(1);
-              }}
+              onClick={() => handleTabChange("scheduled")}
             >
               Lelang Akan Datang
             </button>
@@ -101,10 +132,7 @@ export default function AuctionList() {
           <select
             className="border rounded-lg px-3 py-2 text-sm bg-white"
             value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value));
-              setPage(1);
-            }}
+            onChange={(e) => handlePageSizeChange(Number(e.target.value))}
           >
             <option value={8}>8 item</option>
             <option value={12}>12 item</option>
@@ -114,54 +142,59 @@ export default function AuctionList() {
 
         {loading ? (
           <p className="text-center text-gray-500 py-10">Memuat...</p>
-        ) : items.length === 0 ? (
+        ) : auctions.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-lg shadow-sm">
             <h2 className="text-xl font-semibold">Tidak ada lelang</h2>
             <p className="text-gray-500 mt-1">Coba tab atau pencarian lain.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
-            {items.map((a) => (
-              <AuctionCard key={a.auction_id} auction={a} />
-            ))}
-          </div>
-        )}
+          <>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
+              {auctions.map((a) => (
+                <AuctionCard key={a.auction_id} auction={a} />
+              ))}
+            </div>
 
-        {filtered.length > 0 && (
-          <div className="flex justify-center mt-10 gap-2 flex-wrap">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 text-sm border rounded-md bg-white hover:bg-blue-50"
-              disabled={page === 1}
-            >
-              &lt; Prev
-            </button>
+            {totalPages > 1 && (
+              <div className="flex justify-center mt-10 gap-2 flex-wrap">
+                <button
+                  onClick={() => handlePageChange(Math.max(1, page - 1))}
+                  className="px-3 py-1 text-sm border rounded-md bg-white hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={page === 1}
+                >
+                  &lt; Prev
+                </button>
 
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-              <button
-                key={num}
-                onClick={() => setPage(num)}
-                className={`px-3 py-1 text-sm border rounded-md ${
-                  page === num
-                    ? "bg-blue-600 text-white border-blue-600"
-                    : "bg-white hover:bg-blue-50"
-                }`}
-              >
-                {num}
-              </button>
-            ))}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+                  <button
+                    key={num}
+                    onClick={() => handlePageChange(num)}
+                    className={`px-3 py-1 text-sm border rounded-md ${
+                      page === num
+                        ? "bg-blue-600 text-white border-blue-600"
+                        : "bg-white hover:bg-blue-50"
+                    }`}
+                  >
+                    {num}
+                  </button>
+                ))}
 
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="px-3 py-1 text-sm border rounded-md bg-white hover:bg-blue-50"
-              disabled={page === totalPages}
-            >
-              Next &gt;
-            </button>
-          </div>
+                <button
+                  onClick={() => handlePageChange(Math.min(totalPages, page + 1))}
+                  className="px-3 py-1 text-sm border rounded-md bg-white hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={page === totalPages}
+                >
+                  Next &gt;
+                </button>
+              </div>
+            )}
+
+            <p className="text-center text-gray-500 text-sm mt-4">
+              Showing {((page - 1) * pageSize) + 1}-{Math.min(page * pageSize, total)} of {total} auctions
+            </p>
+          </>
         )}
       </div>
     </div>
   );
 }
-
