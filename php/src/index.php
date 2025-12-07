@@ -3,10 +3,6 @@
 require_once __DIR__ . '/bootstrap/app.php';
 require_once __DIR__ . '/routes/web.php';
 
-use App\Helpers\Session;
-
-Session::start();
-
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
 $viewRoutes = [

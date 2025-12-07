@@ -1,40 +1,79 @@
 import jwt from "jsonwebtoken";
-import axios from "axios";
+import redisClient from "../utils/redis.js";
 
-/**
- * Verify PHP session by calling PHP backend
- * @param {string} sessionId - PHP session ID from cookie
- * @returns {Promise<Object|null>} User data if valid, null otherwise
- */
+function parsePhpSession(sessionData) {
+  if (!sessionData) return null;
+
+  try {
+    const parsed = {};
+    const pattern = /(\w+)\|([a-z]):(\d+):("[^"]*"|[^;]+);/g;
+    let match;
+
+    while ((match = pattern.exec(sessionData)) !== null) {
+      const [, key, type, length, value] = match;
+      
+      if (type === 'i') {
+        parsed[key] = parseInt(value);
+      } else if (type === 's') {
+        parsed[key] = value.replace(/^"|"$/g, '');
+      } else if (type === 'b') {
+        parsed[key] = value === '1';
+      }
+    }
+
+    return parsed;
+  } catch (error) {
+    console.error("Error parsing PHP session:", error);
+    return null;
+  }
+}
+
 async function verifyPHPSession(sessionId) {
   try {
-    // Call PHP backend to verify session
-    const response = await axios.get("http://php:80/api/auth/verify-session", {
-      headers: {
-        Cookie: `PHPSESSID=${sessionId}`,
-      },
-    });
+    const sessionKey = `sess:${sessionId}`;
+    const sessionData = await redisClient.get(sessionKey);
 
-    if (response.data.success && response.data.user) {
-      return response.data.user;
+    if (!sessionData) {
+      console.log("Session not found in Redis:", sessionKey);
+      return null;
     }
-    return null;
+
+    const userData = parsePhpSession(sessionData);
+
+    if (!userData || !userData.user_id) {
+      console.log("Invalid session data");
+      return null;
+    }
+
+    return {
+      user_id: userData.user_id,
+      email: userData.email,
+      role: userData.role,
+      name: userData.name,
+      store_id: userData.store_id || null,
+    };
   } catch (error) {
     console.error("Session verification failed:", error.message);
     return null;
   }
 }
 
-/**
- * Middleware to authenticate Socket.io connections
- * Verifies PHP session for buyer/seller or JWT for admin
- */
+function getSessionIdFromCookie(cookieString) {
+  if (!cookieString) return null;
+
+  const cookies = cookieString.split("; ");
+  const sessionCookie = cookies.find((c) => c.startsWith("PHPSESSID="));
+
+  if (!sessionCookie) return null;
+
+  return sessionCookie.split("=")[1];
+}
+
 async function authenticateSocket(socket, next) {
   try {
     const token = socket.handshake.auth.token;
-    const sessionId = socket.handshake.auth.sessionId;
+    const cookieString = socket.handshake.headers.cookie;
 
-    // Admin authentication (JWT)
     if (token) {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -42,26 +81,32 @@ async function authenticateSocket(socket, next) {
           socket.userId = decoded.userId;
           socket.userRole = "ADMIN";
           socket.userEmail = decoded.email;
+          console.log("Admin authenticated via JWT:", socket.userEmail);
           return next();
         }
       } catch (jwtError) {
+        console.log("Invalid JWT:", jwtError.message);
         return next(new Error("Invalid JWT token"));
       }
     }
 
-    // Buyer/Seller authentication (PHP session)
+    const sessionId = getSessionIdFromCookie(cookieString);
+    
     if (sessionId) {
       const user = await verifyPHPSession(sessionId);
+      
       if (user) {
         socket.userId = user.user_id;
         socket.userRole = user.role;
         socket.userEmail = user.email;
         socket.storeId = user.store_id || null;
+        
+        console.log(`${user.role} authenticated via PHP session:`, user.email);
         return next();
       }
     }
 
-    // No valid authentication provided
+    console.log("No valid authentication provided");
     return next(new Error("Authentication required"));
   } catch (error) {
     console.error("Socket authentication error:", error);
@@ -69,10 +114,6 @@ async function authenticateSocket(socket, next) {
   }
 }
 
-/**
- * Middleware to authenticate HTTP requests to Node.js API
- * Used for admin API endpoints
- */
 async function authenticateRequest(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
@@ -94,7 +135,6 @@ async function authenticateRequest(req, res, next) {
       });
     }
 
-    // Attach user info to request
     req.user = {
       userId: decoded.userId,
       email: decoded.email,
@@ -116,11 +156,6 @@ async function authenticateRequest(req, res, next) {
   }
 }
 
-/**
- * Generate JWT token for admin login
- * @param {Object} user - User data
- * @returns {string} JWT token
- */
 function generateAdminToken(user) {
   return jwt.sign(
     {
@@ -135,4 +170,9 @@ function generateAdminToken(user) {
   );
 }
 
-export { authenticateSocket, authenticateRequest, generateAdminToken, verifyPHPSession };
+export {
+  authenticateSocket,
+  authenticateRequest,
+  generateAdminToken,
+  verifyPHPSession,
+};

@@ -5,7 +5,6 @@ require_once __DIR__ . '/../../config/database.php';
 class DatabaseSeeder {
     private $conn;
     
-    // Data arrays for generating fake data
     private $firstNames = ['Budi', 'Ani', 'Citra', 'Doni', 'Eka', 'Fani', 'Gita', 'Hadi', 'Indah', 'Joko', 'Kartika', 'Lukman', 'Maya', 'Niko', 'Olivia', 'Putra', 'Qori', 'Rina', 'Sari', 'Tono'];
     private $lastNames = ['Santoso', 'Wijaya', 'Kusuma', 'Pratama', 'Saputra', 'Wati', 'Hidayat', 'Sari', 'Putri', 'Nugroho', 'Lestari', 'Firmansyah', 'Rahayu', 'Setiawan', 'Anggraini'];
     private $streets = ['Jl. Sudirman', 'Jl. Gatot Subroto', 'Jl. Thamrin', 'Jl. Diponegoro', 'Jl. Ahmad Yani', 'Jl. Veteran', 'Jl. Merdeka', 'Jl. Ganesha', 'Jl. Dago', 'Jl. Cihampelas'];
@@ -18,7 +17,6 @@ class DatabaseSeeder {
         $this->conn = $database->getConnection();
     }
     
-    // Helper functions to generate fake data
     private function randomName() {
         return $this->firstNames[array_rand($this->firstNames)] . ' ' . $this->lastNames[array_rand($this->lastNames)];
     }
@@ -66,14 +64,14 @@ class DatabaseSeeder {
         try {
             $this->conn->beginTransaction();
 
-            // Seed in order due to foreign key constraints
-            $userIds = $this->seedUsers(20); // 10 buyers, 10 sellers
+            $userIds = $this->seedUsers(20);
             $storeIds = $this->seedStores($userIds['sellers']);
             $categoryIds = $this->seedCategories();
-            $productIds = $this->seedProducts($storeIds, 50); // 50 products
+            $productIds = $this->seedProducts($storeIds, 100);
             $this->seedCategoryItems($productIds, $categoryIds);
             $this->seedCartItems($userIds['buyers'], $productIds);
             $this->seedOrders($userIds['buyers'], $storeIds, $productIds);
+            $this->seedAuctions($productIds, $userIds['buyers']);
 
             $this->conn->commit();
             echo "\n[SUCCESS] Database seeding completed successfully!\n";
@@ -90,7 +88,6 @@ class DatabaseSeeder {
         $buyerIds = [];
         $sellerIds = [];
 
-        // Create buyers
         for ($i = 0; $i < $count / 2; $i++) {
             $query = "INSERT INTO users (email, password, role, name, address, balance) 
                       VALUES (:email, :password, 'BUYER', :name, :address, :balance) 
@@ -114,7 +111,6 @@ class DatabaseSeeder {
             echo "  [OK] Created buyer: {$email}\n";
         }
 
-        // Create sellers
         for ($i = 0; $i < $count / 2; $i++) {
             $query = "INSERT INTO users (email, password, role, name, address, balance) 
                       VALUES (:email, :password, 'SELLER', :name, :address, 0) 
@@ -142,6 +138,7 @@ class DatabaseSeeder {
     private function seedStores($sellerIds) {
         echo "\n[STORES] Seeding stores...\n";
         $storeIds = [];
+        $counter = 1;
 
         foreach ($sellerIds as $sellerId) {
             $query = "INSERT INTO stores (user_id, store_name, store_description, balance) 
@@ -149,7 +146,7 @@ class DatabaseSeeder {
                       RETURNING store_id";
             
             $stmt = $this->conn->prepare($query);
-            $storeName = $this->randomCompany() . " Store";
+            $storeName = $this->randomCompany() . " Store #" . $counter;
             $storeDescription = $this->randomParagraph(3);
             $balance = rand(0, 5000000);
 
@@ -161,6 +158,7 @@ class DatabaseSeeder {
 
             $storeIds[] = $stmt->fetchColumn();
             echo "  [OK] Created store: {$storeName}\n";
+            $counter++;
         }
 
         return $storeIds;
@@ -238,7 +236,7 @@ class DatabaseSeeder {
             $productIds[] = $stmt->fetchColumn();
             
             $current = $i + 1;
-            if ($current % 10 == 0) {
+            if ($current % 20 == 0) {
                 echo "  [OK] Created {$current} products...\n";
             }
         }
@@ -252,7 +250,6 @@ class DatabaseSeeder {
         $count = 0;
 
         foreach ($productIds as $productId) {
-            // Each product can have 1-3 categories
             $numCategories = rand(1, 3);
             $selectedCategories = array_rand(array_flip($categoryIds), $numCategories);
             
@@ -280,7 +277,6 @@ class DatabaseSeeder {
         echo "\n[CART] Seeding cart items...\n";
         $count = 0;
 
-        // Add 3-8 items to each buyer's cart
         foreach ($buyerIds as $buyerId) {
             $numItems = rand(3, 8);
             $selectedProducts = array_rand(array_flip($productIds), $numItems);
@@ -314,7 +310,6 @@ class DatabaseSeeder {
         $orderCount = 0;
         $orderItemCount = 0;
 
-        // Create 2-4 orders per buyer
         foreach ($buyerIds as $buyerId) {
             $numOrders = rand(2, 4);
 
@@ -322,7 +317,6 @@ class DatabaseSeeder {
                 $storeId = $storeIds[array_rand($storeIds)];
                 $status = $statuses[array_rand($statuses)];
                 
-                // Calculate total price from order items
                 $numItems = rand(1, 5);
                 $selectedProducts = array_rand(array_flip($productIds), $numItems);
                 if (!is_array($selectedProducts)) {
@@ -333,7 +327,6 @@ class DatabaseSeeder {
                 $orderItems = [];
 
                 foreach ($selectedProducts as $productId) {
-                    // Get product price
                     $priceQuery = "SELECT price FROM products WHERE product_id = :product_id";
                     $priceStmt = $this->conn->prepare($priceQuery);
                     $priceStmt->bindParam(':product_id', $productId);
@@ -352,7 +345,6 @@ class DatabaseSeeder {
                     ];
                 }
 
-                // Create order
                 $orderQuery = "INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status, delivery_time) 
                                VALUES (:buyer_id, :store_id, :total_price, :shipping_address, :status, :delivery_time) 
                                RETURNING order_id";
@@ -374,7 +366,6 @@ class DatabaseSeeder {
                 $orderId = $orderStmt->fetchColumn();
                 $orderCount++;
 
-                // Create order items
                 foreach ($orderItems as $item) {
                     $itemQuery = "INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal) 
                                   VALUES (:order_id, :product_id, :quantity, :price_at_order, :subtotal)";
@@ -393,9 +384,171 @@ class DatabaseSeeder {
 
         echo "  [OK] Created {$orderCount} orders with {$orderItemCount} order items\n";
     }
+
+    private function seedAuctions($productIds, $buyerIds) {
+        echo "\n[AUCTIONS] Seeding auctions...\n";
+        $auctionCount = 0;
+        $bidCount = 0;
+
+        $numAuctions = min(80, count($productIds));
+        $selectedProducts = array_rand(array_flip($productIds), $numAuctions);
+        
+        if (!is_array($selectedProducts)) {
+            $selectedProducts = [$selectedProducts];
+        }
+
+        for ($i = 0; $i < $numAuctions; $i++) {
+            $productId = $selectedProducts[$i];
+            $startingPrice = rand(50000, 5000000);
+            $minIncrement = rand(10000, 100000);
+            $quantity = rand(1, 10);
+            
+            $isActive = $i < ($numAuctions / 2);
+            
+            if ($isActive) {
+                $startTime = date('Y-m-d H:i:s', strtotime('-' . rand(1, 48) . ' hours'));
+                $endTime = date('Y-m-d H:i:s', strtotime('+' . rand(1, 72) . ' hours'));
+                $status = 'active';
+                
+                $numBids = rand(5, 20);
+                $currentPrice = $startingPrice;
+                
+                $auctionQuery = "INSERT INTO auctions (product_id, starting_price, current_price, min_increment, quantity, start_time, end_time, status) 
+                                 VALUES (:product_id, :starting_price, :current_price, :min_increment, :quantity, :start_time, :end_time, :status) 
+                                 RETURNING auction_id";
+                
+                $auctionStmt = $this->conn->prepare($auctionQuery);
+                $auctionStmt->bindParam(':product_id', $productId);
+                $auctionStmt->bindParam(':starting_price', $startingPrice);
+                $auctionStmt->bindParam(':current_price', $currentPrice);
+                $auctionStmt->bindParam(':min_increment', $minIncrement);
+                $auctionStmt->bindParam(':quantity', $quantity);
+                $auctionStmt->bindParam(':start_time', $startTime);
+                $auctionStmt->bindParam(':end_time', $endTime);
+                $auctionStmt->bindParam(':status', $status);
+                $auctionStmt->execute();
+                
+                $auctionId = $auctionStmt->fetchColumn();
+                $auctionCount++;
+                
+                for ($j = 0; $j < $numBids; $j++) {
+                    $bidderId = $buyerIds[array_rand($buyerIds)];
+                    $currentPrice += $minIncrement + rand(0, $minIncrement * 2);
+                    $bidTime = date('Y-m-d H:i:s', strtotime($startTime . ' +' . rand(1, 1440) . ' minutes'));
+                    
+                    $bidQuery = "INSERT INTO auction_bids (auction_id, bidder_id, bid_amount, bid_time) 
+                                 VALUES (:auction_id, :bidder_id, :bid_amount, :bid_time)";
+                    
+                    $bidStmt = $this->conn->prepare($bidQuery);
+                    $bidStmt->bindParam(':auction_id', $auctionId);
+                    $bidStmt->bindParam(':bidder_id', $bidderId);
+                    $bidStmt->bindParam(':bid_amount', $currentPrice);
+                    $bidStmt->bindParam(':bid_time', $bidTime);
+                    $bidStmt->execute();
+                    $bidCount++;
+                }
+                
+                $updateQuery = "UPDATE auctions SET current_price = :current_price WHERE auction_id = :auction_id";
+                $updateStmt = $this->conn->prepare($updateQuery);
+                $updateStmt->bindParam(':current_price', $currentPrice);
+                $updateStmt->bindParam(':auction_id', $auctionId);
+                $updateStmt->execute();
+                
+            } else {
+                $statusOptions = ['scheduled', 'ended', 'cancelled'];
+                $status = $statusOptions[array_rand($statusOptions)];
+                
+                if ($status === 'scheduled') {
+                    $startTime = date('Y-m-d H:i:s', strtotime('+' . rand(1, 168) . ' hours'));
+                    $endTime = date('Y-m-d H:i:s', strtotime($startTime . ' +' . rand(24, 168) . ' hours'));
+                    $currentPrice = $startingPrice;
+                    $winnerId = null;
+                } else if ($status === 'ended') {
+                    $startTime = date('Y-m-d H:i:s', strtotime('-' . rand(168, 720) . ' hours'));
+                    $endTime = date('Y-m-d H:i:s', strtotime($startTime . ' +' . rand(24, 168) . ' hours'));
+                    
+                    $numBids = rand(10, 30);
+                    $currentPrice = $startingPrice;
+                    $winnerId = $buyerIds[array_rand($buyerIds)];
+                    
+                    $auctionQuery = "INSERT INTO auctions (product_id, starting_price, current_price, min_increment, quantity, start_time, end_time, status, winner_id) 
+                                     VALUES (:product_id, :starting_price, :current_price, :min_increment, :quantity, :start_time, :end_time, :status, :winner_id) 
+                                     RETURNING auction_id";
+                    
+                    $auctionStmt = $this->conn->prepare($auctionQuery);
+                    $auctionStmt->bindParam(':product_id', $productId);
+                    $auctionStmt->bindParam(':starting_price', $startingPrice);
+                    $auctionStmt->bindParam(':current_price', $currentPrice);
+                    $auctionStmt->bindParam(':min_increment', $minIncrement);
+                    $auctionStmt->bindParam(':quantity', $quantity);
+                    $auctionStmt->bindParam(':start_time', $startTime);
+                    $auctionStmt->bindParam(':end_time', $endTime);
+                    $auctionStmt->bindParam(':status', $status);
+                    $auctionStmt->bindParam(':winner_id', $winnerId);
+                    $auctionStmt->execute();
+                    
+                    $auctionId = $auctionStmt->fetchColumn();
+                    $auctionCount++;
+                    
+                    for ($j = 0; $j < $numBids; $j++) {
+                        $bidderId = $buyerIds[array_rand($buyerIds)];
+                        $currentPrice += $minIncrement + rand(0, $minIncrement * 2);
+                        $bidTime = date('Y-m-d H:i:s', strtotime($startTime . ' +' . rand(1, 1440) . ' minutes'));
+                        
+                        $bidQuery = "INSERT INTO auction_bids (auction_id, bidder_id, bid_amount, bid_time) 
+                                     VALUES (:auction_id, :bidder_id, :bid_amount, :bid_time)";
+                        
+                        $bidStmt = $this->conn->prepare($bidQuery);
+                        $bidStmt->bindParam(':auction_id', $auctionId);
+                        $bidStmt->bindParam(':bidder_id', $bidderId);
+                        $bidStmt->bindParam(':bid_amount', $currentPrice);
+                        $bidStmt->bindParam(':bid_time', $bidTime);
+                        $bidStmt->execute();
+                        $bidCount++;
+                    }
+                    
+                    $updateQuery = "UPDATE auctions SET current_price = :current_price WHERE auction_id = :auction_id";
+                    $updateStmt = $this->conn->prepare($updateQuery);
+                    $updateStmt->bindParam(':current_price', $currentPrice);
+                    $updateStmt->bindParam(':auction_id', $auctionId);
+                    $updateStmt->execute();
+                    
+                    continue;
+                } else {
+                    $startTime = date('Y-m-d H:i:s', strtotime('-' . rand(1, 168) . ' hours'));
+                    $endTime = null;
+                    $currentPrice = $startingPrice;
+                    $winnerId = null;
+                }
+                
+                $auctionQuery = "INSERT INTO auctions (product_id, starting_price, current_price, min_increment, quantity, start_time, end_time, status, winner_id) 
+                                 VALUES (:product_id, :starting_price, :current_price, :min_increment, :quantity, :start_time, :end_time, :status, :winner_id) 
+                                 RETURNING auction_id";
+                
+                $auctionStmt = $this->conn->prepare($auctionQuery);
+                $auctionStmt->bindParam(':product_id', $productId);
+                $auctionStmt->bindParam(':starting_price', $startingPrice);
+                $auctionStmt->bindParam(':current_price', $currentPrice);
+                $auctionStmt->bindParam(':min_increment', $minIncrement);
+                $auctionStmt->bindParam(':quantity', $quantity);
+                $auctionStmt->bindParam(':start_time', $startTime);
+                $auctionStmt->bindParam(':end_time', $endTime);
+                $auctionStmt->bindParam(':status', $status);
+                $auctionStmt->bindParam(':winner_id', $winnerId);
+                $auctionStmt->execute();
+                
+                $auctionCount++;
+            }
+            
+            if (($i + 1) % 20 == 0) {
+                echo "  [OK] Created " . ($i + 1) . " auctions...\n";
+            }
+        }
+
+        echo "  [OK] Created {$auctionCount} auctions with {$bidCount} bids\n";
+    }
 }
 
-// Run the seeder
 echo "════════════════════════════════════════════\n";
 echo "   Nimonspedia Database Seeder\n";
 echo "════════════════════════════════════════════\n\n";
