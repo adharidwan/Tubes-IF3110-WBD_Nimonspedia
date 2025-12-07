@@ -8,7 +8,10 @@ services:
       - ./php/src:/var/www/html
       - ./php/php.ini:/usr/local/etc/php/php.ini
     depends_on:
-      - db
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_started
     networks:
       - nimonspedia-network
     env_file:
@@ -25,7 +28,10 @@ services:
       - ./node/src:/app/src
       - ./node/package.json:/app/package.json
     depends_on:
-      - db
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_started
     networks:
       - nimonspedia-network
     env_file:
@@ -62,6 +68,22 @@ services:
     networks:
       - nimonspedia-network
 
+  redis:
+    image: redis:7-alpine
+    container_name: nimonspedia-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - nimonspedia-network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
     container_name: nimonspedia-elasticsearch
@@ -90,3 +112,4 @@ networks:
 volumes:
   db-data:
   es-data:
+  redis-data:
