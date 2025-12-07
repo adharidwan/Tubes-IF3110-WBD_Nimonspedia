@@ -37,7 +37,6 @@ const io = new SocketIO(httpServer, {
 });
 
 io.use(authenticateSocket);
-
 registerSocketHandlers(io);
 
 process.on("SIGTERM", async () => {

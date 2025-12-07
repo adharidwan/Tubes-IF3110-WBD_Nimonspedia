@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { auctionApi } from "../api/auctionApi";
 import type { Auction, Bid } from "../types/auction";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
@@ -8,64 +8,200 @@ import BidList from "../components/BidList";
 
 export default function AuctionDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const auctionId = Number(id);
+
   const [auction, setAuction] = useState<Auction | null>(null);
   const [bids, setBids] = useState<Bid[]>([]);
   const [amount, setAmount] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    auctionApi.getAuctionById(auctionId).then((res) => setAuction(res.data));
-    auctionApi.getRecentBids(auctionId).then((res) => setBids(res.data));
+    setLoading(true);
+
+    Promise.all([
+      auctionApi.getAuctionById(auctionId),
+      auctionApi.getRecentBids(auctionId),
+    ])
+      .then(([auctionRes, bidsRes]) => {
+        // FIXED: Backend returns { success, data: { auction, bids } }
+        const auctionData = auctionRes?.data?.auction;
+        const bidsData = auctionRes?.data?.bids || bidsRes?.data || [];
+
+        if (!auctionData) {
+          setError("Auction not found");
+          setLoading(false);
+          return;
+        }
+
+        setAuction(auctionData);
+        setBids(bidsData);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Failed to load auction:", err);
+        setError("Failed to load auction");
+        setLoading(false);
+      });
   }, [auctionId]);
 
-  useAuctionSocket(auctionId, (data) => {
+  const { isConnected } = useAuctionSocket(auctionId, (data) => {
     if (data.type === "new_bid") {
       setBids((prev) => [data.bid, ...prev]);
       setAuction((prev) =>
-        prev ? { ...prev, current_price: data.bid.amount } : prev
+        prev ? { ...prev, current_price: data.bid.bid_amount } : prev
+      );
+    }
+
+    if (data.type === "auction_ended") {
+      setAuction((prev) =>
+        prev ? { ...prev, status: "ended" } : prev
       );
     }
   });
 
   const timeLeft = useCountdown(auction?.end_time || "");
 
-  const submit = () => {
-    if (!amount) return;
-    auctionApi.placeBid(auctionId, Number(amount));
-    setAmount("");
+  const submit = async () => {
+    if (!amount || !auction) return;
+
+    const bidAmount = Number(amount);
+    const minBid =
+      (auction.current_price ?? 0) + (auction.min_increment ?? 0);
+
+    if (bidAmount < minBid) {
+      alert(`Minimum bid is Rp ${minBid.toLocaleString()}`);
+      return;
+    }
+
+    try {
+      const res = await auctionApi.placeBid(auctionId, bidAmount);
+
+      if (res.success) {
+        setAmount("");
+        console.log("✅ Bid placed successfully");
+      } else {
+        alert(res.message || "Failed to place bid");
+      }
+    } catch (error) {
+      console.error("Failed to place bid:", error);
+      alert("Failed to place bid. Please try again.");
+    }
   };
 
-  if (!auction) return <p>Loading...</p>;
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-gray-500">Loading auction...</p>
+      </div>
+    );
+  }
+
+  if (error || !auction) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <p className="text-red-500 mb-4">{error || "Auction not found"}</p>
+        <button
+          onClick={() => navigate("/auction")}
+          className="px-4 py-2 bg-blue-500 text-white rounded"
+        >
+          Back to Auctions
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div className="col-span-2">
-        <img
-          src={auction.product_image}
-          className="w-full h-72 object-cover rounded"
-        />
-        <h1 className="text-3xl font-bold mt-4">{auction.product_name}</h1>
-        <p className="text-lg text-gray-600">Current Price: Rp {auction.current_price}</p>
-        <p className="text-red-500 mt-2">Ends in: {timeLeft}</p>
-
-        <div className="mt-6 flex gap-4">
-          <input
-            type="number"
-            className="border p-2 rounded w-40"
-            placeholder="Bid amount"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-[1200px] mx-auto p-6">
+        
+        {/* Connection Status */}
+        <div className="mb-4 flex items-center gap-2">
+          <div
+            className={`w-3 h-3 rounded-full ${
+              isConnected ? "bg-green-500" : "bg-red-500"
+            }`}
           />
-          <button
-            onClick={submit}
-            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-          >
-            Place Bid
-          </button>
+          <span className="text-sm text-gray-600">
+            {isConnected ? "Connected" : "Disconnected"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          {/* Left: Auction Info */}
+          <div className="col-span-2 bg-white rounded-lg shadow p-6">
+            <img
+              src={auction.product_image || "/placeholder.jpg"}
+              alt={auction.product_name}
+              className="w-full h-72 object-cover rounded-lg mb-4"
+            />
+
+            <h1 className="text-3xl font-bold mb-2">{auction.product_name}</h1>
+            <p className="text-gray-600 mb-4">{auction.store_name}</p>
+
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div>
+                <p className="text-sm text-gray-500">Current Price</p>
+                <p className="text-2xl font-bold text-blue-600">
+                  Rp {(auction.current_price ?? 0).toLocaleString()}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Minimum Increment</p>
+                <p className="text-lg font-semibold">
+                  Rp {(auction.min_increment ?? 0).toLocaleString()}
+                </p>
+              </div>
+            </div>
+
+            {/* Active Auction */}
+            {auction.status === "active" && (
+              <>
+                <div className="mb-6 p-4 bg-red-50 rounded-lg">
+                  <p className="text-sm text-gray-600 mb-1">Time Remaining</p>
+                  <p className="text-2xl font-bold text-red-600">{timeLeft}</p>
+                </div>
+
+                <div className="flex gap-4">
+                  <input
+                    type="number"
+                    className="flex-1 border border-gray-300 p-3 rounded-lg"
+                    placeholder={`Min: Rp ${
+                      ((auction.current_price ?? 0) +
+                        (auction.min_increment ?? 0)).toLocaleString()
+                    }`}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
+                  <button
+                    onClick={submit}
+                    disabled={!amount || !isConnected}
+                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
+                  >
+                    Place Bid
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* Ended Auction */}
+            {auction.status === "ended" && (
+              <div className="p-4 bg-gray-100 rounded-lg">
+                <p className="text-lg font-semibold text-gray-700">
+                  Auction Ended
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Bid History */}
+          <BidList bids={bids} />
         </div>
       </div>
-
-      <BidList bids={bids} />
     </div>
   );
 }
+
