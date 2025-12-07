@@ -8,6 +8,7 @@ export interface Auction {
   start_time: string;
   end_time: string;
   status: string;
+  min_increment: number;
   store_name?: string;
   total_bids?: number;
 }
