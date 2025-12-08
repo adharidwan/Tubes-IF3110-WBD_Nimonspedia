@@ -309,4 +309,14 @@ VALUES
     (NULL, 'auction_enabled', TRUE, NULL)
 ON CONFLICT (user_id, feature_name) DO NOTHING;
 
+CREATE TABLE auction_orders (
+    auction_id INTEGER PRIMARY KEY,
+    order_id INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    FOREIGN KEY (auction_id) REFERENCES auctions(auction_id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
+);
+
+
 -- Create uploads directory (TODO later)

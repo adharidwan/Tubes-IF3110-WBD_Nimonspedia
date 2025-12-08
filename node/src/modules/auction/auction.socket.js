@@ -95,4 +95,21 @@ export default function auctionHandlers(io, socket) {
   socket.on("disconnect", (reason) => {
     console.log(`User ${userId} disconnected from auction socket. Reason: ${reason}`);
   });
+
+  socket.on("auction_ended", async ({ auction_id }) => {
+    try {
+      const sessionId = socket.handshake?.headers?.cookie
+        ?.split("PHPSESSID=")[1]
+        ?.split(";")[0];
+
+      await fetch(`http://localhost:8080/api/auctions/${auction_id}/auto-order`, {
+        method: "POST",
+        headers: {
+          Cookie: `PHPSESSID=${sessionId}`,
+        },
+      });
+    } catch (err) {
+      console.error("Auto-order failed:", err);
+    }
+  });
 }

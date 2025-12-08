@@ -3,17 +3,20 @@ namespace App\Http\Controllers;
 use App\Models\Auction;
 use App\Models\AuctionBid;
 use App\Helpers\Session;
+use App\Models\Order;
 
 class AuctionController {
     private $auction;
     private $bid;
+    private $order;
     private $conn;
     private $featureKeys = ['checkout_enabled', 'chat_enabled', 'auction_enabled'];
     
     public function __construct() {
         $this->auction = new Auction();
         $this->bid = new AuctionBid();
-        $database = new \Database();
+        $this->order = new Order();
+        $database = new \Database(); 
         $this->conn = $database->getConnection();
     }
 
@@ -177,4 +180,38 @@ class AuctionController {
             ]
         ]);
     }
+
+    public function createOrderAfterAuction($auction_id) {
+        header("Content-Type: application/json");
+
+        try {
+            $auction = $this->auction->getById($auction_id);
+
+            if (!$auction) {
+                echo json_encode(["success" => false, "message" => "Auction not found"]);
+                return;
+            }
+
+            if ($auction['status'] !== 'ended') {
+                echo json_encode(["success" => false, "message" => "Auction not ended"]);
+                return;
+            }
+
+            if (!$auction['winner_id']) {
+                echo json_encode(["success" => false, "message" => "No winner"]);
+                return;
+            }
+
+            $orderId = $this->order->createOrderForAuction($auction);
+
+            echo json_encode([
+                "success" => true,
+                "order_id" => $orderId
+            ]);
+        } catch (\Exception $e) {
+            error_log("Auto order error: " . $e->getMessage());
+            echo json_encode(["success" => false, "message" => "Failed to auto-create order"]);
+        }
+    }
+
 }
