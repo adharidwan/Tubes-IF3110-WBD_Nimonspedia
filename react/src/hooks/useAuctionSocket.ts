@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import io, { Socket } from "socket.io-client";
 
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000`;
+
 export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) {
   const socketRef = useRef<Socket | null>(null);
+  const [socketInstance, setSocketInstance] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   
   const onBidRef = useRef(onBid);
@@ -12,7 +17,7 @@ export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) 
   }, [onBid]);
 
   useEffect(() => {
-    const socket = io({
+    const socket = io(SOCKET_URL, {
       withCredentials: true,
       transports: ["websocket", "polling"],
       autoConnect: true,
@@ -20,6 +25,7 @@ export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) 
     });
 
     socketRef.current = socket;
+    setSocketInstance(socket);
 
     socket.on("connect", () => {
       console.log("WebSocket connected:", socket.id);
@@ -52,9 +58,10 @@ export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) 
       if (socketRef.current) {
         socketRef.current.emit("leave_auction", { auction_id: auctionId });
         socketRef.current.disconnect();
+        setSocketInstance(null);
       }
     };
   }, [auctionId]);
 
-  return { socket: socketRef.current, isConnected };
+  return { socket: socketInstance, isConnected };
 }

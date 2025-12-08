@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useAuctionSocket } from "../hooks/useAuctionSocket";
 
 interface User {
   user_id: number;
@@ -32,10 +33,52 @@ export default function BuyerNavbar() {
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
+  // Join a neutral socket to listen for balance updates
+  const { socket } = useAuctionSocket(0, () => {});
+  const fetchProfileBalance = async () => {
+    try {
+      const res = await fetch("/api/profile", { credentials: "include" });
+      const data: ProfileResponse = await res.json();
+      if (data?.success && data?.data) {
+        setBalance(data.data.balance || 0);
+      }
+    } catch (err) {
+      console.error("Error refreshing profile balance:", err);
+    }
+  };
 
   useEffect(() => {
     checkAuthAndLoadData();
   }, []);
+
+  // Listen to global balanceUpdated events from other components
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail && typeof detail.balance === "number") {
+        setBalance(detail.balance);
+        // Double-check with server to avoid drift
+        fetchProfileBalance();
+      }
+    };
+    document.addEventListener("balanceUpdated", handler);
+    return () => document.removeEventListener("balanceUpdated", handler);
+  }, []);
+
+  // Listen to socket event (if backend emits) for balance change
+  useEffect(() => {
+    if (!socket) return;
+    const onBalance = (payload: any) => {
+      if (payload && typeof payload.balance === "number") {
+        setBalance(payload.balance);
+        fetchProfileBalance();
+      }
+    };
+    socket.on("balance_update", onBalance);
+    return () => {
+      socket.off("balance_update", onBalance);
+    };
+  }, [socket]);
 
   useEffect(() => {
     const handleClickOutside = () => {

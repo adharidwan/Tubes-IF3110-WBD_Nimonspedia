@@ -1,15 +1,26 @@
 import chatService from "./chat.service.js";
 import { authenticateSessionFastify } from "../../middleware/auth.js";
+import { ensureFeatureEnabled } from "../../utils/featureFlags.js";
 
 function toNumber(value, defaultValue) {
   const n = Number(value);
   return Number.isNaN(n) || n <= 0 ? defaultValue : n;
 }
 
+async function guardChatFeature(user, reply) {
+  const result = await ensureFeatureEnabled(user.user_id, "chat_enabled", "Chat");
+  if (!result.ok) {
+    reply.code(result.status).send(result.body);
+    return false;
+  }
+  return true;
+}
+
 export default async function chatRoutes(fastify) {
   // Create/get room (buyer)
   fastify.post("/rooms", { preHandler: authenticateSessionFastify }, async (request, reply) => {
     const user = request.user;
+    if (!(await guardChatFeature(user, reply))) return;
     if (user.role !== "BUYER") {
       return reply.code(403).send({ success: false, message: "Hanya buyer yang dapat memulai chat" });
     }
@@ -34,6 +45,7 @@ export default async function chatRoutes(fastify) {
   fastify.get("/rooms", { preHandler: authenticateSessionFastify }, async (request, reply) => {
     const { search = "", page = 1, pageSize = 20 } = request.query || {};
     const user = request.user;
+    if (!(await guardChatFeature(user, reply))) return;
 
     try {
       const pageNum = toNumber(page, 1);
@@ -80,6 +92,7 @@ export default async function chatRoutes(fastify) {
     const { storeId, buyerId } = request.params;
     const { before = null, limit = 50 } = request.query || {};
     const user = request.user;
+    if (!(await guardChatFeature(user, reply))) return;
 
     const storeNum = Number(storeId);
     const buyerNum = Number(buyerId);
@@ -112,6 +125,7 @@ export default async function chatRoutes(fastify) {
   // Send message via REST (fallback/persistence)
   fastify.post("/messages", { preHandler: authenticateSessionFastify }, async (request, reply) => {
     const user = request.user;
+    if (!(await guardChatFeature(user, reply))) return;
     const { store_id, buyer_id, message_type = "text", content = "", product_id = null } = request.body || {};
 
     if (!store_id || !buyer_id || !content.trim()) {
@@ -148,6 +162,7 @@ export default async function chatRoutes(fastify) {
   fastify.put("/rooms/:storeId/:buyerId/read", { preHandler: authenticateSessionFastify }, async (request, reply) => {
     const { storeId, buyerId } = request.params;
     const user = request.user;
+    if (!(await guardChatFeature(user, reply))) return;
 
     if (
       (user.role === "BUYER" && user.user_id !== Number(buyerId)) ||
@@ -172,6 +187,7 @@ export default async function chatRoutes(fastify) {
   // Available stores for buyer to start chat
   fastify.get("/available-stores", { preHandler: authenticateSessionFastify }, async (request, reply) => {
     const user = request.user;
+    if (!(await guardChatFeature(user, reply))) return;
     if (user.role !== "BUYER") {
       return reply.code(403).send({ success: false, message: "Hanya buyer" });
     }

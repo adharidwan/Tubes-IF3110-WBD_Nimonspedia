@@ -147,6 +147,7 @@ Router::get('/api/buyer/stores/{id}/products', BuyerStoreController::class, 'get
 Router::get('/api/auctions', AuctionController::class, 'list');
 Router::get('/api/auctions/{id}', AuctionController::class, 'detail');
 Router::get('/api/auctions/{id}/bids', AuctionBidController::class, 'loadMore');
+Router::post('/api/auctions/{id}/bid', AuctionBidController::class, 'placeBid', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 
 // Auth API (untuk Node.js WebSocket verification)
 Router::get('/api/auth/verify-session', AuthController::class, 'verifySession');

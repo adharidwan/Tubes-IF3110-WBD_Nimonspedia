@@ -3,6 +3,7 @@ export interface Auction {
   product_id: number;
   product_name: string;
   product_image: string;
+  product_description?: string;
   start_price: number;
   current_price: number;
   start_time: string;
@@ -11,13 +12,16 @@ export interface Auction {
   min_increment: number;
   store_name?: string;
   total_bids?: number;
+  bidder_count?: number;
+  quantity?: number;
 }
 
 export interface Bid {
   bid_id: number;
   auction_id: number;
   bidder_id: number;
-  amount: number;
+  bid_amount: number;
+  amount?: number; // legacy/back-compat if backend used `amount`
   bidder_name: string;
   bid_time: string;
 }

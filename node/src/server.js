@@ -6,6 +6,7 @@ import registerSocketHandlers from "./plugins/socket.js";
 import { authenticateSocket } from "./middleware/auth.js";
 import redisClient from "./utils/redis.js";
 import chatRoutes from "./modules/chat/chat.routes.js";
+import adminRoutes from "./modules/admin/admin.routes.js";
 
 const fastify = Fastify({
   logger: process.env.NODE_ENV === "development",
@@ -17,6 +18,7 @@ fastify.register(fastifyCors, {
 });
 
 fastify.register(chatRoutes, { prefix: "/api/chat" });
+fastify.register(adminRoutes, { prefix: "/api/admin" });
 
 fastify.get("/health", async (request, reply) => {
   const redisStatus = redisClient.isReady ? "connected" : "disconnected";

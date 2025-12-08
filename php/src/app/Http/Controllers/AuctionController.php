@@ -7,19 +7,102 @@ use App\Helpers\Session;
 class AuctionController {
     private $auction;
     private $bid;
+    private $conn;
+    private $featureKeys = ['checkout_enabled', 'chat_enabled', 'auction_enabled'];
     
     public function __construct() {
         $this->auction = new Auction();
         $this->bid = new AuctionBid();
+        $database = new \Database();
+        $this->conn = $database->getConnection();
+    }
+
+    /**
+     * Ambil flag efektif (user + global) untuk satu fitur.
+     */
+    private function getEffectiveFeatureFlag($userId, $featureName) {
+        if (!in_array($featureName, $this->featureKeys, true)) {
+            throw new \InvalidArgumentException("Unknown feature flag: {$featureName}");
+        }
+
+        // Global flag (user_id IS NULL)
+        $stmtGlobal = $this->conn->prepare("
+            SELECT is_enabled, reason
+            FROM user_feature_access
+            WHERE user_id IS NULL AND feature_name = :feature
+            LIMIT 1
+        ");
+        $stmtGlobal->execute([':feature' => $featureName]);
+        $globalRow = $stmtGlobal->fetch();
+
+        // User specific flag
+        $stmtUser = $this->conn->prepare("
+            SELECT is_enabled, reason
+            FROM user_feature_access
+            WHERE user_id = :user_id AND feature_name = :feature
+            LIMIT 1
+        ");
+        $stmtUser->execute([
+            ':user_id' => $userId,
+            ':feature' => $featureName
+        ]);
+        $userRow = $stmtUser->fetch();
+
+        $globalEnabled = (is_array($globalRow) && array_key_exists('is_enabled', $globalRow)) ? (bool) $globalRow['is_enabled'] : true;
+        $userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
+
+        $isEnabled = (bool) ($globalEnabled && $userEnabled);
+        $reason = null;
+        $source = 'default';
+
+        if (!$isEnabled) {
+            if (!$globalEnabled) {
+                $reason = is_array($globalRow) ? ($globalRow['reason'] ?? null) : null;
+                $source = 'global';
+            } else {
+                $reason = is_array($userRow) ? ($userRow['reason'] ?? null) : null;
+                $source = 'user';
+            }
+        }
+
+        return [
+            'is_enabled' => $isEnabled,
+            'reason' => $reason,
+            'source' => $source
+        ];
+    }
+
+    /**
+     * Pastikan fitur aktif; jika tidak, hentikan request dengan 403.
+     */
+    private function enforceFeatureFlag($userId, $featureName, $friendlyName) {
+        try {
+            $flag = $this->getEffectiveFeatureFlag($userId, $featureName);
+        } catch (\Exception $e) {
+            error_log("Feature flag check error: " . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Failed to validate feature flag']);
+            return false;
+        }
+
+        if (!$flag['is_enabled']) {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => "{$friendlyName} sedang dinonaktifkan",
+                'reason' => $flag['reason'],
+                'source' => $flag['source']
+            ]);
+            return false;
+        }
+
+        return true;
     }
     
     public function list() {
         header('Content-Type: application/json');
-        $userId = Session::get('user_id');
-        
-        if (!$userId) {
-            http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+        $userId = Session::get('user_id', null);
+        if (!$this->enforceFeatureFlag($userId, 'auction_enabled', 'Auction')) {
             return;
         }
       
@@ -55,11 +138,8 @@ class AuctionController {
     
     public function detail($auction_id) {
         header('Content-Type: application/json');
-        $userId = Session::get('user_id');
-        
-        if (!$userId) {
-            http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+        $userId = Session::get('user_id', null);
+        if (!$this->enforceFeatureFlag($userId, 'auction_enabled', 'Auction')) {
             return;
         }
         
@@ -74,7 +154,17 @@ class AuctionController {
             return;
         }
         
+        // Recalculate effective current price from latest bid to keep UI in sync
+        $topBid = $this->bid->getTopBid($auction_id);
         $recentBids = $this->bid->getRecentBids($auction_id, 10);
+        $effectiveCurrent = max(
+            intval($auction['current_price'] ?? 0),
+            intval($auction['starting_price'] ?? 0),
+            intval($topBid['bid_amount'] ?? 0)
+        );
+        $auction['current_price'] = $effectiveCurrent;
+        // Expose bidder count so FE doesn't have to infer
+        $auction['bidder_count'] = $this->bid->countBids($auction_id);
         
         http_response_code(200);
         echo json_encode([

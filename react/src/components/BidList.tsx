@@ -7,7 +7,8 @@ export default function BidList({ bids }: { bids: Bid[] }) {
       {bids.map((b) => (
         <div key={b.bid_id} className="border-b py-1">
           <p className="text-sm">
-            <span className="font-bold">{b.bidder_name}</span> bid Rp {b.amount}
+            <span className="font-bold">{b.bidder_name ?? "Unknown"}</span> bid Rp{" "}
+            {(b.bid_amount ?? b.amount ?? 0).toLocaleString()}
           </p>
         </div>
       ))}

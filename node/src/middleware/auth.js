@@ -196,6 +196,47 @@ async function authenticateSessionFastify(request, reply) {
   }
 }
 
+async function authenticateAdminFastify(request, reply) {
+  try {
+    const authHeader = request.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return reply.code(401).send({
+        success: false,
+        message: "Authorization token required",
+      });
+    }
+
+    const token = authHeader.substring(7);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (decoded.role !== "ADMIN") {
+      return reply.code(403).send({
+        success: false,
+        message: "Admin access required",
+      });
+    }
+
+    request.admin = {
+      userId: decoded.userId,
+      email: decoded.email,
+      role: decoded.role,
+    };
+    return;
+  } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      return reply.code(401).send({
+        success: false,
+        message: "Token expired",
+      });
+    }
+    return reply.code(401).send({
+      success: false,
+      message: "Invalid token",
+    });
+  }
+}
+
 async function authenticateRequest(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
@@ -255,6 +296,7 @@ function generateAdminToken(user) {
 export {
   authenticateSocket,
   authenticateSessionFastify,
+  authenticateAdminFastify,
   authenticateRequest,
   generateAdminToken,
   verifyPHPSession,

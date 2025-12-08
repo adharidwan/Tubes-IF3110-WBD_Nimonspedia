@@ -66,7 +66,7 @@ class Auction {
     public function setStatus($auction_id, $status) {
         $stmt = $this->conn->prepare("
             UPDATE auctions 
-            SET status = :status, updated_at = NOW()
+            SET status = :status
             WHERE auction_id = :id
         ");
         $stmt->execute([
@@ -78,9 +78,22 @@ class Auction {
     public function forceEnd($auction_id) {
         $stmt = $this->conn->prepare("
             UPDATE auctions
-            SET status = 'ended', end_time = NOW(), updated_at = NOW()
+            SET status = 'ended', end_time = NOW()
             WHERE auction_id = ?
         ");
         $stmt->execute([$auction_id]);
+    }
+
+    public function updateCurrentPrice($auction_id, $amount, $winner_id) {
+        $stmt = $this->conn->prepare("
+            UPDATE auctions
+            SET current_price = :amount, winner_id = :winner_id
+            WHERE auction_id = :auction_id
+        ");
+        $stmt->execute([
+            ':amount' => $amount,
+            ':winner_id' => $winner_id,
+            ':auction_id' => $auction_id
+        ]);
     }
 }

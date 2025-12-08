@@ -29,6 +29,11 @@ export default function ChatPage() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [toasts, setToasts] = useState<Array<{ id: string; type: "success" | "error"; message: string }>>([]);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [featureBlocked, setFeatureBlocked] = useState<{
+    message: string;
+    reason?: string | null;
+    source?: string | null;
+  } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingSendTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -58,6 +63,19 @@ export default function ChatPage() {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3000);
   }, []);
+
+  const handleFeatureBlocked = useCallback(
+    (payload: { message?: string; reason?: string | null; source?: string | null }) => {
+      const msg = payload.message || "Chat sedang dinonaktifkan";
+      setFeatureBlocked({
+        message: msg,
+        reason: payload.reason ?? null,
+        source: payload.source ?? null,
+      });
+      pushToast("error", msg);
+    },
+    [pushToast]
+  );
 
   const storeLogoUrl = (path?: string | null) =>
     path ? `http://localhost:8080${path}?v=${Date.now()}` : "http://localhost:8080/image/logo.png";
@@ -139,14 +157,16 @@ export default function ChatPage() {
       setIsLoadingRooms(true);
       const res = await chatApi.getRooms(searchRooms);
       if (res.success) {
-        setRooms(res.data);
+        setRooms(res.data || []);
+      } else if (res.message?.toLowerCase().includes("nonaktif")) {
+        handleFeatureBlocked(res);
       }
     } catch (error) {
       console.error("Failed to fetch rooms:", error);
     } finally {
       setIsLoadingRooms(false);
     }
-  }, [user, searchRooms]);
+  }, [user, searchRooms, handleFeatureBlocked]);
 
   // Socket event handlers
   const socketEvents = {
@@ -371,10 +391,19 @@ export default function ChatPage() {
       [activeRoom, user?.role]
     ),
 
-    onError: useCallback((error: { message: string }) => {
-      console.error("Chat error:", error);
-      alert(error.message);
-    }, []),
+    onError: useCallback(
+      (error: { message: string; reason?: string | null; source?: string | null }) => {
+        console.error("Chat error:", error);
+        const msg = error?.message || "Chat error";
+        const lower = msg.toLowerCase();
+        if (lower.includes("nonaktif")) {
+          handleFeatureBlocked(error);
+          return;
+        }
+        pushToast("error", msg);
+      },
+      [handleFeatureBlocked, pushToast]
+    ),
     onHistory: useCallback(
       (payload: { store_id: number; buyer_id: number; messages: ChatMessage[] }) => {
         // Only apply history to active room
@@ -484,11 +513,13 @@ export default function ChatPage() {
       const openStoreChat = async () => {
         try {
           const res = await chatApi.createRoom(parseInt(storeId));
-          if (res.success) {
+          if (res.success && res.data) {
             const room = res.data;
             setActiveRoom(room);
             // Remove query parameter
             window.history.replaceState({}, "", "/chat");
+          } else if (res.message?.toLowerCase().includes("nonaktif")) {
+            handleFeatureBlocked(res);
           }
         } catch (error) {
           console.error("Failed to open chat with store:", error);
@@ -496,7 +527,7 @@ export default function ChatPage() {
       };
       openStoreChat();
     }
-  }, [user]);
+  }, [user, handleFeatureBlocked]);
 
   // Fetch rooms
   useEffect(() => {
@@ -586,8 +617,13 @@ export default function ChatPage() {
     try {
       const oldest = messages[0];
       const res = await chatApi.getMessages(activeRoom.store_id, activeRoom.buyer_id, 50, oldest.created_at);
-      if (res.success && res.data.length > 0) {
-        setMessages((prev) => [...res.data, ...prev]);
+      if (res.success && res.data) {
+        const older = res.data;
+        if (older.length > 0) {
+          setMessages((prev) => [...older, ...prev]);
+        }
+      } else if (!res.success && res.message?.toLowerCase().includes("nonaktif")) {
+        handleFeatureBlocked(res);
       }
     } catch (error) {
       console.error("Failed to load older messages:", error);
@@ -595,7 +631,7 @@ export default function ChatPage() {
     } finally {
       setLoadingOlder(false);
     }
-  }, [activeRoom, messages, loadingOlder, isLoadingMessages, pushToast]);
+  }, [activeRoom, messages, loadingOlder, isLoadingMessages, pushToast, handleFeatureBlocked]);
 
   // Load older on scroll top
   useEffect(() => {
@@ -819,13 +855,16 @@ export default function ChatPage() {
   const handleCreateRoom = async (storeId: number) => {
     try {
       const res = await chatApi.createRoom(storeId);
-      if (res.success) {
-        setRooms((prev) => [res.data, ...prev]);
-        setActiveRoom(res.data);
+      if (res.success && res.data) {
+        const room = res.data;
+        setRooms((prev) => [room, ...prev]);
+        setActiveRoom(room);
         setShowNewChatModal(false);
-        joinRoom(res.data.store_id, res.data.buyer_id);
+        joinRoom(room.store_id, room.buyer_id);
         setMessages([]);
         pushToast("success", "Room dibuat, mulai chat sekarang");
+      } else if (res.message?.toLowerCase().includes("nonaktif")) {
+        handleFeatureBlocked(res);
       }
     } catch (error) {
       console.error("Failed to create room:", error);
@@ -951,8 +990,10 @@ export default function ChatPage() {
                     onClick={async () => {
                       const res = await chatApi.getAvailableStores();
                       if (res.success) {
-                        setAvailableStores(res.data);
+                        setAvailableStores(res.data || []);
                         setShowNewChatModal(true);
+                      } else if (res.message?.toLowerCase().includes("nonaktif")) {
+                        handleFeatureBlocked(res);
                       }
                     }}>
                     + Chat Baru
@@ -983,8 +1024,10 @@ export default function ChatPage() {
                       onClick={async () => {
                         const res = await chatApi.getAvailableStores();
                         if (res.success) {
-                          setAvailableStores(res.data);
+                          setAvailableStores(res.data || []);
                           setShowNewChatModal(true);
+                        } else if (res.message?.toLowerCase().includes("nonaktif")) {
+                          handleFeatureBlocked(res);
                         }
                       }}>
                       Mulai Chat
@@ -1274,6 +1317,38 @@ export default function ChatPage() {
                 className="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
                 onClick={submitProductPreview}>
                 Kirim
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Feature Disabled Modal */}
+      {featureBlocked && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4"
+          onClick={() => setFeatureBlocked(null)}>
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Peringatan</p>
+                <h3 className="text-lg font-semibold text-gray-800">Fitur Chat Dinonaktifkan</h3>
+              </div>
+              <button className="text-gray-400 hover:text-gray-600" onClick={() => setFeatureBlocked(null)}>
+                ✕
+              </button>
+            </div>
+            <p className="text-sm text-gray-700">{featureBlocked.message}</p>
+            {featureBlocked.reason && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                Alasan: {featureBlocked.reason}
+              </div>
+            )}
+            <div className="flex justify-end">
+              <button
+                className="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+                onClick={() => setFeatureBlocked(null)}>
+                Mengerti
               </button>
             </div>
           </div>

@@ -53,5 +53,31 @@ class AuctionBid {
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
         return intval($row['total'] ?? 0);
     }
+
+    public function addBid($auction_id, $bidder_id, $bid_amount) {
+        $stmt = $this->conn->prepare("
+            INSERT INTO auction_bids (auction_id, bidder_id, bid_amount, bid_time)
+            VALUES (:auction_id, :bidder_id, :bid_amount, NOW())
+            RETURNING bid_id, auction_id, bidder_id, bid_amount, bid_time
+        ");
+        $stmt->execute([
+            ':auction_id' => $auction_id,
+            ':bidder_id' => $bidder_id,
+            ':bid_amount' => $bid_amount
+        ]);
+        return $stmt->fetch(\PDO::FETCH_ASSOC);
+    }
+
+    public function getTopBid($auction_id) {
+        $stmt = $this->conn->prepare("
+            SELECT bid_amount, bidder_id
+            FROM auction_bids
+            WHERE auction_id = :auction_id
+            ORDER BY bid_amount DESC, bid_time DESC
+            LIMIT 1
+        ");
+        $stmt->execute([':auction_id' => $auction_id]);
+        return $stmt->fetch(\PDO::FETCH_ASSOC);
+    }
 }
 

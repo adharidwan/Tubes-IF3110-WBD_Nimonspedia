@@ -1,4 +1,6 @@
-import { getAuctionById, placeBidService } from './auction.service.js';
+import { getAuctionById, placeBidService } from "./auction.service.js";
+import { ensureFeatureEnabled } from "../../utils/featureFlags.js";
+import { hydrateTimerFromDb, scheduleAutoEnd, clearTimer } from "./auction.timer.js";
 
 export default function auctionHandlers(io, socket) {
   const userId = socket.userId;
@@ -6,61 +8,91 @@ export default function auctionHandlers(io, socket) {
 
   console.log(`User ${userId} (${userRole}) connected to auction socket`);
 
-  socket.on('join_auction', async ({ auction_id }) => {
+  async function guardAuction() {
     try {
+      const result = await ensureFeatureEnabled(userId, "auction_enabled", "Auction");
+      if (!result.ok) {
+        socket.emit("auction_error", {
+          message: result.body.message,
+          reason: result.body.reason,
+          source: result.body.source,
+        });
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error("Auction flag check failed:", error);
+      socket.emit("auction_error", { message: "Auction sedang dinonaktifkan" });
+      return false;
+    }
+  }
+
+  socket.on("join_auction", async ({ auction_id }) => {
+    try {
+      if (!(await guardAuction())) return;
       const roomName = `auction_${auction_id}`;
       socket.join(roomName);
-      
+
       console.log(`User ${userId} joined auction room: ${roomName}`);
-      
+
       const auction = await getAuctionById(auction_id);
-      socket.emit('auction_state', auction);
-      
+      socket.emit("auction_state", auction);
+
+      // Re-hydrate the 15s auto-end timer based on latest bid in DB
+      if (auction?.status === "active") {
+        await hydrateTimerFromDb(io, auction_id);
+      } else {
+        clearTimer(auction_id);
+      }
     } catch (error) {
-      console.error('Error joining auction:', error);
-      socket.emit('error', { message: 'Failed to join auction' });
+      console.error("Error joining auction:", error);
+      socket.emit("error", { message: "Failed to join auction" });
     }
   });
 
-  socket.on('leave_auction', ({ auction_id }) => {
+  socket.on("leave_auction", ({ auction_id }) => {
     const roomName = `auction_${auction_id}`;
     socket.leave(roomName);
     console.log(`User ${userId} left auction room: ${roomName}`);
   });
 
-  socket.on('place_bid', async ({ auction_id, amount }) => {
+  socket.on("place_bid", async ({ auction_id, amount }) => {
     try {
-      if (userRole !== 'BUYER') {
-        socket.emit('bid_error', { message: 'Only buyers can place bids' });
+      if (!(await guardAuction())) return;
+      if (userRole !== "BUYER") {
+        socket.emit("bid_error", { message: "Only buyers can place bids" });
         return;
       }
 
       const result = await placeBidService({
         auction_id,
         bidder_id: userId,
-        bid_amount: amount
+        bid_amount: amount,
       });
 
       if (result.success) {
-        io.to(`auction_${auction_id}`).emit('new_bid', {
+        io.to(`auction_${auction_id}`).emit("new_bid", {
           bid_id: result.bid.bid_id,
           auction_id,
           bidder_id: userId,
           bid_amount: amount,
-          bid_time: new Date().toISOString()
+          bid_time: new Date().toISOString(),
         });
 
-        socket.emit('bid_success', { message: 'Bid placed successfully' });
+        // Reset the 15s timer because a higher bid was just placed
+        await scheduleAutoEnd(io, auction_id, Date.now());
+
+        socket.emit("bid_success", { message: "Bid placed successfully" });
       } else {
-        socket.emit('bid_error', { message: result.message });
+        socket.emit("bid_error", { message: result.message });
       }
     } catch (error) {
-      console.error('Error placing bid:', error);
-      socket.emit('bid_error', { message: error.message || 'Failed to place bid' });
+      console.error("Error placing bid:", error);
+      socket.emit("bid_error", { message: error.message || "Failed to place bid" });
     }
   });
 
-  socket.on('disconnect', () => {
-    console.log(`User ${userId} disconnected from auction socket`);
+  socket.on("disconnect", (reason) => {
+    console.log(`User ${userId} disconnected from auction socket. Reason: ${reason}`);
   });
 }

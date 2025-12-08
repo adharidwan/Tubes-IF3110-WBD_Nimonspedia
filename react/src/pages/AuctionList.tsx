@@ -13,6 +13,7 @@ export default function AuctionList() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [accessDenied, setAccessDenied] = useState<{ message: string; reason?: string | null } | null>(null);
 
   useEffect(() => {
     const page = searchParams.get('page');
@@ -33,6 +34,8 @@ export default function AuctionList() {
   const pageSize = parseInt(searchParams.get('limit') || '8');
 
   useEffect(() => {
+    if (accessDenied) return;
+
     setLoading(true);
     auctionApi
       .getAuctions({
@@ -42,13 +45,23 @@ export default function AuctionList() {
         pageSize,
       })
       .then((res) => {
-        setAuctions(res.data);
+        if (res.status === 401 || res.status === 403 || res.success === false) {
+          setAccessDenied({
+            message: res.message || "Fitur auction sedang dinonaktifkan untuk akun Anda.",
+            reason: res.reason ?? null,
+          });
+          setAuctions([]);
+          setLoading(false);
+          return;
+        }
+
+        setAuctions(res.data ?? []);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [tab, debouncedSearch, page, pageSize]);
+  }, [tab, debouncedSearch, page, pageSize, accessDenied]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -85,6 +98,39 @@ export default function AuctionList() {
       status: tab
     });
   };
+
+  if (accessDenied) {
+    return (
+      <>
+        <BuyerNavbar />
+        <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4 px-4 text-center">
+          <div className="bg-white shadow-sm rounded-lg p-8 max-w-lg w-full">
+            <h2 className="text-2xl font-semibold text-red-500 mb-2">Tidak dapat mengakses fitur lelang</h2>
+            <p className="text-gray-700 mb-2">{accessDenied.message}</p>
+            {accessDenied.reason ? (
+              <p className="text-gray-500 text-sm mb-4">Alasan: {accessDenied.reason}</p>
+            ) : (
+              <p className="text-gray-500 text-sm mb-4">Silakan hubungi admin jika menurut Anda ini keliru.</p>
+            )}
+            <div className="flex flex-wrap gap-3 justify-center">
+              <button
+                onClick={() => (window.location.href = "/buyer/home")}
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+              >
+                Kembali ke Home
+              </button>
+              <button
+                onClick={() => setAccessDenied(null)}
+                className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-100 transition-colors"
+              >
+                Coba lagi
+              </button>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

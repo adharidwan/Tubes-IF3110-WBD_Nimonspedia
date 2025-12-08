@@ -50,7 +50,7 @@ export default function AuctionCard({ auction }: { auction: Auction }) {
 
           <div className="flex justify-between items-center mt-2 text-xs">
             <span className="text-gray-600">
-              {(auction.total_bids ?? 0)} bids
+              {(auction.bidder_count ?? auction.total_bids ?? 0)} bidders
             </span>
 
             <span className={`px-2 py-[2px] rounded-full font-semibold border text-[11px] ${

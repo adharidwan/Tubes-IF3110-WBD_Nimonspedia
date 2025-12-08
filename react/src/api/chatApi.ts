@@ -38,11 +38,19 @@ export interface Store {
   store_logo_path: string | null;
 }
 
+type ApiResponse<T> = {
+  success: boolean;
+  data?: T;
+  message?: string;
+  reason?: string | null;
+  source?: string | null;
+};
+
 export const chatApi = {
   /**
    * Get all chat rooms for current user
    */
-  async getRooms(search?: string): Promise<{ success: boolean; data: ChatRoom[] }> {
+  async getRooms(search?: string): Promise<ApiResponse<ChatRoom[]>> {
     const params = new URLSearchParams();
     if (search) params.append("search", search);
 
@@ -55,7 +63,7 @@ export const chatApi = {
   /**
    * Create or get a chat room (buyer only)
    */
-  async createRoom(storeId: number): Promise<{ success: boolean; data: ChatRoom }> {
+  async createRoom(storeId: number): Promise<ApiResponse<ChatRoom>> {
     const res = await fetch(`${API_BASE}/chat/rooms`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -68,12 +76,7 @@ export const chatApi = {
   /**
    * Get messages for a specific room
    */
-  async getMessages(
-    storeId: number,
-    buyerId: number,
-    limit = 50,
-    before?: string
-  ): Promise<{ success: boolean; data: ChatMessage[] }> {
+  async getMessages(storeId: number, buyerId: number, limit = 50, before?: string): Promise<ApiResponse<ChatMessage[]>> {
     const params = new URLSearchParams();
     params.append("limit", limit.toString());
     if (before) params.append("before", before);
@@ -93,7 +96,7 @@ export const chatApi = {
     message_type: "text" | "image" | "item_preview";
     content: string;
     product_id?: number;
-  }): Promise<{ success: boolean; data: ChatMessage }> {
+  }): Promise<ApiResponse<ChatMessage>> {
     const res = await fetch(`${API_BASE}/chat/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -106,7 +109,7 @@ export const chatApi = {
   /**
    * Mark messages as read in a room
    */
-  async markAsRead(storeId: number, buyerId: number): Promise<{ success: boolean; message: string }> {
+  async markAsRead(storeId: number, buyerId: number): Promise<ApiResponse<{ count?: number }>> {
     const res = await fetch(`${API_BASE}/chat/rooms/${storeId}/${buyerId}/read`, {
       method: "PUT",
       credentials: "include",
@@ -117,7 +120,7 @@ export const chatApi = {
   /**
    * Get available stores for new chat (buyer only)
    */
-  async getAvailableStores(search?: string): Promise<{ success: boolean; data: Store[] }> {
+  async getAvailableStores(search?: string): Promise<ApiResponse<Store[]>> {
     const params = new URLSearchParams();
     if (search) params.append("search", search);
 
@@ -130,7 +133,7 @@ export const chatApi = {
   /**
    * Get total unread message count
    */
-  async getUnreadCount(): Promise<{ success: boolean; data: { count: number } }> {
+  async getUnreadCount(): Promise<ApiResponse<{ count: number }>> {
     const res = await fetch(`${API_BASE}/chat/unread-count`, {
       credentials: "include",
     });

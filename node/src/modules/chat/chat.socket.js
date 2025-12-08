@@ -1,4 +1,5 @@
 import chatService from "./chat.service.js";
+import { ensureFeatureEnabled } from "../../utils/featureFlags.js";
 
 const ROOM_PREFIX = "chat";
 const BUYER_PREVIEW_PREFIX = "chat_buyer";
@@ -31,6 +32,25 @@ function validateAccess(socket, storeId, buyerId) {
   }
 
   return { ok: true };
+}
+
+async function guardChatFlag(socket) {
+  try {
+    const result = await ensureFeatureEnabled(socket.userId, "chat_enabled", "Chat");
+    if (!result.ok) {
+      socket.emit("chat_error", {
+        message: result.body.message,
+        reason: result.body.reason,
+        source: result.body.source,
+      });
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error("Chat flag check failed:", error);
+    socket.emit("chat_error", { message: "Chat sedang tidak tersedia" });
+    return false;
+  }
 }
 
 export default function chatHandlers(io, socket) {
@@ -71,6 +91,7 @@ export default function chatHandlers(io, socket) {
 
   socket.on("join_chat_room", async (payload = {}) => {
     try {
+      if (!(await guardChatFlag(socket))) return;
       const storeId = Number(payload.store_id);
       const buyerId = Number(payload.buyer_id);
 
@@ -140,6 +161,10 @@ export default function chatHandlers(io, socket) {
 
   socket.on("send_chat_message", async (payload = {}, callback) => {
     try {
+      if (!(await guardChatFlag(socket))) {
+        callback?.({ success: false, message: "Chat sedang dinonaktifkan" });
+        return;
+      }
       const storeId = Number(payload.store_id);
       const buyerId = Number(payload.buyer_id);
       const type = (payload.message_type || "text").toLowerCase();
@@ -192,7 +217,8 @@ export default function chatHandlers(io, socket) {
     }
   });
 
-  socket.on("typing", (payload = {}) => {
+  socket.on("typing", async (payload = {}) => {
+    if (!(await guardChatFlag(socket))) return;
     const storeId = Number(payload.store_id);
     const buyerId = Number(payload.buyer_id);
 
@@ -209,7 +235,8 @@ export default function chatHandlers(io, socket) {
     });
   });
 
-  socket.on("stop_typing", (payload = {}) => {
+  socket.on("stop_typing", async (payload = {}) => {
+    if (!(await guardChatFlag(socket))) return;
     const storeId = Number(payload.store_id);
     const buyerId = Number(payload.buyer_id);
 
@@ -228,6 +255,7 @@ export default function chatHandlers(io, socket) {
 
   socket.on("mark_read", async (payload = {}) => {
     try {
+      if (!(await guardChatFlag(socket))) return;
       const storeId = Number(payload.store_id);
       const buyerId = Number(payload.buyer_id);
       if (!storeId || !buyerId) return;
