@@ -6,23 +6,51 @@ function parsePhpSession(sessionData) {
 
   try {
     const parsed = {};
-    const regex = /(\w+)\|([sibdNaOR]):(?:(\d+):)?(?:"([^"]*)"|([^;]*))/g;
-    let match;
+    let pos = 0;
 
-    while ((match = regex.exec(sessionData)) !== null) {
-      const [, key, type, , quotedValue, rawValue] = match;
-      const value = quotedValue !== undefined ? quotedValue : rawValue;
-      
-      if (type === 'i') {
-        parsed[key] = parseInt(value);
-      } else if (type === 's') {
-        parsed[key] = value;
-      } else if (type === 'b') {
-        parsed[key] = value === '1';
+    while (pos < sessionData.length) {
+      const keyEnd = sessionData.indexOf("|", pos);
+      if (keyEnd === -1) break;
+      const key = sessionData.substring(pos, keyEnd);
+      pos = keyEnd + 1;
+
+      const typePos = pos; // remember where the type marker is
+      const type = sessionData[pos];
+      pos += 2; // skip type and following ':'
+
+      let value;
+
+      if (type === "s") {
+        const lenEnd = sessionData.indexOf(":", pos);
+        if (lenEnd === -1) break;
+        const strLen = parseInt(sessionData.substring(pos, lenEnd), 10);
+        const quoteStart = lenEnd + 1;
+        if (sessionData[quoteStart] !== '"') break;
+        value = sessionData.substr(quoteStart + 1, strLen);
+        pos = quoteStart + 1 + strLen + 2; // skip closing quote and semicolon
+      } else if (type === "i") {
+        const end = sessionData.indexOf(";", pos);
+        if (end === -1) break;
+        value = parseInt(sessionData.substring(pos, end), 10);
+        pos = end + 1;
+      } else if (type === "b") {
+        const end = sessionData.indexOf(";", pos);
+        if (end === -1) break;
+        value = sessionData.substring(pos, end) === "1";
+        pos = end + 1;
+      } else if (type === "N") {
+        // NULL value format: N; (no length marker)
+        const end = sessionData.indexOf(";", typePos);
+        pos = end === -1 ? sessionData.length : end + 1;
+        value = null;
+      } else {
+        // Unsupported type
+        break;
       }
+
+      parsed[key] = value;
     }
 
-    console.log("Parsed session data:", parsed);
     return parsed;
   } catch (error) {
     console.error("Error parsing PHP session:", error);
@@ -97,13 +125,15 @@ async function authenticateSocket(socket, next) {
     if (token) {
       try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        if (decoded.role === "ADMIN") {
-          socket.userId = decoded.userId;
-          socket.userRole = "ADMIN";
-          socket.userEmail = decoded.email;
-          console.log("Admin authenticated via JWT:", socket.userEmail);
-          return next();
+        if (decoded.role !== "ADMIN") {
+          return next(new Error("Unauthorized JWT role"));
         }
+
+        socket.userId = decoded.userId;
+        socket.userRole = "ADMIN";
+        socket.userEmail = decoded.email;
+        console.log("Admin authenticated via JWT:", socket.userEmail);
+        return next();
       } catch (jwtError) {
         console.log("Invalid JWT:", jwtError.message);
         return next(new Error("Invalid JWT token"));
@@ -112,21 +142,18 @@ async function authenticateSocket(socket, next) {
 
     const sessionId = getSessionIdFromCookie(cookieString);
     
-    if (!sessionId) {
-      console.log("No session ID found");
-      return next(new Error("No session ID found"));
-    }
-
-    const user = await verifyPHPSession(sessionId);
-    
-    if (user) {
-      socket.userId = user.user_id;
-      socket.userRole = user.role;
-      socket.userEmail = user.email;
-      socket.storeId = user.store_id || null;
+    if (sessionId) {
+      const user = await verifyPHPSession(sessionId);
       
-      console.log(`${user.role} authenticated:`, user.email, "ID:", user.user_id);
-      return next();
+      if (user) {
+        socket.userId = user.user_id;
+        socket.userRole = user.role;
+        socket.userEmail = user.email;
+        socket.storeId = user.store_id || null;
+        
+        console.log(`${user.role} authenticated via PHP session:`, user.email);
+        return next();
+      }
     }
 
     console.log("Authentication failed - no valid session");
@@ -134,6 +161,37 @@ async function authenticateSocket(socket, next) {
   } catch (error) {
     console.error("Socket authentication error:", error);
     return next(new Error("Authentication failed"));
+  }
+}
+
+async function authenticateSessionFastify(request, reply) {
+  try {
+    const cookieString = request.headers.cookie;
+    const sessionId = getSessionIdFromCookie(cookieString);
+
+    if (!sessionId) {
+      return reply.code(401).send({
+        success: false,
+        message: "Authentication required",
+      });
+    }
+
+    const user = await verifyPHPSession(sessionId);
+
+    if (!user) {
+      return reply.code(401).send({
+        success: false,
+        message: "Invalid session",
+      });
+    }
+
+    request.user = user;
+  } catch (error) {
+    console.error("Session authentication error:", error);
+    return reply.code(401).send({
+      success: false,
+      message: "Authentication failed",
+    });
   }
 }
 
@@ -195,7 +253,9 @@ function generateAdminToken(user) {
 
 export {
   authenticateSocket,
+  authenticateSessionFastify,
   authenticateRequest,
   generateAdminToken,
   verifyPHPSession,
+  getSessionIdFromCookie,
 };

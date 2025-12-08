@@ -169,6 +169,15 @@ function renderStoreInfo() {
     month: "long",
   });
   document.getElementById("joinDate").textContent = joinDate;
+
+  const chatBtn = document.getElementById("storeChatButton");
+  if (chatBtn) {
+    const params = new URLSearchParams({
+      store: storeData.store_id,
+      storeName: storeData.store_name,
+    });
+    chatBtn.href = `/chat?${params.toString()}`;
+  }
 }
 
 function createLoadingSkeleton(count = 12) {

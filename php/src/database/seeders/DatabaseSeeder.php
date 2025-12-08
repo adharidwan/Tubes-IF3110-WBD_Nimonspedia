@@ -58,11 +58,59 @@ class DatabaseSeeder {
         return $words[array_rand($words)];
     }
 
+    private function truncateTables() {
+        echo "[TRUNCATE] Clearing existing data...\n";
+        
+        // Disable foreign key checks temporarily
+        $this->conn->exec("SET session_replication_role = 'replica';");
+        
+        $tables = [
+            'auction_bids',
+            'auctions',
+            'order_items',
+            'orders',
+            'cart_items',
+            'category_items',
+            'products',
+            'categories',
+            'stores',
+            'users',
+            'user_feature_access',
+            'chat_messages',
+            'chat_rooms'
+        ];
+        
+        foreach ($tables as $table) {
+            $this->conn->exec("TRUNCATE TABLE $table RESTART IDENTITY CASCADE;");
+        }
+        
+        // Re-enable foreign key checks
+        $this->conn->exec("SET session_replication_role = 'origin';");
+        
+        echo "[TRUNCATE] Tables cleared successfully!\n\n";
+    }
+
+    private function seedFeatureFlags() {
+        echo "[FEATURE FLAGS] Seeding global feature flags...\n";
+        $sql = "
+            INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason) VALUES
+                (NULL, 'checkout_enabled', TRUE, NULL),
+                (NULL, 'chat_enabled', TRUE, NULL),
+                (NULL, 'auction_enabled', TRUE, NULL)
+            ON CONFLICT (user_id, feature_name) DO NOTHING;
+        ";
+        $this->conn->exec($sql);
+        echo "[FEATURE FLAGS] Done.\n";
+    }
+
     public function run() {
         echo "[SEEDING] Starting database seeding...\n\n";
 
         try {
             $this->conn->beginTransaction();
+            
+            $this->truncateTables();
+            $this->seedFeatureFlags();
 
             $userIds = $this->seedUsers(20);
             $storeIds = $this->seedStores($userIds['sellers']);
@@ -563,3 +611,10 @@ echo "[CREDENTIALS] Test Login Credentials:\n";
 echo "   Buyer:  buyer1@test.com / Password123!\n";
 echo "   Seller: seller1@test.com / Password123!\n";
 echo "════════════════════════════════════════════\n\n";
+
+// Run seeder if this file is executed directly
+if (php_sapi_name() === 'cli' && basename(__FILE__) === basename($_SERVER['PHP_SELF'])) {
+    require_once __DIR__ . '/../../bootstrap/app.php';
+    $seeder = new DatabaseSeeder();
+    $seeder->run();
+}

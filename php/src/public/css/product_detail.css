@@ -237,11 +237,39 @@
   font-size: 18px;
   font-weight: 700;
   color: #333;
+  appearance: textfield;
 }
 
 .action-buttons {
   display: flex;
   gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.btn-chat-seller {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid #d0e1ff;
+  background: linear-gradient(135deg, #e9f1ff, #f7fbff);
+  color: #0b5ed7;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-chat-seller svg {
+  stroke: #0b5ed7;
+}
+
+.btn-chat-seller:hover {
+  background: #d8e8ff;
+  border-color: #0b5ed7;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(11, 94, 215, 0.18);
 }
 
 .btn-add-cart {
@@ -348,6 +376,7 @@
 
 .quantity-input {
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* Store Description */

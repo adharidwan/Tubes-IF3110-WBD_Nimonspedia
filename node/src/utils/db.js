@@ -1,20 +1,16 @@
-import pg from 'pg';
-const { Pool } = pg;
+import pkg from "pg";
+const { Pool } = pkg;
+
+const connectionString = process.env.DATABASE_URL || "postgresql://postgres:postgres@db:5432/nimonspedia";
 
 const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  database: process.env.DB_NAME || 'nimonspedia',
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || 'postgres',
+  connectionString,
 });
 
-pool.on('connect', () => {
-  console.log('Database connected');
+pool.on("error", (err) => {
+  console.error("Unexpected PG error:", err);
 });
 
-pool.on('error', (err) => {
-  console.error('Unexpected database error:', err);
-});
-
-export default pool;
+export default {
+  query: (text, params) => pool.query(text, params),
+};

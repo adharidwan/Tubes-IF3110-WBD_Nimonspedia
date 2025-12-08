@@ -19,6 +19,9 @@ spl_autoload_register(function ($class) {
 
 require_once __DIR__ . '/../config/database.php';
 
+use App\Helpers\Session;
+
+// Load .env file if not in environment
 if (!getenv('REDIS_HOST')) {
     $envFile = __DIR__ . '/../../.env';
     if (file_exists($envFile)) {
@@ -39,33 +42,35 @@ if (!getenv('REDIS_HOST')) {
     }
 }
 
-try {
-    $redisHandler = new \App\Helpers\RedisSessionHandler();
-    session_set_save_handler($redisHandler, true);
-    error_log("Redis session handler registered");
-} catch (Exception $e) {
-    error_log("Redis session handler failed: " . $e->getMessage());
-    error_log("Falling back to file-based sessions");
+// Only setup session for web requests, not CLI
+if (php_sapi_name() !== 'cli') {
+    try {
+        $redisHandler = new \App\Helpers\RedisSessionHandler();
+        session_set_save_handler($redisHandler, true);
+        error_log("Redis session handler registered");
+    } catch (Exception $e) {
+        error_log("Redis session handler failed: " . $e->getMessage());
+        error_log("Falling back to file-based sessions");
+    }
+
+    $sessionLifetime = (int) (getenv('PHP_SESSION_LIFETIME') ?: 3600);
+
+    ini_set('session.gc_maxlifetime', $sessionLifetime);
+    ini_set('session.cookie_lifetime', $sessionLifetime);
+
+    session_set_cookie_params([
+        'lifetime' => $sessionLifetime,
+        'path' => '/',
+        'domain' => '',
+        'secure' => false,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+
+    session_name('PHPSESSID');
+    
+    Session::start();
 }
-
-$sessionLifetime = (int) (getenv('PHP_SESSION_LIFETIME') ?: 3600);
-
-ini_set('session.gc_maxlifetime', $sessionLifetime);
-ini_set('session.cookie_lifetime', $sessionLifetime);
-
-session_set_cookie_params([
-    'lifetime' => $sessionLifetime,
-    'path' => '/',
-    'domain' => '',
-    'secure' => false,
-    'httponly' => true,
-    'samesite' => 'Lax'
-]);
-
-session_name('PHPSESSID');
-
-use App\Helpers\Session;
-Session::start();
 
 if (getenv('APP_ENV') === 'development') {
     error_reporting(E_ALL);

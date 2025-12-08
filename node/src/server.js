@@ -1,11 +1,11 @@
 import "dotenv/config";
 import Fastify from "fastify";
 import fastifyCors from "@fastify/cors";
-import { createServer } from "http";
 import { Server as SocketIO } from "socket.io";
 import registerSocketHandlers from "./plugins/socket.js";
 import { authenticateSocket } from "./middleware/auth.js";
 import redisClient from "./utils/redis.js";
+import chatRoutes from "./modules/chat/chat.routes.js";
 
 const fastify = Fastify({
   logger: process.env.NODE_ENV === "development",
@@ -16,9 +16,11 @@ fastify.register(fastifyCors, {
   credentials: true,
 });
 
+fastify.register(chatRoutes, { prefix: "/api/chat" });
+
 fastify.get("/health", async (request, reply) => {
   const redisStatus = redisClient.isReady ? "connected" : "disconnected";
-  
+
   return {
     status: "ok",
     timestamp: new Date().toISOString(),
@@ -27,9 +29,7 @@ fastify.get("/health", async (request, reply) => {
   };
 });
 
-const httpServer = createServer(fastify.server);
-
-const io = new SocketIO(httpServer, {
+const io = new SocketIO(fastify.server, {
   cors: {
     origin: process.env.CORS_ORIGIN || "http://localhost:8080",
     credentials: true,
@@ -46,12 +46,17 @@ process.on("SIGTERM", async () => {
 });
 
 const PORT = process.env.PORT || 3000;
-httpServer.listen(PORT, "0.0.0.0", (err) => {
-  if (err) {
-    console.error("Failed to start server:", err);
+
+async function start() {
+  try {
+    await fastify.listen({ port: PORT, host: "0.0.0.0" });
+    console.log(`Node.js server running on port ${PORT}`);
+    console.log(`WebSocket server ready`);
+    console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
+  } catch (error) {
+    console.error("Server failed to start:", error);
     process.exit(1);
   }
-  console.log(`Node.js server running on port ${PORT}`);
-  console.log(`WebSocket server ready`);
-  console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
-});
+}
+
+start();
