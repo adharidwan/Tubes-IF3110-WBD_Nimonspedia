@@ -75,6 +75,7 @@ class DatabaseSeeder {
             'categories',
             'stores',
             'users',
+            'user_feature_access',
             'chat_messages',
             'chat_rooms'
         ];
@@ -89,6 +90,19 @@ class DatabaseSeeder {
         echo "[TRUNCATE] Tables cleared successfully!\n\n";
     }
 
+    private function seedFeatureFlags() {
+        echo "[FEATURE FLAGS] Seeding global feature flags...\n";
+        $sql = "
+            INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason) VALUES
+                (NULL, 'checkout_enabled', TRUE, NULL),
+                (NULL, 'chat_enabled', TRUE, NULL),
+                (NULL, 'auction_enabled', TRUE, NULL)
+            ON CONFLICT (user_id, feature_name) DO NOTHING;
+        ";
+        $this->conn->exec($sql);
+        echo "[FEATURE FLAGS] Done.\n";
+    }
+
     public function run() {
         echo "[SEEDING] Starting database seeding...\n\n";
 
@@ -96,6 +110,7 @@ class DatabaseSeeder {
             $this->conn->beginTransaction();
             
             $this->truncateTables();
+            $this->seedFeatureFlags();
 
             $userIds = $this->seedUsers(20);
             $storeIds = $this->seedStores($userIds['sellers']);
