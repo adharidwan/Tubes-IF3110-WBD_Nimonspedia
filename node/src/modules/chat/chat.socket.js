@@ -43,6 +43,18 @@ export default function chatHandlers(io, socket) {
     socket.join(getStorePreviewRoom(socket.storeId));
   }
 
+  const broadcastStatus = (online) => {
+    io.emit("user_status", {
+      user_id: socket.userId,
+      role: socket.userRole,
+      store_id: socket.storeId || null,
+      online,
+    });
+  };
+
+  // Notify global presence
+  broadcastStatus(true);
+
   function leaveRoom(storeId, buyerId) {
     const roomName = getRoomName(storeId, buyerId);
     if (joinedRooms.has(roomName)) {
@@ -252,5 +264,6 @@ export default function chatHandlers(io, socket) {
         role: socket.userRole,
       });
     }
+    broadcastStatus(false);
   });
 }

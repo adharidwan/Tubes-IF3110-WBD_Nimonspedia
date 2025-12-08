@@ -956,7 +956,24 @@ a {
     align-items: center;
     gap: 10px;
   }
-
+  .nav-auction {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-chat {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
   .profile-dropdown {
     width: 100%;
   }

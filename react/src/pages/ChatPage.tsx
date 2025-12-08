@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { chatApi, type ChatRoom, type ChatMessage, type Store } from "../api/chatApi";
 import { useChatSocket } from "../hooks/useChatSocket";
 import BuyerNavbar from "../components/BuyerNavbar";
@@ -25,6 +25,7 @@ export default function ChatPage() {
   const [availableStores, setAvailableStores] = useState<Store[]>([]);
   const [searchStores, setSearchStores] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSellerMenuOpen, setIsSellerMenuOpen] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [toasts, setToasts] = useState<Array<{ id: string; type: "success" | "error"; message: string }>>([]);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -40,6 +41,15 @@ export default function ChatPage() {
   const lastLoadOlderRef = useRef<number>(0);
   const joinedRoomsRef = useRef<Set<string>>(new Set());
   const markAsReadFnRef = useRef<(() => void) | null>(null);
+  const [showProductModal, setShowProductModal] = useState(false);
+  const [productIdInput, setProductIdInput] = useState("");
+  const [productSearch, setProductSearch] = useState("");
+  const [productOptions, setProductOptions] = useState<
+    Array<{ product_id: number; product_name: string; main_image_path?: string | null; price?: number | null }>
+  >([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
+  const [buyerOnlineMap, setBuyerOnlineMap] = useState<Record<number, boolean>>({});
+  const [storeOnlineMap, setStoreOnlineMap] = useState<Record<number, boolean>>({});
 
   const pushToast = useCallback((type: "success" | "error", message: string) => {
     const id = `${Date.now()}`;
@@ -58,8 +68,8 @@ export default function ChatPage() {
   const sanitize = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 
-  const CheckIcon = ({ read }: { read: boolean }) => {
-    if (!read) {
+  const CheckIcon = ({ status }: { status: "sent" | "delivered" | "read" }) => {
+    if (status === "sent") {
       return (
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -74,6 +84,24 @@ export default function ChatPage() {
         </svg>
       );
     }
+
+    if (status === "delivered") {
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          className="w-4 h-4 text-gray-300"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round">
+          <path d="M3 13l4 4L15 5" />
+          <path d="M9 13l4 4L21 5" />
+        </svg>
+      );
+    }
+
     return (
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -88,6 +116,16 @@ export default function ChatPage() {
         <path d="M9 13l4 4L21 5" />
       </svg>
     );
+  };
+
+  const getMessageStatus = (msg: ChatMessage): "sent" | "delivered" | "read" => {
+    if (msg.sender_id !== user?.user_id) return "read";
+    if (msg.is_read) return "read";
+
+    const counterpartOnline =
+      user?.role === "BUYER" ? storeOnlineMap[msg.store_id] ?? false : buyerOnlineMap[msg.buyer_id] ?? false;
+
+    return counterpartOnline ? "delivered" : "sent";
   };
 
   const refreshRooms = useCallback(async () => {
@@ -180,6 +218,15 @@ export default function ChatPage() {
             )
           );
         }
+
+        // Update global online map from activity
+        if (message.sender_id !== user?.user_id) {
+          if (user?.role === "BUYER") {
+            setStoreOnlineMap((prev) => ({ ...prev, [message.store_id]: true }));
+          } else {
+            setBuyerOnlineMap((prev) => ({ ...prev, [message.buyer_id]: true }));
+          }
+        }
       },
       // markActiveRoomAsRead is declared later; exclude to avoid TDZ
       [user, activeRoom]
@@ -217,9 +264,18 @@ export default function ChatPage() {
 
           return updated.sort((a, b) => new Date(b.last_message_at || 0).getTime() - new Date(a.last_message_at || 0).getTime());
         });
+
+        // Update global online map from preview (activity)
+        if (message.sender_id !== user?.user_id) {
+          if (user?.role === "BUYER") {
+            setStoreOnlineMap((prev) => ({ ...prev, [message.store_id]: true }));
+          } else {
+            setBuyerOnlineMap((prev) => ({ ...prev, [message.buyer_id]: true }));
+          }
+        }
       },
       // markActiveRoomAsRead is declared later; exclude to avoid TDZ
-      [activeRoom, refreshRooms, user?.user_id]
+      [activeRoom, refreshRooms, user?.user_id, user?.role]
     ),
 
     onMessageSent: useCallback((data: { temp_id: string; success: boolean }) => {
@@ -236,7 +292,8 @@ export default function ChatPage() {
         ) {
           return;
         }
-        setIsTyping({ userId: data.user_id, name: data.user_name || "Pengguna" });
+        const otherName = user?.role === "BUYER" ? activeRoom.store_name ?? "Pengguna" : activeRoom.buyer_name ?? "Pengguna";
+        setIsTyping({ userId: data.user_id, name: otherName });
         // Auto-clear typing indicator after 3s in case stop_typing not received
         if (typingDisplayTimeoutRef.current) clearTimeout(typingDisplayTimeoutRef.current);
         typingDisplayTimeoutRef.current = setTimeout(() => {
@@ -297,6 +354,23 @@ export default function ChatPage() {
       [activeRoom]
     ),
 
+    onUserStatus: useCallback(
+      (payload: { user_id: number; role: string; store_id: number | null; online: boolean }) => {
+        if (payload.role === "BUYER") {
+          setBuyerOnlineMap((prev) => ({ ...prev, [payload.user_id]: payload.online }));
+          if (!payload.online && activeRoom && payload.user_id === activeRoom.buyer_id && user?.role === "SELLER") {
+            setOtherOnline(false);
+          }
+        } else if (payload.role === "SELLER" && payload.store_id) {
+          setStoreOnlineMap((prev) => ({ ...prev, [payload.store_id!]: payload.online }));
+          if (!payload.online && activeRoom && payload.store_id === activeRoom.store_id && user?.role === "BUYER") {
+            setOtherOnline(false);
+          }
+        }
+      },
+      [activeRoom, user?.role]
+    ),
+
     onError: useCallback((error: { message: string }) => {
       console.error("Chat error:", error);
       alert(error.message);
@@ -313,7 +387,7 @@ export default function ChatPage() {
     ),
   };
 
-  const { joinRoom, sendMessage, sendTyping, sendStopTyping, markAsRead } = useChatSocket(socketEvents);
+  const { joinRoom, sendMessage, sendTyping, sendStopTyping, markAsRead } = useChatSocket(socketEvents, !!user);
 
   useEffect(() => {
     markAsReadFnRef.current = markAsRead;
@@ -328,7 +402,14 @@ export default function ChatPage() {
         room.store_id === activeRoom.store_id && room.buyer_id === activeRoom.buyer_id ? { ...room, unread_count: 0 } : room
       )
     );
-  }, [activeRoom, markAsRead]);
+
+    // Mark local delivered/read maps for current room
+    if (user?.role === "BUYER") {
+      setStoreOnlineMap((prev) => ({ ...prev, [activeRoom.store_id]: true }));
+    } else {
+      setBuyerOnlineMap((prev) => ({ ...prev, [activeRoom.buyer_id]: true }));
+    }
+  }, [activeRoom, markAsRead, user?.role]);
 
   // Fetch user info
   useEffect(() => {
@@ -382,6 +463,15 @@ export default function ChatPage() {
     fetchUser();
   }, []);
 
+  // Reset online indicators when user is not authenticated
+  useEffect(() => {
+    if (!user) {
+      setBuyerOnlineMap({});
+      setStoreOnlineMap({});
+      setOtherOnline(false);
+    }
+  }, [user]);
+
   // Handle store query parameter
   useEffect(() => {
     if (!user || user.role !== "BUYER") return;
@@ -412,6 +502,14 @@ export default function ChatPage() {
   useEffect(() => {
     refreshRooms();
   }, [refreshRooms]);
+
+  const counterpartOnline = useMemo(() => {
+    if (!activeRoom || !user) return false;
+    const globalOnline =
+      user.role === "BUYER" ? storeOnlineMap[activeRoom.store_id] ?? false : buyerOnlineMap[activeRoom.buyer_id] ?? false;
+    // If sedang satu room, otherOnline sudah true; gunakan OR agar status online tidak hanya bergantung room
+    return globalOnline || otherOnline;
+  }, [activeRoom, user, storeOnlineMap, buyerOnlineMap, otherOnline]);
 
   // Load messages when room changes (socket history handles main load)
   useEffect(() => {
@@ -577,6 +675,13 @@ export default function ChatPage() {
     const file = e.target.files?.[0];
     if (!file || !activeRoom || !user) return;
 
+    // Basic size guard to avoid 413
+    const maxSizeMb = 2.5;
+    if (file.size > maxSizeMb * 1024 * 1024) {
+      pushToast("error", `Ukuran gambar maksimum ${maxSizeMb}MB`);
+      return;
+    }
+
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -603,6 +708,7 @@ export default function ChatPage() {
 
       setMessages((prev) => [...prev, optimisticMessage]);
 
+      // Langsung kirim base64 via socket (fallback tanpa endpoint upload)
       sendMessage({
         message_type: "image",
         content: dataUrl,
@@ -616,10 +722,13 @@ export default function ChatPage() {
     }
   };
 
-  const handleSendProduct = async () => {
+  const submitProductPreview = async () => {
     if (!activeRoom || !user) return;
-    const productId = prompt("Masukkan ID produk untuk preview:");
-    if (!productId) return;
+    const productId = productIdInput.trim();
+    if (!productId) {
+      pushToast("error", "ID produk wajib diisi");
+      return;
+    }
 
     try {
       const res = await fetch(`/api/products/${productId}`, { credentials: "include" });
@@ -659,10 +768,51 @@ export default function ChatPage() {
         product_id: p.product_id,
       });
 
+      setShowProductModal(false);
+      setProductIdInput("");
       pushToast("success", "Preview produk dikirim");
     } catch (error) {
       console.error("Failed to attach product:", error);
       pushToast("error", "Gagal melampirkan produk");
+    }
+  };
+
+  const handleSendProduct = () => {
+    setProductIdInput("");
+    setProductSearch("");
+    setShowProductModal(true);
+    if (activeRoom?.store_id) {
+      fetchProducts(activeRoom.store_id, "");
+    }
+  };
+
+  const fetchProducts = async (storeId: number, search: string) => {
+    try {
+      setIsLoadingProducts(true);
+      const params = new URLSearchParams();
+      params.append("store_id", storeId.toString());
+      if (search) params.append("search", search);
+      const res = await fetch(`/api/products?${params.toString()}`, { credentials: "include" });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        setProductOptions(
+          data.data.map(
+            (p: { product_id: number; product_name: string; main_image_path?: string | null; price?: number | null }) => ({
+              product_id: p.product_id,
+              product_name: p.product_name,
+              main_image_path: p.main_image_path,
+              price: p.price,
+            })
+          )
+        );
+      } else {
+        setProductOptions([]);
+      }
+    } catch (error) {
+      console.error("Failed to fetch products:", error);
+      setProductOptions([]);
+    } finally {
+      setIsLoadingProducts(false);
     }
   };
 
@@ -720,26 +870,37 @@ export default function ChatPage() {
     if (!user) return null;
     if (user.role === "SELLER") {
       return (
-        <nav className="w-full bg-white border-b border-gray-200">
-          <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <nav className="w-full bg-white border-b border-gray-200 sticky top-0 z-40">
+          <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <a href="/seller/dashboard" className="flex items-center gap-2">
               <img src="http://localhost:8080/image/logo.png" alt="Logo" className="w-9 h-9" />
               <span className="font-semibold text-gray-800">Seller Center</span>
             </a>
-            <div className="flex items-center gap-4 text-sm font-medium text-gray-700">
-              <a href="/seller/dashboard" className="hover:text-blue-600">
+            <button
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-gray-200 text-gray-700"
+              onClick={() => setIsSellerMenuOpen((prev) => !prev)}
+              aria-label="Buka menu">
+              ☰
+            </button>
+            <div
+              className={`text-sm font-medium text-gray-700 ${
+                isSellerMenuOpen
+                  ? "flex flex-col gap-3 px-4 py-3 absolute left-0 right-0 top-[64px] bg-white border-b border-gray-200 shadow"
+                  : "hidden"
+              } md:static md:flex md:flex-row md:items-center md:gap-4 md:px-0 md:py-0 md:bg-transparent md:border-none md:shadow-none`}>
+              <a href="/seller/dashboard" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
                 Dashboard
               </a>
-              <a href="/seller/products" className="hover:text-blue-600">
+              <a href="/seller/products" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
                 Produk
               </a>
-              <a href="/seller/orders" className="hover:text-blue-600">
+              <a href="/seller/orders" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
                 Orders
               </a>
-              <a href="/seller/profile" className="hover:text-blue-600">
+              <a href="/seller/profile" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
                 Profil & Toko
               </a>
-              <a href="/chat" className="text-blue-600 font-semibold">
+              <a href="/chat" className="text-blue-600 font-semibold" onClick={() => setIsSellerMenuOpen(false)}>
                 Chat
               </a>
             </div>
@@ -896,8 +1057,8 @@ export default function ChatPage() {
                     <h3 className="text-lg font-semibold text-gray-800">
                       {user.role === "BUYER" ? activeRoom.store_name : activeRoom.buyer_name}
                     </h3>
-                    <div className={`text-sm ${otherOnline ? "text-green-600" : "text-gray-400"}`}>
-                      {otherOnline ? "Online" : "Offline"}
+                    <div className={`text-sm ${counterpartOnline ? "text-green-600" : "text-gray-400"}`}>
+                      {counterpartOnline ? "Online" : "Offline"}
                     </div>
                   </div>
                 </div>
@@ -941,7 +1102,7 @@ export default function ChatPage() {
                               className={`mt-1 flex items-center gap-1 text-xs opacity-80 ${
                                 msg.sender_id === user.user_id ? "text-blue-50 justify-end" : "text-gray-500 justify-start"
                               }`}>
-                              {msg.sender_id === user.user_id && <CheckIcon read={msg.is_read} />}
+                              {msg.sender_id === user.user_id && <CheckIcon status={getMessageStatus(msg)} />}
                               <span>
                                 {new Date(msg.created_at).toLocaleTimeString("id-ID", {
                                   hour: "2-digit",
@@ -1043,6 +1204,76 @@ export default function ChatPage() {
                 className="inline-flex items-center px-4 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50"
                 onClick={() => setShowNewChatModal(false)}>
                 Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product Preview Modal */}
+      {showProductModal && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+          onClick={() => setShowProductModal(false)}>
+          <div
+            className="bg-white rounded-xl w-full max-w-md max-h-[80vh] overflow-auto p-5"
+            onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-gray-800">Kirim Preview Produk</h3>
+            <p className="text-sm text-gray-500 mt-1">Cari produk di toko ini atau masukkan ID produk.</p>
+            <input
+              type="text"
+              value={productSearch}
+              onChange={(e) => {
+                setProductSearch(e.target.value);
+                if (activeRoom?.store_id) fetchProducts(activeRoom.store_id, e.target.value);
+              }}
+              placeholder="Cari produk..."
+              className="mt-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <div className="mt-2 max-h-48 overflow-y-auto border border-gray-100 rounded-lg">
+              {isLoadingProducts ? (
+                <div className="p-3 text-sm text-gray-500">Memuat produk...</div>
+              ) : productOptions.length === 0 ? (
+                <div className="p-3 text-sm text-gray-500">Produk tidak ditemukan</div>
+              ) : (
+                productOptions.map((p) => (
+                  <button
+                    key={p.product_id}
+                    className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center gap-3"
+                    onClick={() => {
+                      setProductIdInput(String(p.product_id));
+                      setProductSearch(p.product_name || "");
+                    }}>
+                    <img
+                      src={productImageUrl(p.main_image_path)}
+                      alt={p.product_name}
+                      className="w-10 h-10 rounded-lg object-cover"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-gray-800 truncate">{p.product_name}</div>
+                      <div className="text-xs text-gray-500">Rp {p.price?.toLocaleString("id-ID") || "-"}</div>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+            <input
+              type="text"
+              value={productIdInput}
+              onChange={(e) => setProductIdInput(e.target.value)}
+              placeholder="Atau masukkan ID Produk"
+              className="mt-3 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                className="inline-flex items-center px-4 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                onClick={() => setShowProductModal(false)}>
+                Batal
+              </button>
+              <button
+                className="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+                onClick={submitProductPreview}>
+                Kirim
               </button>
             </div>
           </div>

@@ -10,12 +10,13 @@ type SocketEvents = {
   onMessagesRead: (data: { user_id: number; role: string; store_id: number; buyer_id: number }) => void;
   onPresence?: (payload: { store_id: number; buyer_id: number; has_other: boolean }) => void;
   onHistory?: (payload: { store_id: number; buyer_id: number; messages: ChatMessage[] }) => void;
+  onUserStatus?: (payload: { user_id: number; role: string; store_id: number | null; online: boolean }) => void;
   onUserJoined?: (data: any) => void;
   onUserLeft?: (data: any) => void;
   onError?: (data: { message: string }) => void;
 };
 
-export function useChatSocket(events: SocketEvents) {
+export function useChatSocket(events: SocketEvents, enabled = true) {
   const [isConnected, setIsConnected] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const currentRoom = useRef<{ store_id: number; buyer_id: number } | null>(null);
@@ -27,6 +28,18 @@ export function useChatSocket(events: SocketEvents) {
   }, [events]);
 
   useEffect(() => {
+    // Disconnect when disabled (e.g., user not authenticated)
+    if (!enabled) {
+      if (socketRef.current) {
+        socketRef.current.removeAllListeners();
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+      currentRoom.current = null;
+      setIsConnected(false);
+      return;
+    }
+
     // Only create socket once
     if (socketRef.current) return;
 
@@ -73,11 +86,16 @@ export function useChatSocket(events: SocketEvents) {
       eventsRef.current.onError?.(data);
     });
 
+    socket.on("user_status", (payload) => {
+      eventsRef.current.onUserStatus?.(payload);
+    });
+
     return () => {
       socket.removeAllListeners();
       socket.disconnect();
+      socketRef.current = null;
     };
-  }, []);
+  }, [enabled]);
 
   const joinRoom = (store_id: number, buyer_id: number) => {
     // leave previous room to avoid receiving other rooms' events

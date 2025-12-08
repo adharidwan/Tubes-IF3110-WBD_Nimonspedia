@@ -140,7 +140,7 @@ export const chatApi = {
   /**
    * Upload image for chat
    */
-  async uploadImage(file: File): Promise<{ success: boolean; data: { image_url: string } }> {
+  async uploadImage(file: File): Promise<{ success: boolean; data?: { image_url: string }; message?: string }> {
     const formData = new FormData();
     formData.append("image", file);
 
@@ -149,6 +149,16 @@ export const chatApi = {
       credentials: "include",
       body: formData,
     });
+
+    const contentType = res.headers.get("content-type") || "";
+    if (!res.ok) {
+      return { success: false, message: `Upload gagal (${res.status})` };
+    }
+
+    if (!contentType.includes("application/json")) {
+      return { success: false, message: "Upload gagal: respons tidak valid" };
+    }
+
     return res.json();
   },
 };
