@@ -62,7 +62,7 @@ async function verifyPHPSession(sessionId) {
   try {
     const sessionKey = `sess:${sessionId}`;
     console.log("Looking for session key:", sessionKey);
-    
+
     const sessionData = await redisClient.get(sessionKey);
 
     if (!sessionData) {
@@ -141,16 +141,16 @@ async function authenticateSocket(socket, next) {
     }
 
     const sessionId = getSessionIdFromCookie(cookieString);
-    
+
     if (sessionId) {
       const user = await verifyPHPSession(sessionId);
-      
+
       if (user) {
         socket.userId = user.user_id;
         socket.userRole = user.role;
         socket.userEmail = user.email;
         socket.storeId = user.store_id || null;
-        
+
         console.log(`${user.role} authenticated via PHP session:`, user.email);
         return next();
       }
@@ -186,6 +186,7 @@ async function authenticateSessionFastify(request, reply) {
     }
 
     request.user = user;
+    return;
   } catch (error) {
     console.error("Session authentication error:", error);
     return reply.code(401).send({
