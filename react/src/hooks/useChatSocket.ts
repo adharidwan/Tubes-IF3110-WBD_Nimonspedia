@@ -7,6 +7,7 @@ type SocketEvents = {
   onTyping: (data: { user_id: number; user_name?: string; role: string }) => void;
   onStopTyping: (data: { user_id: number; role: string }) => void;
   onMessagesRead: (data: { user_id: number; role: string; store_id: number; buyer_id: number }) => void;
+  onPresence?: (payload: { store_id: number; buyer_id: number; has_other: boolean }) => void;
   onHistory?: (payload: { store_id: number; buyer_id: number; messages: ChatMessage[] }) => void;
   onUserJoined?: (data: any) => void;
   onUserLeft?: (data: any) => void;
@@ -49,7 +50,11 @@ export function useChatSocket(events: SocketEvents) {
     });
 
     socket.on("typing", (data) => eventsRef.current.onTyping(data));
+    socket.on("stop_typing", (data) => eventsRef.current.onStopTyping?.(data));
     socket.on("read_receipt", (data) => eventsRef.current.onMessagesRead(data));
+    socket.on("user_joined", (data) => eventsRef.current.onUserJoined?.(data));
+    socket.on("user_left", (data) => eventsRef.current.onUserLeft?.(data));
+    socket.on("room_presence", (data) => eventsRef.current.onPresence?.(data));
 
     socket.on("chat_error", (data) => {
       eventsRef.current.onError?.(data);
@@ -62,11 +67,18 @@ export function useChatSocket(events: SocketEvents) {
   }, []);
 
   const joinRoom = (store_id: number, buyer_id: number) => {
+    // leave previous room to avoid receiving other rooms' events
+    if (currentRoom.current && (currentRoom.current.store_id !== store_id || currentRoom.current.buyer_id !== buyer_id)) {
+      socketRef.current?.emit("leave_chat_room", { ...currentRoom.current });
+    }
     currentRoom.current = { store_id, buyer_id };
     socketRef.current?.emit("join_chat_room", { store_id, buyer_id });
   };
 
   const leaveRoom = () => {
+    if (currentRoom.current) {
+      socketRef.current?.emit("leave_chat_room", { ...currentRoom.current });
+    }
     currentRoom.current = null;
   };
 
@@ -84,7 +96,8 @@ export function useChatSocket(events: SocketEvents) {
   };
 
   const sendStopTyping = () => {
-    // not implemented on server, optional no-op
+    if (!currentRoom.current) return;
+    socketRef.current?.emit("stop_typing", currentRoom.current);
   };
 
   const markAsRead = () => {

@@ -20,6 +20,7 @@ export default function ChatPage() {
   const [isLoadingRooms, setIsLoadingRooms] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isTyping, setIsTyping] = useState<{ userId: number; name: string } | null>(null);
+  const [otherOnline, setOtherOnline] = useState(false);
   const [showNewChatModal, setShowNewChatModal] = useState(false);
   const [availableStores, setAvailableStores] = useState<Store[]>([]);
   const [searchStores, setSearchStores] = useState("");
@@ -45,7 +46,8 @@ export default function ChatPage() {
     }, 3000);
   }, []);
 
-  const storeLogoUrl = (path?: string | null) => (path ? `http://localhost:8080${path}?v=${Date.now()}` : "/default-store.png");
+  const storeLogoUrl = (path?: string | null) =>
+    path ? `http://localhost:8080${path}?v=${Date.now()}` : "http://localhost:8080/image/logo.png";
 
   const productImageUrl = (path?: string | null) =>
     path ? `http://localhost:8080${path}?v=${Date.now()}` : "/default-store.png";
@@ -141,17 +143,32 @@ export default function ChatPage() {
     }, []),
 
     onTyping: useCallback(
-      (data: { user_id: number; user_name?: string; role: string }) => {
-        if (data.user_id !== user?.user_id) {
-          setIsTyping({ userId: data.user_id, name: data.user_name || "Pengguna" });
+      (data: { user_id: number; user_name?: string; role: string; store_id?: number; buyer_id?: number }) => {
+        if (
+          !activeRoom ||
+          data.store_id !== activeRoom.store_id ||
+          data.buyer_id !== activeRoom.buyer_id ||
+          data.user_id === user?.user_id
+        ) {
+          return;
         }
+        setIsTyping({ userId: data.user_id, name: data.user_name || "Pengguna" });
+        // Auto-clear typing indicator after 3s in case stop_typing not received
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(() => {
+          setIsTyping((prev) => (prev?.userId === data.user_id ? null : prev));
+        }, 3000);
       },
-      [user]
+      [activeRoom, user]
     ),
 
-    onStopTyping: useCallback((data: { user_id: number; role: string }) => {
-      setIsTyping((prev) => (prev?.userId === data.user_id ? null : prev));
-    }, []),
+    onStopTyping: useCallback(
+      (data: { user_id: number; role: string; store_id?: number; buyer_id?: number }) => {
+        if (!activeRoom || data.store_id !== activeRoom.store_id || data.buyer_id !== activeRoom.buyer_id) return;
+        setIsTyping((prev) => (prev?.userId === data.user_id ? null : prev));
+      },
+      [activeRoom]
+    ),
 
     onMessagesRead: useCallback(
       (data: { user_id: number; role: string; store_id: number; buyer_id: number }) => {
@@ -162,13 +179,35 @@ export default function ChatPage() {
       [activeRoom, user]
     ),
 
-    onUserJoined: useCallback((data: { user_id: number; role: string }) => {
-      console.log("User joined:", data);
-    }, []),
+    onUserJoined: useCallback(
+      (data: { user_id: number; role: string; store_id?: number; buyer_id?: number }) => {
+        if (!activeRoom || data.store_id !== activeRoom.store_id || data.buyer_id !== activeRoom.buyer_id) return;
+        if (data.user_id !== user?.user_id) {
+          setOtherOnline(true);
+        }
+      },
+      [activeRoom, user]
+    ),
 
-    onUserLeft: useCallback((data: { user_id: number; role: string }) => {
-      console.log("User left:", data);
-    }, []),
+    onUserLeft: useCallback(
+      (data: { user_id: number; role: string; store_id?: number; buyer_id?: number }) => {
+        if (!activeRoom || data.store_id !== activeRoom.store_id || data.buyer_id !== activeRoom.buyer_id) return;
+        if (data.user_id !== user?.user_id) {
+          setOtherOnline(false);
+          setIsTyping((prev) => (prev?.userId === data.user_id ? null : prev));
+        }
+      },
+      [activeRoom, user]
+    ),
+
+    onPresence: useCallback(
+      (payload: { store_id: number; buyer_id: number; has_other: boolean }) => {
+        if (activeRoom && payload.store_id === activeRoom.store_id && payload.buyer_id === activeRoom.buyer_id) {
+          setOtherOnline(payload.has_other);
+        }
+      },
+      [activeRoom]
+    ),
 
     onError: useCallback((error: { message: string }) => {
       console.error("Chat error:", error);
@@ -285,6 +324,7 @@ export default function ChatPage() {
   // Load messages when room changes (socket history handles main load)
   useEffect(() => {
     if (!activeRoom) {
+      leaveRoom();
       currentRoomRef.current = null;
       return;
     }
@@ -558,10 +598,52 @@ export default function ChatPage() {
     return text.length > maxLength ? text.substring(0, maxLength) + "..." : text;
   };
 
+  // Reset presence/typing when leaving room
+  useEffect(() => {
+    setIsTyping(null);
+    if (!activeRoom) {
+      setOtherOnline(false);
+    }
+  }, [activeRoom]);
+
+  const renderNavbar = () => {
+    if (!user) return null;
+    if (user.role === "SELLER") {
+      return (
+        <nav className="w-full bg-white border-b border-gray-200">
+          <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+            <a href="/seller/dashboard" className="flex items-center gap-2">
+              <img src="http://localhost:8080/image/logo.png" alt="Logo" className="w-9 h-9" />
+              <span className="font-semibold text-gray-800">Seller Center</span>
+            </a>
+            <div className="flex items-center gap-4 text-sm font-medium text-gray-700">
+              <a href="/seller/dashboard" className="hover:text-blue-600">
+                Dashboard
+              </a>
+              <a href="/seller/products" className="hover:text-blue-600">
+                Produk
+              </a>
+              <a href="/seller/orders" className="hover:text-blue-600">
+                Orders
+              </a>
+              <a href="/seller/profile" className="hover:text-blue-600">
+                Profil & Toko
+              </a>
+              <a href="/chat" className="text-blue-600 font-semibold">
+                Chat
+              </a>
+            </div>
+          </div>
+        </nav>
+      );
+    }
+    return <BuyerNavbar />;
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <BuyerNavbar />
+        {renderNavbar()}
         <div className="max-w-4xl mx-auto mt-10 bg-white shadow rounded-xl p-6 text-center">
           <h1 className="text-xl font-semibold text-gray-800">Memuat sesi...</h1>
           {authError ? (
@@ -576,12 +658,12 @@ export default function ChatPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <BuyerNavbar />
-      <div className="max-w-6xl mx-auto px-4 py-6">
-        <div className="grid gap-4 md:grid-cols-[320px_1fr]">
+      {renderNavbar()}
+      <div className="max-w-6xl mx-auto px-4 py-6 h-[calc(100vh-140px)]">
+        <div className="grid gap-4 md:grid-cols-[320px_1fr] h-full">
           {/* Sidebar */}
           <div
-            className={`bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col ${
+            className={`bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col h-full overflow-hidden ${
               isSidebarOpen ? "" : "hidden md:flex"
             }`}>
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-200">
@@ -647,9 +729,16 @@ export default function ChatPage() {
                         ? "bg-blue-50"
                         : "hover:bg-gray-50"
                     }`}
-                    onClick={() => setActiveRoom(room)}>
+                    onClick={() => {
+                      setIsTyping(null);
+                      setActiveRoom(room);
+                    }}>
                     <img
-                      src={user.role === "BUYER" ? storeLogoUrl(room.store_logo_path) : "/default-avatar.png"}
+                      src={
+                        user.role === "BUYER"
+                          ? storeLogoUrl(room.store_logo_path)
+                          : "http://localhost:8080/image/logo.png"
+                      }
                       alt="Logo"
                       className="w-12 h-12 rounded-lg object-cover"
                     />
@@ -682,7 +771,7 @@ export default function ChatPage() {
           </div>
 
           {/* Chat Room */}
-          <div className="bg-white border border-gray-200 rounded-xl shadow-sm min-h-[70vh] flex flex-col">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col h-full overflow-hidden">
             {!activeRoom ? (
               <div className="flex-1 flex items-center justify-center text-gray-500 font-medium">
                 Pilih percakapan untuk mulai chat
@@ -691,7 +780,11 @@ export default function ChatPage() {
               <>
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200">
                   <img
-                    src={user.role === "BUYER" ? storeLogoUrl(activeRoom.store_logo_path) : "/default-avatar.png"}
+                    src={
+                      user.role === "BUYER"
+                        ? storeLogoUrl(activeRoom.store_logo_path)
+                        : "http://localhost:8080/image/logo.png"
+                    }
                     alt="Logo"
                     className="w-12 h-12 rounded-lg object-cover"
                   />
@@ -699,8 +792,8 @@ export default function ChatPage() {
                     <h3 className="text-lg font-semibold text-gray-800">
                       {user.role === "BUYER" ? activeRoom.store_name : activeRoom.buyer_name}
                     </h3>
-                    <div className={`text-sm ${isConnected ? "text-green-600" : "text-gray-400"}`}>
-                      {isConnected ? "Online" : "Offline"}
+                    <div className={`text-sm ${otherOnline ? "text-green-600" : "text-gray-400"}`}>
+                      {otherOnline ? "Online" : "Offline"}
                     </div>
                   </div>
                 </div>
@@ -715,7 +808,7 @@ export default function ChatPage() {
                           key={msg.message_id || `temp_${index}`}
                           className={`flex ${msg.sender_id === user.user_id ? "justify-end" : "justify-start"}`}>
                           <div
-                            className={`max-w-[70%] rounded-2xl px-3 py-2 border text-sm ${
+                            className={`max-w-[80%] rounded-2xl px-3 py-2 border text-sm leading-relaxed ${
                               msg.sender_id === user.user_id
                                 ? "bg-blue-600 text-white border-blue-600"
                                 : "bg-white border-gray-200 text-gray-800"
@@ -735,18 +828,23 @@ export default function ChatPage() {
                                 </div>
                               </div>
                             ) : (
-                              <p dangerouslySetInnerHTML={{ __html: sanitize(msg.content) }} />
+                              <p
+                                className="break-words break-all whitespace-pre-wrap"
+                                dangerouslySetInnerHTML={{ __html: sanitize(msg.content) }}
+                              />
                             )}
-                            <span
-                              className={`mt-1 block text-xs opacity-80 ${
-                                msg.sender_id === user.user_id ? "text-blue-50" : "text-gray-500"
+                            <div
+                              className={`mt-1 flex items-center gap-1 text-xs opacity-80 ${
+                                msg.sender_id === user.user_id ? "text-blue-50 justify-end" : "text-gray-500 justify-start"
                               }`}>
-                              {new Date(msg.created_at).toLocaleTimeString("id-ID", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
                               {msg.sender_id === user.user_id && <CheckIcon read={msg.is_read} />}
-                            </span>
+                              <span>
+                                {new Date(msg.created_at).toLocaleTimeString("id-ID", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       ))}

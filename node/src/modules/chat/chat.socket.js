@@ -24,6 +24,22 @@ function validateAccess(socket, storeId, buyerId) {
 }
 
 export default function chatHandlers(io, socket) {
+  const joinedRooms = new Set();
+
+  function leaveRoom(storeId, buyerId) {
+    const roomName = getRoomName(storeId, buyerId);
+    if (joinedRooms.has(roomName)) {
+      socket.leave(roomName);
+      joinedRooms.delete(roomName);
+      socket.to(roomName).emit("user_left", {
+        store_id: storeId,
+        buyer_id: buyerId,
+        user_id: socket.userId,
+        role: socket.userRole,
+      });
+    }
+  }
+
   socket.on("join_chat_room", async (payload = {}) => {
     try {
       const storeId = Number(payload.store_id);
@@ -44,8 +60,34 @@ export default function chatHandlers(io, socket) {
         limit: 50,
       });
 
+      // Leave other joined rooms to prevent cross-room leakage
+      for (const room of Array.from(joinedRooms)) {
+        if (room !== getRoomName(storeId, buyerId)) {
+          const [, sId, bId] = room.split("_");
+          leaveRoom(Number(sId), Number(bId));
+        }
+      }
+
       const roomName = getRoomName(storeId, buyerId);
       socket.join(roomName);
+      joinedRooms.add(roomName);
+
+      // Notify presence
+      socket.to(roomName).emit("user_joined", {
+        store_id: storeId,
+        buyer_id: buyerId,
+        user_id: socket.userId,
+        role: socket.userRole,
+      });
+
+      // Send current presence to self (so client knows if peer already online)
+      const socketsInRoom = await io.in(roomName).allSockets();
+      const hasOther = socketsInRoom.size > 1;
+      socket.emit("room_presence", {
+        store_id: storeId,
+        buyer_id: buyerId,
+        has_other: hasOther,
+      });
 
       socket.emit("chat_history", {
         store_id: storeId,
@@ -68,6 +110,15 @@ export default function chatHandlers(io, socket) {
       console.error("join_chat_room error:", error);
       socket.emit("chat_error", { message: "Gagal masuk room" });
     }
+  });
+
+  socket.on("leave_chat_room", (payload = {}) => {
+    const storeId = Number(payload.store_id);
+    const buyerId = Number(payload.buyer_id);
+    if (!storeId || !buyerId) return;
+    const canAccess = validateAccess(socket, storeId, buyerId);
+    if (!canAccess.ok) return;
+    leaveRoom(storeId, buyerId);
   });
 
   socket.on("send_chat_message", async (payload = {}, callback) => {
@@ -136,6 +187,23 @@ export default function chatHandlers(io, socket) {
     });
   });
 
+  socket.on("stop_typing", (payload = {}) => {
+    const storeId = Number(payload.store_id);
+    const buyerId = Number(payload.buyer_id);
+
+    if (!storeId || !buyerId) return;
+    const canAccess = validateAccess(socket, storeId, buyerId);
+    if (!canAccess.ok) return;
+
+    const roomName = getRoomName(storeId, buyerId);
+    socket.to(roomName).emit("stop_typing", {
+      store_id: storeId,
+      buyer_id: buyerId,
+      user_id: socket.userId,
+      role: socket.userRole,
+    });
+  });
+
   socket.on("mark_read", async (payload = {}) => {
     try {
       const storeId = Number(payload.store_id);
@@ -159,6 +227,20 @@ export default function chatHandlers(io, socket) {
       });
     } catch (error) {
       console.error("mark_read error:", error);
+    }
+  });
+
+  socket.on("disconnect", () => {
+    for (const roomName of joinedRooms) {
+      const parts = roomName.split("_"); // chat_{store}_{buyer}
+      const storeId = Number(parts[1]);
+      const buyerId = Number(parts[2]);
+      socket.to(roomName).emit("user_left", {
+        store_id: storeId,
+        buyer_id: buyerId,
+        user_id: socket.userId,
+        role: socket.userRole,
+      });
     }
   });
 }
