@@ -58,11 +58,44 @@ class DatabaseSeeder {
         return $words[array_rand($words)];
     }
 
+    private function truncateTables() {
+        echo "[TRUNCATE] Clearing existing data...\n";
+        
+        // Disable foreign key checks temporarily
+        $this->conn->exec("SET session_replication_role = 'replica';");
+        
+        $tables = [
+            'auction_bids',
+            'auctions',
+            'order_items',
+            'orders',
+            'cart_items',
+            'category_items',
+            'products',
+            'categories',
+            'stores',
+            'users',
+            'chat_messages',
+            'chat_rooms'
+        ];
+        
+        foreach ($tables as $table) {
+            $this->conn->exec("TRUNCATE TABLE $table RESTART IDENTITY CASCADE;");
+        }
+        
+        // Re-enable foreign key checks
+        $this->conn->exec("SET session_replication_role = 'origin';");
+        
+        echo "[TRUNCATE] Tables cleared successfully!\n\n";
+    }
+
     public function run() {
         echo "[SEEDING] Starting database seeding...\n\n";
 
         try {
             $this->conn->beginTransaction();
+            
+            $this->truncateTables();
 
             $userIds = $this->seedUsers(20);
             $storeIds = $this->seedStores($userIds['sellers']);
@@ -563,3 +596,10 @@ echo "[CREDENTIALS] Test Login Credentials:\n";
 echo "   Buyer:  buyer1@test.com / Password123!\n";
 echo "   Seller: seller1@test.com / Password123!\n";
 echo "════════════════════════════════════════════\n\n";
+
+// Run seeder if this file is executed directly
+if (php_sapi_name() === 'cli' && basename(__FILE__) === basename($_SERVER['PHP_SELF'])) {
+    require_once __DIR__ . '/../../bootstrap/app.php';
+    $seeder = new DatabaseSeeder();
+    $seeder->run();
+}

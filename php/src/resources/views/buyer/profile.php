@@ -154,8 +154,23 @@ $pageTitle = "Profil Saya";
             </div>
         </form>
     </div>
+    <!-- Confirmation Modal (restored) -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="confirmModalTitle">Konfirmasi</h2>
+                <button class="modal-close" id="confirmModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmModalMessage">Apakah Anda yakin ingin melanjutkan?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="confirmModalCancel">Batal</button>
+                <button class="btn btn-primary" id="confirmModalConfirm">Ya</button>
+            </div>
+        </div>
+    </div>
 </main>
-
 
 <?php include __DIR__ . '/../components/toast.php'; ?>
 

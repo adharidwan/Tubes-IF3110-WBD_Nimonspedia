@@ -87,6 +87,35 @@
   gap: 30px;
 }
 
+.store-actions {
+  margin-top: 16px;
+}
+
+.store-chat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid #d0e1ff;
+  background: linear-gradient(135deg, #e9f1ff, #f7fbff);
+  color: #0b5ed7;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.store-chat-btn svg {
+  stroke: #0b5ed7;
+}
+
+.store-chat-btn:hover {
+  background: #d8e8ff;
+  border-color: #0b5ed7;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(11, 94, 215, 0.18);
+}
+
 .stat-item {
   display: flex;
   flex-direction: column;

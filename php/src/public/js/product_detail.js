@@ -64,6 +64,15 @@ function renderProduct() {
   storeLink.textContent = product.store_name;
   storeLink.href = `/store/${product.store_id}`;
 
+  const chatBtn = document.getElementById("chatSellerButton");
+  if (chatBtn) {
+    const params = new URLSearchParams({
+      store: product.store_id,
+      storeName: product.store_name,
+    });
+    chatBtn.href = `/chat?${params.toString()}`;
+  }
+
   document.getElementById("storeDescription").textContent = product.store_description || "Tidak ada deskripsi toko";
   document.getElementById("productCategory").textContent = product.category_names || "Uncategorized";
 
