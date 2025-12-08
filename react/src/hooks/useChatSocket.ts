@@ -4,6 +4,7 @@ import type { ChatMessage } from "../api/chatApi";
 
 type SocketEvents = {
   onMessage: (msg: ChatMessage) => void;
+  onRoomPreview?: (msg: ChatMessage) => void;
   onTyping: (data: { user_id: number; user_name?: string; role: string }) => void;
   onStopTyping: (data: { user_id: number; role: string }) => void;
   onMessagesRead: (data: { user_id: number; role: string; store_id: number; buyer_id: number }) => void;
@@ -36,11 +37,23 @@ export function useChatSocket(events: SocketEvents) {
     });
     socketRef.current = socket;
 
-    socket.on("connect", () => setIsConnected(true));
+    socket.on("connect", () => {
+      setIsConnected(true);
+      // Rejoin current room after reconnect
+      if (currentRoom.current) {
+        socket.emit("join_chat_room", { ...currentRoom.current });
+      }
+    });
     socket.on("disconnect", () => setIsConnected(false));
 
     socket.on("new_chat_message", ({ message }) => {
       if (message) eventsRef.current.onMessage(message);
+    });
+
+    socket.on("room_preview", (payload) => {
+      if (payload?.message && eventsRef.current.onRoomPreview) {
+        eventsRef.current.onRoomPreview(payload.message);
+      }
     });
 
     socket.on("chat_history", (payload) => {

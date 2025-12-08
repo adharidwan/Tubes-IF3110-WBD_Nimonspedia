@@ -1,10 +1,20 @@
 import chatService from "./chat.service.js";
 
 const ROOM_PREFIX = "chat";
+const BUYER_PREVIEW_PREFIX = "chat_buyer";
+const STORE_PREVIEW_PREFIX = "chat_store";
 const ALLOWED_TYPES = ["text", "image", "item_preview"];
 
 function getRoomName(storeId, buyerId) {
   return `${ROOM_PREFIX}_${storeId}_${buyerId}`;
+}
+
+function getBuyerPreviewRoom(buyerId) {
+  return `${BUYER_PREVIEW_PREFIX}_${buyerId}`;
+}
+
+function getStorePreviewRoom(storeId) {
+  return `${STORE_PREVIEW_PREFIX}_${storeId}`;
 }
 
 function validateAccess(socket, storeId, buyerId) {
@@ -25,6 +35,13 @@ function validateAccess(socket, storeId, buyerId) {
 
 export default function chatHandlers(io, socket) {
   const joinedRooms = new Set();
+
+  // Always join a user-specific preview room so we can push sidebar updates
+  if (socket.userRole === "BUYER" && socket.userId) {
+    socket.join(getBuyerPreviewRoom(socket.userId));
+  } else if (socket.userRole === "SELLER" && socket.storeId) {
+    socket.join(getStorePreviewRoom(socket.storeId));
+  }
 
   function leaveRoom(storeId, buyerId) {
     const roomName = getRoomName(storeId, buyerId);
@@ -53,12 +70,6 @@ export default function chatHandlers(io, socket) {
       }
 
       await chatService.createRoomIfNotExists(storeId, buyerId);
-
-      const messages = await chatService.getMessages({
-        storeId,
-        buyerId,
-        limit: 50,
-      });
 
       // Leave other joined rooms to prevent cross-room leakage
       for (const room of Array.from(joinedRooms)) {
@@ -89,22 +100,16 @@ export default function chatHandlers(io, socket) {
         has_other: hasOther,
       });
 
+      const messages = await chatService.getMessages({
+        storeId,
+        buyerId,
+        limit: 50,
+      });
+
       socket.emit("chat_history", {
         store_id: storeId,
         buyer_id: buyerId,
         messages: messages.reverse(),
-      });
-
-      await chatService.markAsRead({
-        storeId,
-        buyerId,
-        readerId: socket.userId,
-      });
-
-      socket.to(roomName).emit("read_receipt", {
-        store_id: storeId,
-        buyer_id: buyerId,
-        reader_id: socket.userId,
       });
     } catch (error) {
       console.error("join_chat_room error:", error);
@@ -162,6 +167,11 @@ export default function chatHandlers(io, socket) {
 
       const roomName = getRoomName(storeId, buyerId);
       io.to(roomName).emit("new_chat_message", { message });
+      // Also push lightweight preview updates so sidebar can update in real-time
+      io.to(getBuyerPreviewRoom(buyerId)).emit("room_preview", { message });
+      if (storeId) {
+        io.to(getStorePreviewRoom(storeId)).emit("room_preview", { message });
+      }
       callback?.({ success: true, message });
     } catch (error) {
       console.error("send_chat_message error:", error);

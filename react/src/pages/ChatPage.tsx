@@ -30,13 +30,16 @@ export default function ChatPage() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingSendTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingDisplayTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
   const currentRoomRef = useRef<{ store_id: number; buyer_id: number } | null>(null);
   const markAsReadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMarkedReadRef = useRef<boolean>(false);
   const lastLoadOlderRef = useRef<number>(0);
+  const joinedRoomsRef = useRef<Set<string>>(new Set());
+  const markAsReadFnRef = useRef<(() => void) | null>(null);
 
   const pushToast = useCallback((type: "success" | "error", message: string) => {
     const id = `${Date.now()}`;
@@ -87,10 +90,56 @@ export default function ChatPage() {
     );
   };
 
+  const refreshRooms = useCallback(async () => {
+    if (!user) {
+      joinedRoomsRef.current.clear();
+      setRooms([]);
+      return;
+    }
+
+    try {
+      setIsLoadingRooms(true);
+      const res = await chatApi.getRooms(searchRooms);
+      if (res.success) {
+        setRooms(res.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch rooms:", error);
+    } finally {
+      setIsLoadingRooms(false);
+    }
+  }, [user, searchRooms]);
+
   // Socket event handlers
   const socketEvents = {
     onMessage: useCallback(
       (message: ChatMessage) => {
+        // Update room preview/unread for all rooms
+        setRooms((prev) =>
+          [...prev]
+            .map((room) =>
+              room.store_id === message.store_id && room.buyer_id === message.buyer_id
+                ? {
+                    ...room,
+                    last_message: message.content,
+                    last_message_type: message.message_type,
+                    last_message_at: message.created_at,
+                    unread_count:
+                      message.sender_id !== user?.user_id
+                        ? room.unread_count +
+                          (activeRoom && activeRoom.store_id === room.store_id && activeRoom.buyer_id === room.buyer_id ? 0 : 1)
+                        : room.unread_count,
+                  }
+                : room
+            )
+            .sort((a, b) => new Date(b.last_message_at || 0).getTime() - new Date(a.last_message_at || 0).getTime())
+        );
+
+        // Only append to messages list if this is the active room
+        if (!activeRoom || activeRoom.store_id !== message.store_id || activeRoom.buyer_id !== message.buyer_id) {
+          return;
+        }
+
         setMessages((prev) => {
           // Skip if already have this message_id
           if (message.message_id > 0 && prev.some((m) => m.message_id === message.message_id)) {
@@ -115,27 +164,62 @@ export default function ChatPage() {
           return [...prev, message];
         });
 
-        // Update room preview
-        setRooms((prev) =>
-          prev.map((room) =>
-            room.store_id === message.store_id && room.buyer_id === message.buyer_id
-              ? {
-                  ...room,
-                  last_message: message.content,
-                  last_message_type: message.message_type,
-                  last_message_at: message.created_at,
-                  unread_count: message.sender_id !== user?.user_id ? room.unread_count + 1 : room.unread_count,
-                }
-              : room
-          )
-        );
-
-        // Sort rooms by last message
-        setRooms((prev) =>
-          [...prev].sort((a, b) => new Date(b.last_message_at || 0).getTime() - new Date(a.last_message_at || 0).getTime())
-        );
+        // If we're in this room and the message is from the other user, allow/trigger re-mark-as-read
+        if (
+          activeRoom &&
+          activeRoom.store_id === message.store_id &&
+          activeRoom.buyer_id === message.buyer_id &&
+          message.sender_id !== user?.user_id
+        ) {
+          hasMarkedReadRef.current = false;
+          // markActiveRoomAsRead is declared later; use ref to avoid TDZ
+          markAsReadFnRef.current?.();
+          setRooms((prev) =>
+            prev.map((room) =>
+              room.store_id === message.store_id && room.buyer_id === message.buyer_id ? { ...room, unread_count: 0 } : room
+            )
+          );
+        }
       },
-      [user]
+      // markActiveRoomAsRead is declared later; exclude to avoid TDZ
+      [user, activeRoom]
+    ),
+
+    onRoomPreview: useCallback(
+      (message: ChatMessage) => {
+        // Active room will already be handled by the normal message event
+        if (activeRoom && activeRoom.store_id === message.store_id && activeRoom.buyer_id === message.buyer_id) {
+          return;
+        }
+
+        setRooms((prev) => {
+          const idx = prev.findIndex((room) => room.store_id === message.store_id && room.buyer_id === message.buyer_id);
+
+          if (idx === -1) {
+            // Room not loaded yet; refresh list so sidebar can show it
+            refreshRooms();
+            return prev;
+          }
+
+          const updated = [...prev];
+          const current = updated[idx];
+          updated[idx] = {
+            ...current,
+            last_message: message.content,
+            last_message_type: message.message_type,
+            last_message_at: message.created_at,
+            unread_count:
+              message.sender_id !== user?.user_id
+                ? current.unread_count +
+                  (activeRoom && activeRoom.store_id === current.store_id && activeRoom.buyer_id === current.buyer_id ? 0 : 1)
+                : current.unread_count,
+          };
+
+          return updated.sort((a, b) => new Date(b.last_message_at || 0).getTime() - new Date(a.last_message_at || 0).getTime());
+        });
+      },
+      // markActiveRoomAsRead is declared later; exclude to avoid TDZ
+      [activeRoom, refreshRooms, user?.user_id]
     ),
 
     onMessageSent: useCallback((data: { temp_id: string; success: boolean }) => {
@@ -154,8 +238,8 @@ export default function ChatPage() {
         }
         setIsTyping({ userId: data.user_id, name: data.user_name || "Pengguna" });
         // Auto-clear typing indicator after 3s in case stop_typing not received
-        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-        typingTimeoutRef.current = setTimeout(() => {
+        if (typingDisplayTimeoutRef.current) clearTimeout(typingDisplayTimeoutRef.current);
+        typingDisplayTimeoutRef.current = setTimeout(() => {
           setIsTyping((prev) => (prev?.userId === data.user_id ? null : prev));
         }, 3000);
       },
@@ -166,17 +250,21 @@ export default function ChatPage() {
       (data: { user_id: number; role: string; store_id?: number; buyer_id?: number }) => {
         if (!activeRoom || data.store_id !== activeRoom.store_id || data.buyer_id !== activeRoom.buyer_id) return;
         setIsTyping((prev) => (prev?.userId === data.user_id ? null : prev));
+        if (typingDisplayTimeoutRef.current) {
+          clearTimeout(typingDisplayTimeoutRef.current);
+          typingDisplayTimeoutRef.current = null;
+        }
       },
       [activeRoom]
     ),
 
     onMessagesRead: useCallback(
-      (data: { user_id: number; role: string; store_id: number; buyer_id: number }) => {
-        if (activeRoom && data.store_id === activeRoom.store_id && data.buyer_id === activeRoom.buyer_id) {
-          setMessages((prev) => prev.map((msg) => (msg.sender_id === user?.user_id ? { ...msg, is_read: true } : msg)));
-        }
+      (data: { reader_id?: number; user_id?: number; role: string; store_id: number; buyer_id: number }) => {
+        if (!activeRoom || data.store_id !== activeRoom.store_id || data.buyer_id !== activeRoom.buyer_id) return;
+        // Reader is the counterpart; mark messages we sent as read
+        setMessages((prev) => prev.map((msg) => (msg.sender_id === user?.user_id ? { ...msg, is_read: true } : msg)));
       },
-      [activeRoom, user]
+      [activeRoom, user?.user_id]
     ),
 
     onUserJoined: useCallback(
@@ -213,14 +301,34 @@ export default function ChatPage() {
       console.error("Chat error:", error);
       alert(error.message);
     }, []),
-    onHistory: useCallback((payload: { store_id: number; buyer_id: number; messages: ChatMessage[] }) => {
-      setMessages(payload.messages || []);
-      setIsLoadingMessages(false);
-    }, []),
+    onHistory: useCallback(
+      (payload: { store_id: number; buyer_id: number; messages: ChatMessage[] }) => {
+        // Only apply history to active room
+        if (activeRoom && payload.store_id === activeRoom.store_id && payload.buyer_id === activeRoom.buyer_id) {
+          setMessages(payload.messages || []);
+          setIsLoadingMessages(false);
+        }
+      },
+      [activeRoom]
+    ),
   };
 
-  const { socket, isConnected, joinRoom, leaveRoom, sendMessage, sendTyping, sendStopTyping, markAsRead } =
-    useChatSocket(socketEvents);
+  const { joinRoom, sendMessage, sendTyping, sendStopTyping, markAsRead } = useChatSocket(socketEvents);
+
+  useEffect(() => {
+    markAsReadFnRef.current = markAsRead;
+  }, [markAsRead]);
+
+  const markActiveRoomAsRead = useCallback(() => {
+    if (!activeRoom) return;
+    hasMarkedReadRef.current = true;
+    markAsRead();
+    setRooms((prev) =>
+      prev.map((room) =>
+        room.store_id === activeRoom.store_id && room.buyer_id === activeRoom.buyer_id ? { ...room, unread_count: 0 } : room
+      )
+    );
+  }, [activeRoom, markAsRead]);
 
   // Fetch user info
   useEffect(() => {
@@ -302,29 +410,12 @@ export default function ChatPage() {
 
   // Fetch rooms
   useEffect(() => {
-    if (!user) return;
-
-    const fetchRooms = async () => {
-      try {
-        setIsLoadingRooms(true);
-        const res = await chatApi.getRooms(searchRooms);
-        if (res.success) {
-          setRooms(res.data);
-        }
-      } catch (error) {
-        console.error("Failed to fetch rooms:", error);
-      } finally {
-        setIsLoadingRooms(false);
-      }
-    };
-
-    fetchRooms();
-  }, [user, searchRooms]);
+    refreshRooms();
+  }, [refreshRooms]);
 
   // Load messages when room changes (socket history handles main load)
   useEffect(() => {
     if (!activeRoom) {
-      leaveRoom();
       currentRoomRef.current = null;
       return;
     }
@@ -345,39 +436,43 @@ export default function ChatPage() {
     setIsLoadingMessages(true);
     setMessages([]);
 
-    // Join socket room
-    if (socket && isConnected) {
-      joinRoom(activeRoom.store_id, activeRoom.buyer_id);
-    }
-
-    // Clear previous timer
-    if (markAsReadTimerRef.current) {
-      clearTimeout(markAsReadTimerRef.current);
-    }
-
-    // Mark as read (only once, via socket)
-    markAsReadTimerRef.current = setTimeout(() => {
-      if (!hasMarkedReadRef.current) {
-        hasMarkedReadRef.current = true;
-        markAsRead();
-      }
-
-      // Update unread count
-      setRooms((prev) =>
-        prev.map((room) =>
-          room.store_id === activeRoom.store_id && room.buyer_id === activeRoom.buyer_id ? { ...room, unread_count: 0 } : room
-        )
-      );
-    }, 500);
+    // Join socket room (or queue via currentRoomRef; hook will rejoin on connect)
+    joinRoom(activeRoom.store_id, activeRoom.buyer_id);
 
     return () => {
       if (markAsReadTimerRef.current) {
         clearTimeout(markAsReadTimerRef.current);
       }
-      leaveRoom();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeRoom, socket, isConnected]);
+  }, [activeRoom, joinRoom]);
+
+  // Mark unread messages as read once the active room's messages are visible
+  useEffect(() => {
+    if (!activeRoom || isLoadingMessages) return;
+
+    const hasUnreadFromOthers = messages.some((m) => !m.is_read && m.sender_id !== user?.user_id);
+    if (!hasUnreadFromOthers) return;
+
+    // Avoid marking read when the tab is not visible
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      return;
+    }
+
+    if (markAsReadTimerRef.current) {
+      clearTimeout(markAsReadTimerRef.current);
+    }
+
+    markAsReadTimerRef.current = setTimeout(() => {
+      if (hasMarkedReadRef.current) return;
+      markActiveRoomAsRead();
+    }, 200);
+
+    return () => {
+      if (markAsReadTimerRef.current) {
+        clearTimeout(markAsReadTimerRef.current);
+      }
+    };
+  }, [activeRoom, isLoadingMessages, messages, user?.user_id, markActiveRoomAsRead]);
 
   // Auto scroll to bottom
   useEffect(() => {
@@ -420,6 +515,10 @@ export default function ChatPage() {
     return () => el.removeEventListener("scroll", onScroll);
   }, [messages, loadingOlder, isLoadingMessages, loadOlderMessages]);
 
+  // Join only the active room; sidebar updates handled via room preview updates
+
+  // (Read receipts handled by server events; do not auto-mark on client receive)
+
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || !activeRoom || !user) return;
 
@@ -451,18 +550,25 @@ export default function ChatPage() {
       content,
       temp_id: tempId,
     });
+
+    // Ensure unread cleared for own messages in active room
+    setRooms((prev) =>
+      prev.map((room) =>
+        room.store_id === activeRoom.store_id && room.buyer_id === activeRoom.buyer_id ? { ...room, unread_count: 0 } : room
+      )
+    );
   };
 
   const handleTyping = () => {
     sendTyping();
 
     // Clear existing timeout
-    if (typingTimeoutRef.current) {
-      clearTimeout(typingTimeoutRef.current);
+    if (typingSendTimeoutRef.current) {
+      clearTimeout(typingSendTimeoutRef.current);
     }
 
     // Set timeout to stop typing after 3 seconds
-    typingTimeoutRef.current = setTimeout(() => {
+    typingSendTimeoutRef.current = setTimeout(() => {
       sendStopTyping();
     }, 3000);
   };
@@ -604,6 +710,10 @@ export default function ChatPage() {
     if (!activeRoom) {
       setOtherOnline(false);
     }
+    if (typingDisplayTimeoutRef.current) {
+      clearTimeout(typingDisplayTimeoutRef.current);
+      typingDisplayTimeoutRef.current = null;
+    }
   }, [activeRoom]);
 
   const renderNavbar = () => {
@@ -734,11 +844,7 @@ export default function ChatPage() {
                       setActiveRoom(room);
                     }}>
                     <img
-                      src={
-                        user.role === "BUYER"
-                          ? storeLogoUrl(room.store_logo_path)
-                          : "http://localhost:8080/image/logo.png"
-                      }
+                      src={user.role === "BUYER" ? storeLogoUrl(room.store_logo_path) : "http://localhost:8080/image/logo.png"}
                       alt="Logo"
                       className="w-12 h-12 rounded-lg object-cover"
                     />
@@ -781,9 +887,7 @@ export default function ChatPage() {
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200">
                   <img
                     src={
-                      user.role === "BUYER"
-                        ? storeLogoUrl(activeRoom.store_logo_path)
-                        : "http://localhost:8080/image/logo.png"
+                      user.role === "BUYER" ? storeLogoUrl(activeRoom.store_logo_path) : "http://localhost:8080/image/logo.png"
                     }
                     alt="Logo"
                     className="w-12 h-12 rounded-lg object-cover"
@@ -829,7 +933,7 @@ export default function ChatPage() {
                               </div>
                             ) : (
                               <p
-                                className="break-words break-all whitespace-pre-wrap"
+                                className="wrap-break-word break-all whitespace-pre-wrap"
                                 dangerouslySetInnerHTML={{ __html: sanitize(msg.content) }}
                               />
                             )}
