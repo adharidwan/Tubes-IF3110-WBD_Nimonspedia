@@ -50,19 +50,53 @@ class Auction {
     }
     
     public function getById($auction_id) {
-        $stmt = $this->conn->prepare("
-            SELECT a.*, 
-                   p.product_name AS product_name, 
-                   p.description AS product_description,
-                   p.main_image_path AS product_image
+        $query = "
+            SELECT 
+                a.auction_id,
+                a.product_id,
+                a.quantity AS auction_quantity,
+                a.starting_price,
+                a.current_price,
+                a.min_increment,
+                a.status,
+                a.start_time,
+                a.end_time,
+                a.winner_id,
+
+                p.product_name,
+                p.description AS product_description,
+                p.main_image_path AS product_image,
+                p.store_id,
+
+                s.store_name,
+
+                (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.auction_id) AS bidder_count,
+
+                u.name AS winner_name
+
             FROM auctions a
             JOIN products p ON p.product_id = a.product_id
-            WHERE a.auction_id = ?
-        ");
-        $stmt->execute([$auction_id]);
-        return $stmt->fetch(\PDO::FETCH_ASSOC);
+            JOIN stores s ON s.store_id = p.store_id
+            LEFT JOIN users u ON u.user_id = a.winner_id
+
+            WHERE a.auction_id = :auction_id
+            LIMIT 1
+        ";
+
+        $stmt = $this->conn->prepare($query);
+        $stmt->bindValue(":auction_id", $auction_id, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        $result = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$result) return null;
+
+        $result['quantity'] = intval($result['auction_quantity']);
+        unset($result['auction_quantity']);
+
+        return $result;
     }
-    
+
     public function setStatus($auction_id, $status) {
         $stmt = $this->conn->prepare("
             UPDATE auctions 

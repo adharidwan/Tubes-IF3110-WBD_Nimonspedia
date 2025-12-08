@@ -14,6 +14,8 @@ export interface Auction {
   total_bids?: number;
   bidder_count?: number;
   quantity?: number;
+  is_winner?: boolean;
+  winner_name?: string;
 }
 
 export interface Bid {

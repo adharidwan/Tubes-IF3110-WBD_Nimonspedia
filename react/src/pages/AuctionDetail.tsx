@@ -5,6 +5,16 @@ import type { Auction, Bid } from "../types/auction";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
 import BuyerNavbar from "../components/BuyerNavbar";
 
+const formatRupiahInput = (value: string) => {
+  const numeric = value.replace(/[^\d]/g, "");
+  if (!numeric) return "";
+  return "Rp " + Number(numeric).toLocaleString("id-ID");
+};
+
+const parseRupiahInput = (value: string) => {
+  return Number(value.replace(/[^\d]/g, ""));
+};
+
 export default function AuctionDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -67,7 +77,6 @@ export default function AuctionDetail() {
           return;
         }
 
-        // FIXED: Backend returns { success, data: { auction, bids } }
         const auctionData = auctionRes?.data?.auction;
         const bidsData = auctionRes?.data?.bids || bidsRes?.data || [];
 
@@ -125,7 +134,6 @@ export default function AuctionDetail() {
 
   const bidderCount = auction?.bidder_count ?? auction?.total_bids ?? bids.length;
 
-  // Keep last bid time in sync whenever bid list changes
   useEffect(() => {
     if (auction?.status !== "active") {
       setRoundCountdown(null);
@@ -142,7 +150,6 @@ export default function AuctionDetail() {
     }
   }, [bids, auction?.status]);
 
-  // Countdown for 15s no-new-bid condition
   useEffect(() => {
     if (!auction || auction.status !== "active" || !lastBidAt) {
       setRoundCountdown(null);
@@ -160,7 +167,6 @@ export default function AuctionDetail() {
     return () => clearInterval(timer);
   }, [auction?.status, lastBidAt]);
 
-  // Poll auction status to reflect seller stop/other changes
   useEffect(() => {
     if (!auction || auction.status !== "active") return;
     const poll = setInterval(async () => {
@@ -211,7 +217,7 @@ export default function AuctionDetail() {
       return;
     }
 
-    const bidAmount = Number(amount);
+    const bidAmount = parseRupiahInput(amount);
     const minBid = (auction.current_price ?? 0) + (auction.min_increment ?? 0);
 
     if (bidAmount < minBid) {
@@ -220,30 +226,23 @@ export default function AuctionDetail() {
     }
 
     if (user.balance < bidAmount) {
-      showModal(
-        "Saldo tidak cukup",
-        `Saldo Anda Rp ${user.balance.toLocaleString()} lebih kecil dari bid Rp ${bidAmount.toLocaleString()}`
-      );
+      showModal("Saldo tidak cukup", `Saldo Anda Rp ${user.balance.toLocaleString()} lebih kecil dari bid Rp ${bidAmount.toLocaleString()}`);
       return;
     }
 
-    // Prefer real-time via socket if available
     if (socket && isConnected) {
       return new Promise<void>((resolve) => {
         const handleSuccess = async () => {
-          // Kurangi saldo lokal supaya tampilan saldo sinkron segera
           setUser((prev) => ({
             ...prev,
             balance: Math.max(0, (prev.balance ?? 0) - bidAmount),
           }));
-          // Beri tahu navbar untuk update saldo
           document.dispatchEvent(
             new CustomEvent("balanceUpdated", {
               detail: { balance: Math.max(0, (user.balance ?? 0) - bidAmount) },
             })
           );
           setAmount("");
-          // Refresh recent bids to include bidder names/order
           const fresh = await auctionApi.getRecentBids(auctionId, { limit: bidsMeta.limit, offset: 0 });
           if (fresh?.success && Array.isArray(fresh.data)) {
             setBids(fresh.data);
@@ -253,7 +252,6 @@ export default function AuctionDetail() {
               hasMore: fresh.data.length >= prev.limit,
             }));
           }
-          // Sync with server balance to ensure persisted value
           await refreshProfileBalance();
           socket.off("bid_success", handleSuccess);
           socket.off("bid_error", handleError);
@@ -274,7 +272,6 @@ export default function AuctionDetail() {
       });
     }
 
-    // Fallback to REST if socket not connected
     try {
       const res = await auctionApi.placeBid(auctionId, bidAmount);
 
@@ -291,7 +288,6 @@ export default function AuctionDetail() {
           })
         );
 
-        // Refresh recent bids to include latest + bidder name
         const fresh = await auctionApi.getRecentBids(auctionId, { limit: bidsMeta.limit, offset: 0 });
         if (fresh?.success && Array.isArray(fresh.data)) {
           setBids(fresh.data);
@@ -302,7 +298,6 @@ export default function AuctionDetail() {
           }));
         }
 
-        // Sync with server balance to ensure persisted value
         await refreshProfileBalance();
       } else {
         showModal("Bid gagal", res.message || "Failed to place bid");
@@ -358,14 +353,12 @@ export default function AuctionDetail() {
       <BuyerNavbar />
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-[1200px] mx-auto p-6">
-          {/* Connection Status */}
           <div className="mb-4 flex items-center gap-2">
             <div className={`w-3 h-3 rounded-full ${isConnected ? "bg-green-500" : "bg-red-500"}`} />
             <span className="text-sm text-gray-600">{isConnected ? "Connected" : "Disconnected"}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Left: Auction Info */}
             <div className="col-span-2 bg-white rounded-lg shadow p-6">
               <img
                 src={auction.product_image || "/placeholder.jpg"}
@@ -403,7 +396,6 @@ export default function AuctionDetail() {
                 </div>
               </div>
 
-              {/* Active Auction */}
               {auction.status === "active" && (
                 <>
                   <div className="mb-6 p-4 bg-red-50 rounded-lg">
@@ -418,11 +410,14 @@ export default function AuctionDetail() {
 
                   <div className="flex gap-4">
                     <input
-                      type="number"
+                      type="text"
                       className="flex-1 border border-gray-300 p-3 rounded-lg"
                       placeholder={`Min: Rp ${((auction.current_price ?? 0) + (auction.min_increment ?? 0)).toLocaleString()}`}
                       value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
+                      onChange={(e) => {
+                        const formatted = formatRupiahInput(e.target.value);
+                        setAmount(formatted);
+                      }}
                     />
                     <button
                       onClick={submit}
@@ -439,7 +434,6 @@ export default function AuctionDetail() {
                 </>
               )}
 
-              {/* Ended Auction */}
               {auction.status === "ended" && (
                 <div className="p-4 bg-gray-100 rounded-lg">
                   <p className="text-lg font-semibold text-gray-700">Auction Ended</p>
@@ -447,7 +441,6 @@ export default function AuctionDetail() {
               )}
             </div>
 
-            {/* Right: Bid History */}
             <div className="bg-white rounded-lg shadow p-4">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-bold text-lg">Bid History</h3>
@@ -529,3 +522,4 @@ export default function AuctionDetail() {
     </>
   );
 }
+

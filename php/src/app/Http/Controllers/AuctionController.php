@@ -138,13 +138,14 @@ class AuctionController {
     
     public function detail($auction_id) {
         header('Content-Type: application/json');
+
         $userId = Session::get('user_id', null);
         if (!$this->enforceFeatureFlag($userId, 'auction_enabled', 'Auction')) {
             return;
         }
-        
+
         $auction = $this->auction->getById($auction_id);
-        
+
         if (!$auction) {
             http_response_code(404);
             echo json_encode([
@@ -153,8 +154,7 @@ class AuctionController {
             ]);
             return;
         }
-        
-        // Recalculate effective current price from latest bid to keep UI in sync
+
         $topBid = $this->bid->getTopBid($auction_id);
         $recentBids = $this->bid->getRecentBids($auction_id, 10);
         $effectiveCurrent = max(
@@ -162,10 +162,12 @@ class AuctionController {
             intval($auction['starting_price'] ?? 0),
             intval($topBid['bid_amount'] ?? 0)
         );
+
         $auction['current_price'] = $effectiveCurrent;
-        // Expose bidder count so FE doesn't have to infer
         $auction['bidder_count'] = $this->bid->countBids($auction_id);
-        
+        $auction['winner_name'] = $auction['winner_name'] ?? null;
+        $auction['is_winner'] = ($userId && $userId == ($auction['winner_id'] ?? null));
+
         http_response_code(200);
         echo json_encode([
             'success' => true,
