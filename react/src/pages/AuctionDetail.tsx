@@ -5,6 +5,7 @@ import type { Auction, Bid } from "../types/auction";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
 import { useCountdown } from "../hooks/useCountdown";
 import BidList from "../components/BidList";
+import BuyerNavbar from "../components/BuyerNavbar";
 
 export default function AuctionDetail() {
   const { id } = useParams();
@@ -14,6 +15,7 @@ export default function AuctionDetail() {
   const [auction, setAuction] = useState<Auction | null>(null);
   const [bids, setBids] = useState<Bid[]>([]);
   const [amount, setAmount] = useState("");
+  const [displayAmount, setDisplayAmount] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -25,7 +27,6 @@ export default function AuctionDetail() {
       auctionApi.getRecentBids(auctionId),
     ])
       .then(([auctionRes, bidsRes]) => {
-        // FIXED: Backend returns { success, data: { auction, bids } }
         const auctionData = auctionRes?.data?.auction;
         const bidsData = auctionRes?.data?.bids || bidsRes?.data || [];
 
@@ -63,6 +64,24 @@ export default function AuctionDetail() {
 
   const timeLeft = useCountdown(auction?.end_time || "");
 
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let value = e.target.value;
+  
+    if (value.startsWith("Rp ")) {
+      value = value.substring(3);
+    }
+  
+    value = value.replace(/\D/g, "");
+    setAmount(value);
+  
+    if (value) {
+      const formatted = "Rp " + Number(value).toLocaleString("id-ID");
+      setDisplayAmount(formatted);
+    } else {
+      setDisplayAmount("");
+    }
+  };
+
   const submit = async () => {
     if (!amount || !auction) return;
 
@@ -80,7 +99,8 @@ export default function AuctionDetail() {
 
       if (res.success) {
         setAmount("");
-        console.log("✅ Bid placed successfully");
+        setDisplayAmount("");
+        console.log("Bid placed successfully");
       } else {
         alert(res.message || "Failed to place bid");
       }
@@ -113,95 +133,92 @@ export default function AuctionDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-[1200px] mx-auto p-6">
-        
-        {/* Connection Status */}
-        <div className="mb-4 flex items-center gap-2">
-          <div
-            className={`w-3 h-3 rounded-full ${
-              isConnected ? "bg-green-500" : "bg-red-500"
-            }`}
-          />
-          <span className="text-sm text-gray-600">
-            {isConnected ? "Connected" : "Disconnected"}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <>
+      <BuyerNavbar />
+      <div className="min-h-screen bg-gray-50">
+        <div className="max-w-[1200px] mx-auto p-6">
           
-          {/* Left: Auction Info */}
-          <div className="col-span-2 bg-white rounded-lg shadow p-6">
-            <img
-              src={auction.product_image || "/placeholder.jpg"}
-              alt={auction.product_name}
-              className="w-full h-72 object-cover rounded-lg mb-4"
+          <div className="mb-4 flex items-center gap-2">
+            <div
+              className={`w-3 h-3 rounded-full ${
+                isConnected ? "bg-green-500" : "bg-red-500"
+              }`}
             />
-
-            <h1 className="text-3xl font-bold mb-2">{auction.product_name}</h1>
-            <p className="text-gray-600 mb-4">{auction.store_name}</p>
-
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div>
-                <p className="text-sm text-gray-500">Current Price</p>
-                <p className="text-2xl font-bold text-blue-600">
-                  Rp {(auction.current_price ?? 0).toLocaleString()}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-sm text-gray-500">Minimum Increment</p>
-                <p className="text-lg font-semibold">
-                  Rp {(auction.min_increment ?? 0).toLocaleString()}
-                </p>
-              </div>
-            </div>
-
-            {/* Active Auction */}
-            {auction.status === "active" && (
-              <>
-                <div className="mb-6 p-4 bg-red-50 rounded-lg">
-                  <p className="text-sm text-gray-600 mb-1">Time Remaining</p>
-                  <p className="text-2xl font-bold text-red-600">{timeLeft}</p>
-                </div>
-
-                <div className="flex gap-4">
-                  <input
-                    type="number"
-                    className="flex-1 border border-gray-300 p-3 rounded-lg"
-                    placeholder={`Min: Rp ${
-                      ((auction.current_price ?? 0) +
-                        (auction.min_increment ?? 0)).toLocaleString()
-                    }`}
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                  />
-                  <button
-                    onClick={submit}
-                    disabled={!amount || !isConnected}
-                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
-                  >
-                    Place Bid
-                  </button>
-                </div>
-              </>
-            )}
-
-            {/* Ended Auction */}
-            {auction.status === "ended" && (
-              <div className="p-4 bg-gray-100 rounded-lg">
-                <p className="text-lg font-semibold text-gray-700">
-                  Auction Ended
-                </p>
-              </div>
-            )}
+            <span className="text-sm text-gray-600">
+              {isConnected ? "Connected" : "Disconnected"}
+            </span>
           </div>
 
-          {/* Right: Bid History */}
-          <BidList bids={bids} />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <div className="col-span-2 bg-white rounded-lg shadow p-6">
+              <img
+                src={auction.product_image || "/placeholder.jpg"}
+                alt={auction.product_name}
+                className="w-full h-72 object-cover rounded-lg mb-4"
+              />
+
+              <h1 className="text-3xl font-bold mb-2">{auction.product_name}</h1>
+              <p className="text-gray-600 mb-4">{auction.store_name}</p>
+
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div>
+                  <p className="text-sm text-gray-500">Current Price</p>
+                  <p className="text-2xl font-bold text-blue-600">
+                    Rp {(auction.current_price ?? 0).toLocaleString("id-ID")}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-sm text-gray-500">Minimum Increment</p>
+                  <p className="text-lg font-semibold">
+                    Rp {(auction.min_increment ?? 0).toLocaleString("id-ID")}
+                  </p>
+                </div>
+              </div>
+
+              {auction.status === "active" && (
+                <>
+                  <div className="mb-6 p-4 bg-red-50 rounded-lg">
+                    <p className="text-sm text-gray-600 mb-1">Time Remaining</p>
+                    <p className="text-2xl font-bold text-red-600">{timeLeft}</p>
+                  </div>
+
+                  <div className="flex gap-4">
+                    <input
+                      type="text"
+                      className="flex-1 border border-gray-300 p-3 rounded-lg"
+                      placeholder={`Min: Rp ${
+                        ((auction.current_price ?? 0) +
+                          (auction.min_increment ?? 0)).toLocaleString("id-ID")
+                      }`}
+                      value={displayAmount}
+                      onChange={handleAmountChange}
+                    />
+                    <button
+                      onClick={submit}
+                      disabled={!amount || !isConnected}
+                      className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
+                    >
+                      Place Bid
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {auction.status === "ended" && (
+                <div className="p-4 bg-gray-100 rounded-lg">
+                  <p className="text-lg font-semibold text-gray-700">
+                    Auction Ended
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <BidList bids={bids} />
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
-
