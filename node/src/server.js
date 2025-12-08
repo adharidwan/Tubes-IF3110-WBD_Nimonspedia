@@ -37,7 +37,6 @@ const io = new SocketIO(fastify.server, {
 });
 
 io.use(authenticateSocket);
-
 registerSocketHandlers(io);
 
 process.on("SIGTERM", async () => {

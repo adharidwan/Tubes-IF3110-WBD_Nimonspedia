@@ -61,6 +61,8 @@ function parsePhpSession(sessionData) {
 async function verifyPHPSession(sessionId) {
   try {
     const sessionKey = `sess:${sessionId}`;
+    console.log("Looking for session key:", sessionKey);
+    
     const sessionData = await redisClient.get(sessionKey);
 
     if (!sessionData) {
@@ -68,10 +70,12 @@ async function verifyPHPSession(sessionId) {
       return null;
     }
 
+    console.log("Session data found");
+
     const userData = parsePhpSession(sessionData);
 
     if (!userData || !userData.user_id) {
-      console.log("Invalid session data");
+      console.log("Invalid session data - no user_id found");
       return null;
     }
 
@@ -89,20 +93,34 @@ async function verifyPHPSession(sessionId) {
 }
 
 function getSessionIdFromCookie(cookieString) {
-  if (!cookieString) return null;
+  if (!cookieString) {
+    console.log("No cookie string provided");
+    return null;
+  }
+
+  console.log("Received cookies:", cookieString);
 
   const cookies = cookieString.split("; ");
   const sessionCookie = cookies.find((c) => c.startsWith("PHPSESSID="));
 
-  if (!sessionCookie) return null;
+  if (!sessionCookie) {
+    console.log("PHPSESSID not found. Available cookies:", cookies);
+    return null;
+  }
 
-  return sessionCookie.split("=")[1];
+  const sessionId = sessionCookie.split("=")[1];
+  console.log("Extracted session ID:", sessionId);
+  return sessionId;
 }
 
 async function authenticateSocket(socket, next) {
   try {
     const token = socket.handshake.auth.token;
     const cookieString = socket.handshake.headers.cookie;
+
+    console.log("=== WebSocket Auth Attempt ===");
+    console.log("Has token:", !!token);
+    console.log("Has cookies:", !!cookieString);
 
     if (token) {
       try {
@@ -123,22 +141,22 @@ async function authenticateSocket(socket, next) {
     }
 
     const sessionId = getSessionIdFromCookie(cookieString);
-
+    
     if (sessionId) {
       const user = await verifyPHPSession(sessionId);
-
+      
       if (user) {
         socket.userId = user.user_id;
         socket.userRole = user.role;
         socket.userEmail = user.email;
         socket.storeId = user.store_id || null;
-
+        
         console.log(`${user.role} authenticated via PHP session:`, user.email);
         return next();
       }
     }
 
-    console.log("No valid authentication provided");
+    console.log("Authentication failed - no valid session");
     return next(new Error("Authentication required"));
   } catch (error) {
     console.error("Socket authentication error:", error);

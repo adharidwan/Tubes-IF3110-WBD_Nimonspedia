@@ -1,21 +1,60 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import io, { Socket } from "socket.io-client";
 
 export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) {
-  const wsRef = useRef<WebSocket | null>(null);
+  const socketRef = useRef<Socket | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
+  
+  const onBidRef = useRef(onBid);
 
   useEffect(() => {
-    const socket = new WebSocket(`ws://localhost:3000/auction/${auctionId}`);
-    wsRef.current = socket;
+    onBidRef.current = onBid;
+  }, [onBid]);
 
-    socket.onmessage = (msg) => {
-      const data = JSON.parse(msg.data);
-      onBid(data);
-    };
+  useEffect(() => {
+    const socket = io({
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+      autoConnect: true,
+      path: "/socket.io",
+    });
+
+    socketRef.current = socket;
+
+    socket.on("connect", () => {
+      console.log("WebSocket connected:", socket.id);
+      setIsConnected(true);
+      
+      socket.emit("join_auction", { auction_id: auctionId });
+    });
+
+    socket.on("connect_error", (error) => {
+      console.error("WebSocket connection failed:", error.message);
+      setIsConnected(false);
+    });
+
+    socket.on("disconnect", () => {
+      console.log("WebSocket disconnected");
+      setIsConnected(false);
+    });
+
+    socket.on("new_bid", (data) => {
+      console.log("New bid received:", data);
+      onBidRef.current({ type: "new_bid", bid: data });
+    });
+
+    socket.on("auction_ended", (data) => {
+      console.log("Auction ended:", data);
+      onBidRef.current({ type: "auction_ended", ...data });
+    });
 
     return () => {
-      socket.close();
+      if (socketRef.current) {
+        socketRef.current.emit("leave_auction", { auction_id: auctionId });
+        socketRef.current.disconnect();
+      }
     };
   }, [auctionId]);
 
-  return wsRef.current;
+  return { socket: socketRef.current, isConnected };
 }
