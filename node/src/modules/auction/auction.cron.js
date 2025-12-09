@@ -18,14 +18,6 @@ export function startAuctionCron(io) {
       await hydrateTimerFromDb(io, id);
     }
     
-    const res = await db.query(`
-      SELECT auction_id
-      FROM auctions
-      WHERE status = 'active'
-    `);
-    
-    for (let row of res.rows) {
-      await hydrateTimerFromDb(io, row.auction_id);
-    }
+
   }, 2000);
 }
