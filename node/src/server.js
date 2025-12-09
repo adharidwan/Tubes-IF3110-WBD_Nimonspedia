@@ -7,6 +7,7 @@ import { authenticateSocket } from "./middleware/auth.js";
 import redisClient from "./utils/redis.js";
 import chatRoutes from "./modules/chat/chat.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
+import { startAuctionCron } from "./modules/auction/auction.cron.js";
 
 const fastify = Fastify({
   logger: process.env.NODE_ENV === "development",
@@ -40,6 +41,7 @@ const io = new SocketIO(fastify.server, {
 
 io.use(authenticateSocket);
 registerSocketHandlers(io);
+startAuctionCron(io);
 
 process.on("SIGTERM", async () => {
   console.log("SIGTERM received, closing connections...");
@@ -62,3 +64,4 @@ async function start() {
 }
 
 start();
+
