@@ -130,6 +130,10 @@ export default function AuctionDetail() {
       setAuction((prev) => (prev ? { ...prev, status: "ended" } : prev));
       setRoundCountdown(0);
     }
+
+    if (data.type === "auction_activated") {
+      setAuction((prev) => (prev ? { ...prev, status: "active" } : prev));
+    }
   });
 
   const bidderCount = auction?.bidder_count ?? auction?.total_bids ?? bids.length;
@@ -322,7 +326,6 @@ export default function AuctionDetail() {
               className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
               Kembali ke Home
             </button>
-            
           </div>
         </div>
       </>
@@ -434,6 +437,13 @@ export default function AuctionDetail() {
                 </>
               )}
 
+              {auction.status === "scheduled" && (
+                <div className="p-4 bg-blue-50 rounded-lg">
+                  <p className="text-lg font-semibold text-gray-700">Lelang Belum Dimulai</p>
+                  <p className="text-sm text-gray-600 mt-1">Mulai: {new Date(auction.start_time).toLocaleString()}</p>
+                </div>
+              )}
+
               {auction.status === "ended" && (
                 <div className="p-4 bg-gray-100 rounded-lg">
                   <p className="text-lg font-semibold text-gray-700">Auction Ended</p>
@@ -522,4 +532,3 @@ export default function AuctionDetail() {
     </>
   );
 }
-

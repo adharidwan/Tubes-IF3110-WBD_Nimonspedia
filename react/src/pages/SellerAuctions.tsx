@@ -125,7 +125,8 @@ export default function SellerAuctions() {
       alert(res.message || "Berhasil membuat lelang");
       setForm({
         product_id: "",
-        quantity: "", 
+        quantity: "",
+        starting_price: "",
         min_increment: "",
         end_time: defaultEndTime(),
       });
