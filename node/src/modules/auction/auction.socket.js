@@ -80,7 +80,8 @@ export default function auctionHandlers(io, socket) {
         });
 
         // Reset the 15s timer because a higher bid was just placed
-        await scheduleAutoEnd(io, auction_id, Date.now());
+        const auction = await getAuctionById(auction_id);
+        await scheduleAutoEnd(io, auction_id, Date.now(), auction?.end_time);
 
         socket.emit("bid_success", { message: "Bid placed successfully" });
       } else {

@@ -2,15 +2,25 @@ import { endAuction, getLastBidTime, getAuctionById } from "./auction.service.js
 
 const timers = new Map();
 
-export async function scheduleAutoEnd(io, auction_id, lastBidTime, allowImmediateEnd = true) {
-  if (!lastBidTime) {
+export async function scheduleAutoEnd(io, auction_id, lastBidTime, endTime, allowImmediateEnd = true) {
+  const deadlines = [];
+
+  if (endTime) {
+    deadlines.push(new Date(endTime).getTime());
+  }
+
+  if (lastBidTime) {
+    deadlines.push(new Date(lastBidTime).getTime() + 15000);
+  }
+
+  if (deadlines.length === 0) {
     clearTimer(auction_id);
     return;
   }
 
-  const lastBidMs = new Date(lastBidTime).getTime();
-  const elapsed = Date.now() - lastBidMs;
-  const remaining = Math.max(0, 15000 - elapsed);
+  const now = Date.now();
+  const targetTs = Math.min(...deadlines);
+  const remaining = Math.max(0, targetTs - now);
 
   clearTimer(auction_id);
 
@@ -35,8 +45,11 @@ export function clearTimer(auction_id) {
 }
 
 export async function hydrateTimerFromDb(io, auction_id) {
-  const lastBidTime = await getLastBidTime(auction_id);
-  await scheduleAutoEnd(io, auction_id, lastBidTime, false);
+  const [lastBidTime, auction] = await Promise.all([
+    getLastBidTime(auction_id),
+    getAuctionById(auction_id),
+  ]);
+  await scheduleAutoEnd(io, auction_id, lastBidTime, auction?.end_time, false);
 }
 
 async function endAuctionSafe(io, auction_id) {
@@ -45,8 +58,8 @@ async function endAuctionSafe(io, auction_id) {
 
     io.to(`auction_${auction_id}`).emit("auction_ended", { auction_id });
 
-    await fetch(`http://nimonspedia-nginx/api/auctions/${auction_id}/auto-order`, {
-      method: "POST"
+    await fetch(`http://localhost:8080/api/auctions/${auction_id}/auto-order`, {
+      method: "POST",
     });
 
   } catch (err) {

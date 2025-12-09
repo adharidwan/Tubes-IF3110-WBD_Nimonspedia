@@ -14,6 +14,7 @@ use App\Http\Controllers\SellerProductController;
 use App\Http\Controllers\SellerOrderController;
 use App\Http\Controllers\SellerExportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SellerAuctionController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CSRFMiddleware;
 
@@ -116,6 +117,11 @@ Router::get('/api/seller/products', SellerProductController::class, 'index', [Au
 Router::post('/api/seller/products', SellerProductController::class, 'store', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/seller/products/{id}', SellerProductController::class, 'update', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::delete('/api/seller/products/{id}', SellerProductController::class, 'destroy', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+
+Router::get('/api/seller/auctions', SellerAuctionController::class, 'index', [AuthMiddleware::class]);
+Router::post('/api/seller/auctions', SellerAuctionController::class, 'create', [AuthMiddleware::class]);
+Router::post('/api/seller/auctions/{id}/cancel', SellerAuctionController::class, 'cancel', [AuthMiddleware::class]);
+Router::post('/api/seller/auctions/{id}/stop', SellerAuctionController::class, 'stop', [AuthMiddleware::class]);
 
 Router::get('/api/seller/orders', SellerOrderController::class, 'index', [AuthMiddleware::class]);
 Router::get('/api/seller/orders/{id}', SellerOrderController::class, 'show', [AuthMiddleware::class]);
