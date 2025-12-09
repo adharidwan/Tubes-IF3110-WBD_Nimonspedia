@@ -26,7 +26,7 @@ export const sellerAuctionApi = {
     quantity: number;
     starting_price: number;
     min_increment: number;
-    end_time: string;
+    start_time: string;
     timezone_offset_minutes?: number;
   }) {
     const res = await fetch(`${API_BASE}/seller/auctions`, {

@@ -117,7 +117,7 @@ export default function SellerAuctions() {
       quantity: Number(form.quantity),
       starting_price: Number(form.starting_price),
       min_increment: Number(form.min_increment),
-      end_time: serializeEndTime(form.end_time),
+      start_time: serializeEndTime(form.end_time),
       timezone_offset_minutes: new Date().getTimezoneOffset(),
     };
     const res = await sellerAuctionApi.createAuction(payload);
@@ -125,8 +125,7 @@ export default function SellerAuctions() {
       alert(res.message || "Berhasil membuat lelang");
       setForm({
         product_id: "",
-        quantity: "",
-        starting_price: "",
+        quantity: "", 
         min_increment: "",
         end_time: defaultEndTime(),
       });
@@ -268,7 +267,7 @@ export default function SellerAuctions() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm text-gray-700">End Time</label>
+                  <label className="text-sm text-gray-700">Starting Time</label>
                   <input
                     type="datetime-local"
                     className="w-full border rounded px-3 py-2"

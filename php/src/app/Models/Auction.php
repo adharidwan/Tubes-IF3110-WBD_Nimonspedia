@@ -42,8 +42,8 @@ class Auction {
         return (bool) $stmt->fetchColumn();
     }
 
-    public function createSellerAuction($sellerId, $productId, $quantity, $startingPrice, $minIncrement, \DateTime $endTime) {
-        // Validate product ownership & stock
+    public function createSellerAuction($sellerId, $productId, $quantity, $startingPrice, $minIncrement, \DateTime $startTime) {
+
         $stmt = $this->conn->prepare("
             SELECT p.product_id, p.store_id, p.stock
             FROM products p
@@ -68,14 +68,14 @@ class Auction {
             throw new \InvalidArgumentException("Quantity tidak valid atau melebihi stok");
         }
 
-        // Insert auction
+        // Insert auction with no end time yet
         $insert = $this->conn->prepare("
             INSERT INTO auctions (
                 product_id, starting_price, current_price, min_increment,
                 quantity, start_time, end_time, status
             ) VALUES (
                 :product_id, :starting_price, :current_price, :min_increment,
-                :quantity, NOW(), :end_time, 'active'
+                :quantity, :start_time, NULL, 'scheduled'
             )
             RETURNING auction_id
         ");
@@ -86,11 +86,13 @@ class Auction {
             ':current_price' => $startingPrice,
             ':min_increment' => $minIncrement,
             ':quantity' => $quantity,
-            ':end_time' => $endTime->format('Y-m-d H:i:s')
+            ':start_time' => $startTime->format('Y-m-d H:i:s')
         ]);
 
         return $insert->fetchColumn();
     }
+
+
 
     public function getCount($status = null, $search = null) {
         $query = "SELECT COUNT(*) as total

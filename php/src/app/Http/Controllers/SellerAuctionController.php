@@ -165,42 +165,40 @@ class SellerAuctionController {
         $quantity = intval($input['quantity'] ?? 0);
         $startingPrice = intval($input['starting_price'] ?? 0);
         $minIncrement = intval($input['min_increment'] ?? 0);
-        $endTimeStr = $input['end_time'] ?? null;
+        $startTimeStr = $input['start_time'] ?? null;  
         $tzOffset = intval($input['timezone_offset_minutes'] ?? 0);
 
-        if ($productId <= 0 || $quantity <= 0 || $startingPrice <= 0 || $minIncrement <= 0 || !$endTimeStr) {
+        if ($productId <= 0 || $quantity <= 0 || $startingPrice <= 0 || $minIncrement <= 0 || !$startTimeStr) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Input tidak lengkap atau tidak valid']);
             return;
         }
 
         try {
-            // Interpret the provided local time using the client's offset so the wall-clock time matches the user input
-            // JS getTimezoneOffset() returns minutes to add to local time to get UTC, so we need to invert the sign.
+            // Handle timezone offset
             $offsetMinutes = -1 * $tzOffset;
-            $offsetHours = (int) floor($offsetMinutes / 60);
+            $offsetHours = intdiv($offsetMinutes, 60);
             $offsetRemainder = abs($offsetMinutes - ($offsetHours * 60));
             $offsetString = sprintf('%+03d:%02d', $offsetHours, $offsetRemainder);
 
             $clientTz = new \DateTimeZone($offsetString);
-            $endTime = \DateTime::createFromFormat('Y-m-d\TH:i', $endTimeStr, $clientTz) ?: new \DateTime($endTimeStr, $clientTz);
+            $startTime = \DateTime::createFromFormat('Y-m-d\TH:i', $startTimeStr, $clientTz)
+                ?: new \DateTime($startTimeStr, $clientTz);
 
-            if (!$endTime) {
-                throw new \Exception('Invalid end time');
-            }
-
-            // Normalize to server timezone for storage
-            $endTime->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+            // Convert to server timezone
+            $startTime->setTimezone(new \DateTimeZone(date_default_timezone_get()));
 
             $now = new \DateTime('now', new \DateTimeZone(date_default_timezone_get()));
-            if ($endTime <= $now) {
+
+            if ($startTime <= $now) {
                 http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'End time harus di masa depan']);
+                echo json_encode(['success' => false, 'message' => 'Start time harus di masa depan']);
                 return;
             }
+
         } catch (\Exception $e) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Format end time tidak valid']);
+            echo json_encode(['success' => false, 'message' => 'Format start time tidak valid']);
             return;
         }
 
@@ -217,7 +215,7 @@ class SellerAuctionController {
                 $quantity,
                 $startingPrice,
                 $minIncrement,
-                $endTime
+                $startTime
             );
 
             $auction = $this->auction->getById($auctionId);
@@ -229,6 +227,7 @@ class SellerAuctionController {
                 'message' => 'Auction berhasil dibuat',
                 'data' => $auction
             ]);
+
         } catch (\InvalidArgumentException $e) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => $e->getMessage()]);
@@ -238,6 +237,8 @@ class SellerAuctionController {
             echo json_encode(['success' => false, 'message' => 'Gagal membuat auction']);
         }
     }
+
+
 
     public function cancel($auction_id) {
         header('Content-Type: application/json');
