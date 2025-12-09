@@ -36,7 +36,7 @@ export function clearTimer(auction_id) {
 
 export async function hydrateTimerFromDb(io, auction_id) {
   const lastBidTime = await getLastBidTime(auction_id);
-  await scheduleAutoEnd(io, auction_id, lastBidTime, false);
+  await scheduleAutoEnd(io, auction_id, lastBidTime, true);
 }
 
 async function endAuctionSafe(io, auction_id) {
