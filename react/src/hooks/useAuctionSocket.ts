@@ -5,7 +5,7 @@ const SOCKET_URL =
   import.meta.env.VITE_SOCKET_URL ||
   `${window.location.protocol}//${window.location.hostname}:3000`;
 
-export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) {
+export function useAuctionSocket(auctionId: number, onBid: (data: any) => void, enabled = true) {
   const socketRef = useRef<Socket | null>(null);
   const [socketInstance, setSocketInstance] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
@@ -17,6 +17,8 @@ export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) 
   }, [onBid]);
 
   useEffect(() => {
+    if (!enabled || !auctionId) return;
+
     const socket = io(SOCKET_URL, {
       withCredentials: true,
       transports: ["websocket", "polling"],
@@ -61,7 +63,7 @@ export function useAuctionSocket(auctionId: number, onBid: (data: any) => void) 
         setSocketInstance(null);
       }
     };
-  }, [auctionId]);
+  }, [auctionId, enabled]);
 
   return { socket: socketInstance, isConnected };
 }

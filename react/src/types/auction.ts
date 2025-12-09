@@ -4,7 +4,7 @@ export interface Auction {
   product_name: string;
   product_image: string;
   product_description?: string;
-  start_price: number;
+  starting_price?: number;
   current_price: number;
   start_time: string;
   end_time: string;
@@ -16,6 +16,7 @@ export interface Auction {
   quantity?: number;
   is_winner?: boolean;
   winner_name?: string;
+  winner_id?: number;
 }
 
 export interface Bid {
