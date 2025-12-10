@@ -126,8 +126,7 @@ class BuyerProductController {
             
             $products = $product->getPaginated($page, $limit, $search, $category_ids, $min_price, $max_price);
 
-            http_response_code(200);
-            echo json_encode([
+            $response = json_encode([
                 'success' => true,
                 'data' => $products,
                 'pagination' => [
@@ -256,10 +255,7 @@ class BuyerProductController {
             $this->setCache($cacheKey, $response, 60);
 
             http_response_code(200);
-            echo json_encode([
-                'success' => true,
-                'suggestions' => $suggestions
-            ]);
+            echo $response;
         } catch (Exception $e) {
             http_response_code(500);
             echo json_encode([

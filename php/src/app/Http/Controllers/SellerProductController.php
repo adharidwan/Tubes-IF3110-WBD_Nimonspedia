@@ -204,6 +204,7 @@ class SellerProductController {
 
             if ($product_id) {
                 $this->productModel->setCategories($product_id, $category_ids);
+                $this->invalidateProductCache();
                 http_response_code(201);
                 echo json_encode(['success' => true, 'message' => 'Produk berhasil ditambahkan']);
             } else {
@@ -259,6 +260,7 @@ class SellerProductController {
 
             if ($this->productModel->update($id, $store_id, $data)) {
                 $this->productModel->setCategories($id, $category_ids);
+                $this->invalidateProductCache();
                 http_response_code(200);
                 echo json_encode(['success' => true, 'message' => 'Produk berhasil diperbarui']);
             } else {
