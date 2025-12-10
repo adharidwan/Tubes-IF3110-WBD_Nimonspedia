@@ -81,7 +81,7 @@ export default function auctionHandlers(io, socket) {
           bid_time: new Date().toISOString(),
         });
 
-        // Reset the 15s timer because a higher bid was just placed
+        // Reset the timer based on latest bid/end time
         const auction = await getAuctionById(auction_id);
         await scheduleAutoEnd(io, auction_id, Date.now(), auction?.end_time);
 
@@ -90,7 +90,6 @@ export default function auctionHandlers(io, socket) {
         // Notify previous highest bidder that they have been outbid
         try {
           if (result.outbidUserId && result.outbidUserId !== userId) {
-            const auction = await getAuctionById(auction_id);
             await sendNotificationToUser(
               result.outbidUserId,
               {
