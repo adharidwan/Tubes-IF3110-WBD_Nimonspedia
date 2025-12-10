@@ -250,6 +250,33 @@ async function getOrCreateRoom({ storeId, buyerId }) {
   return rows[0];
 }
 
+async function getStoreOwner(storeId) {
+  const { rows } = await db.query(
+    `
+    SELECT s.user_id, u.name
+    FROM stores s
+    JOIN users u ON u.user_id = s.user_id
+    WHERE s.store_id = $1
+    LIMIT 1
+    `,
+    [storeId]
+  );
+  return rows[0] || null;
+}
+
+async function getUserBasic(userId) {
+  const { rows } = await db.query(
+    `
+    SELECT user_id, name, role, email
+    FROM users
+    WHERE user_id = $1
+    LIMIT 1
+    `,
+    [userId]
+  );
+  return rows[0] || null;
+}
+
 export default {
   createRoomIfNotExists,
   getRoomsForBuyer,
@@ -259,4 +286,6 @@ export default {
   markAsRead,
   getAvailableStores,
   getOrCreateRoom,
+  getStoreOwner,
+  getUserBasic,
 };

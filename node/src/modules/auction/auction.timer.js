@@ -1,6 +1,10 @@
-import { endAuction, getLastBidTime, getAuctionById } from "./auction.service.js";
+import { endAuction, getLastBidTime, getAuctionById, getAuctionParticipants } from "./auction.service.js";
+import { sendNotificationToMany, sendNotificationToUser } from "../push/push.service.js";
 
 const timers = new Map();
+const endingSoonTimers = new Map();
+const endingWarned = new Set();
+const lastBidTracker = new Map();
 
 export async function scheduleAutoEnd(io, auction_id, lastBidTime, endTime, allowImmediateEnd = true) {
   const deadlines = [];
@@ -9,13 +13,23 @@ export async function scheduleAutoEnd(io, auction_id, lastBidTime, endTime, allo
     deadlines.push(new Date(endTime).getTime());
   }
 
+  let lastBidMs;
   if (lastBidTime) {
-    deadlines.push(new Date(lastBidTime).getTime() + 15000);
+    lastBidMs = new Date(lastBidTime).getTime();
+    deadlines.push(lastBidMs + 15000);
+
+    const previousBidMs = lastBidTracker.get(auction_id);
+    // If nothing changed and no endTime update, skip re-scheduling to avoid duplicate warnings
+    if (previousBidMs === lastBidMs && timers.has(auction_id) && !endTime) {
+      return;
+    }
+    lastBidTracker.set(auction_id, lastBidMs);
   }
 
   if (deadlines.length === 0) {
     console.log("[timer] auction", auction_id, "no deadlines, clearing timer");
     clearTimer(auction_id);
+    clearEndingSoonTimer(auction_id);
     return;
   }
 
@@ -33,6 +47,8 @@ export async function scheduleAutoEnd(io, auction_id, lastBidTime, endTime, allo
   });
 
   clearTimer(auction_id);
+  clearEndingSoonTimer(auction_id);
+  endingWarned.delete(auction_id);
 
   if (remaining === 0) {
     console.log("[timer] auction", auction_id, "remaining=0, will end?", allowImmediateEnd);
@@ -40,6 +56,18 @@ export async function scheduleAutoEnd(io, auction_id, lastBidTime, endTime, allo
       await endAuctionSafe(io, auction_id);
     }
     return;
+  }
+
+  // Notify bidders when the auction is about to end (<5s)
+  const warningDelay = Math.max(0, remaining - 5000);
+  if (warningDelay === 0) {
+    if (!endingWarned.has(auction_id)) {
+      await sendEndingSoon(io, auction_id);
+      endingWarned.add(auction_id);
+    }
+  } else {
+    const warnHandle = setTimeout(() => sendEndingSoon(io, auction_id), warningDelay);
+    endingSoonTimers.set(auction_id, warnHandle);
   }
 
   const handle = setTimeout(() => {
@@ -50,18 +78,22 @@ export async function scheduleAutoEnd(io, auction_id, lastBidTime, endTime, allo
   timers.set(auction_id, handle);
 }
 
-
 export function clearTimer(auction_id) {
   const handle = timers.get(auction_id);
   if (handle) clearTimeout(handle);
   timers.delete(auction_id);
+  endingWarned.delete(auction_id);
+  lastBidTracker.delete(auction_id);
+}
+
+function clearEndingSoonTimer(auction_id) {
+  const handle = endingSoonTimers.get(auction_id);
+  if (handle) clearTimeout(handle);
+  endingSoonTimers.delete(auction_id);
 }
 
 export async function hydrateTimerFromDb(io, auction_id) {
-  const [lastBidTime, auction] = await Promise.all([
-    getLastBidTime(auction_id),
-    getAuctionById(auction_id),
-  ]);
+  const [lastBidTime, auction] = await Promise.all([getLastBidTime(auction_id), getAuctionById(auction_id)]);
   await scheduleAutoEnd(io, auction_id, lastBidTime, auction?.end_time, true);
 }
 
@@ -73,14 +105,52 @@ async function endAuctionSafe(io, auction_id) {
     console.log("[timer] emitting auction_ended for", auction_id);
     io.to(`auction_${auction_id}`).emit("auction_ended", { auction_id });
 
-    await fetch(`http://nimonspedia-nginx:80/api/auctions/${auction_id}/auto-order`, {
+    const auction = await getAuctionById(auction_id);
+    if (auction?.winner_id) {
+      await sendNotificationToUser(
+        auction.winner_id,
+        {
+          title: "Selamat! Kamu menang lelang",
+          body: `${auction.product_name || "Produk"} berhasil kamu menangkan`,
+          url: `/auction/${auction_id}`,
+          tag: `auction-${auction_id}-win`,
+          data: { type: "auction", status: "win", auction_id },
+        },
+        "auction"
+      );
+    }
+
+    await fetch(`http://nimonspedia-nginx/api/auctions/${auction_id}/auto-order`, {
       method: "POST",
     });
-
   } catch (err) {
     console.error(`Failed to end auction ${auction_id}:`, err);
   } finally {
     clearTimer(auction_id);
+    clearEndingSoonTimer(auction_id);
   }
 }
 
+async function sendEndingSoon(io, auction_id) {
+  try {
+    const [auction, participants] = await Promise.all([getAuctionById(auction_id), getAuctionParticipants(auction_id)]);
+
+    if (!participants.length) return;
+
+    endingWarned.add(auction_id);
+
+    await sendNotificationToMany(
+      participants,
+      {
+        title: `Auction ${auction?.product_name || auction_id} hampir berakhir`,
+        body: "Kurang dari 5 detik, ajukan bid sekarang!",
+        url: `/auction/${auction_id}`,
+        tag: `auction-${auction_id}-ending`,
+        data: { type: "auction", status: "ending", auction_id },
+      },
+      "auction"
+    );
+  } catch (err) {
+    console.error("[AUCTION] Ending soon notification failed:", err);
+  }
+}

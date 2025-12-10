@@ -1,6 +1,7 @@
 import { getAuctionById, placeBidService } from "./auction.service.js";
 import { ensureFeatureEnabled } from "../../utils/featureFlags.js";
 import { hydrateTimerFromDb, scheduleAutoEnd, clearTimer } from "./auction.timer.js";
+import { sendNotificationToUser } from "../push/push.service.js";
 
 export default function auctionHandlers(io, socket) {
   const userId = socket.userId;
@@ -85,6 +86,31 @@ export default function auctionHandlers(io, socket) {
         await scheduleAutoEnd(io, auction_id, Date.now(), auction?.end_time);
 
         socket.emit("bid_success", { message: "Bid placed successfully" });
+
+        // Notify previous highest bidder that they have been outbid
+        try {
+          if (result.outbidUserId && result.outbidUserId !== userId) {
+            const auction = await getAuctionById(auction_id);
+            await sendNotificationToUser(
+              result.outbidUserId,
+              {
+                title: "Kamu ke-outbid!",
+                body: `Auction ${auction?.product_name || auction_id} kini di posisi Rp ${amount.toLocaleString("id-ID")}`,
+                url: `/auction/${auction_id}`,
+                tag: `auction-${auction_id}`,
+                data: {
+                  type: "auction",
+                  auction_id,
+                  status: "outbid",
+                  price: amount,
+                },
+              },
+              "auction"
+            );
+          }
+        } catch (notifyErr) {
+          console.error("[AUCTION] Failed to send outbid notification:", notifyErr);
+        }
       } else {
         socket.emit("bid_error", { message: result.message });
       }

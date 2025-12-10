@@ -1,5 +1,6 @@
 import chatService from "./chat.service.js";
 import { ensureFeatureEnabled } from "../../utils/featureFlags.js";
+import { sendNotificationToUser } from "../push/push.service.js";
 
 const ROOM_PREFIX = "chat";
 const BUYER_PREVIEW_PREFIX = "chat_buyer";
@@ -209,6 +210,45 @@ export default function chatHandlers(io, socket) {
       if (storeId) {
         io.to(getStorePreviewRoom(storeId)).emit("room_preview", { message });
       }
+
+      // Fire a push notification to the counterpart (buyer <-> seller)
+      try {
+        const receiverId =
+          socket.userRole === "BUYER"
+            ? (await chatService.getStoreOwner(storeId))?.user_id
+            : buyerId;
+
+        if (receiverId && receiverId !== socket.userId) {
+          const senderProfile = await chatService.getUserBasic(socket.userId);
+          const previewText =
+            type === "image" ? "📷 Mengirim gambar" : rawContent.substring(0, 140);
+
+          const targetUrl =
+            socket.userRole === "BUYER"
+              ? `/chat?store=${storeId}&buyer=${buyerId}`
+              : `/chat?buyer=${buyerId}&store=${storeId}`;
+
+          await sendNotificationToUser(
+            receiverId,
+            {
+              title: `Pesan baru dari ${senderProfile?.name || "Pengguna"}`,
+              body: previewText || "Ada pesan baru untukmu",
+              url: targetUrl,
+              tag: `chat-${storeId}-${buyerId}`,
+              data: {
+                type: "chat",
+                store_id: storeId,
+                buyer_id: buyerId,
+                sender_id: socket.userId,
+              },
+            },
+            "chat"
+          );
+        }
+      } catch (notifyErr) {
+        console.error("[CHAT] Failed to send push notification:", notifyErr);
+      }
+
       callback?.({ success: true, message });
     } catch (error) {
       console.error("send_chat_message error:", error);
