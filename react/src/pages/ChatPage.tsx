@@ -3,6 +3,17 @@ import { chatApi, type ChatRoom, type ChatMessage, type Store } from "../api/cha
 import { useChatSocket } from "../hooks/useChatSocket";
 import BuyerNavbar from "../components/BuyerNavbar";
 
+const urlBase64ToUint8Array = (base64String: string) => {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+};
+
 interface User {
   user_id: number;
   role: "BUYER" | "SELLER";
@@ -43,6 +54,7 @@ export default function ChatPage() {
   const currentRoomRef = useRef<{ store_id: number; buyer_id: number } | null>(null);
   const markAsReadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hasMarkedReadRef = useRef<boolean>(false);
+  const pushSetupRef = useRef<boolean>(false);
   const lastLoadOlderRef = useRef<number>(0);
   const joinedRoomsRef = useRef<Set<string>>(new Set());
   const markAsReadFnRef = useRef<(() => void) | null>(null);
@@ -55,6 +67,7 @@ export default function ChatPage() {
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [buyerOnlineMap, setBuyerOnlineMap] = useState<Record<number, boolean>>({});
   const [storeOnlineMap, setStoreOnlineMap] = useState<Record<number, boolean>>({});
+  const [pendingBuyerRoom, setPendingBuyerRoom] = useState<number | null>(null);
 
   const pushToast = useCallback((type: "success" | "error", message: string) => {
     const id = `${Date.now()}`;
@@ -85,6 +98,48 @@ export default function ChatPage() {
 
   const sanitize = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+
+  const ensurePushSubscription = useCallback(async () => {
+    if (pushSetupRef.current) return;
+    if (typeof window === "undefined") return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+
+    try {
+      const configRes = await fetch("/api/push/config", { credentials: "include" });
+      const configJson = await configRes.json();
+      const enabled = configJson?.data?.enabled;
+      const publicKey = configJson?.data?.publicKey;
+      if (!enabled || !publicKey) {
+        console.warn("[Chat] Push notification is not configured, skipping subscription");
+        return;
+      }
+
+      const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (permission !== "granted") {
+        return;
+      }
+
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      const existing = await registration.pushManager.getSubscription();
+      const subscription =
+        existing ||
+        (await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        }));
+
+      await fetch("/api/push/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ subscription }),
+      });
+
+      pushSetupRef.current = true;
+    } catch (err) {
+      console.error("[Chat] Failed to set up push subscription", err);
+    }
+  }, []);
 
   const CheckIcon = ({ status }: { status: "sent" | "delivered" | "read" }) => {
     if (status === "sent") {
@@ -501,6 +556,22 @@ export default function ChatPage() {
     }
   }, [user]);
 
+  // Register service worker + push subscription so chat notifications can arrive
+  useEffect(() => {
+    if (user) {
+      ensurePushSubscription();
+    }
+  }, [user, ensurePushSubscription]);
+
+  // Capture buyer query param to open specific room for sellers
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const buyerParam = params.get("buyer");
+    if (buyerParam) {
+      setPendingBuyerRoom(parseInt(buyerParam, 10));
+    }
+  }, []);
+
   // Handle store query parameter
   useEffect(() => {
     if (!user || user.role !== "BUYER") return;
@@ -528,6 +599,17 @@ export default function ChatPage() {
       openStoreChat();
     }
   }, [user, handleFeatureBlocked]);
+
+  // Open target buyer room for seller when available
+  useEffect(() => {
+    if (!user || user.role !== "SELLER" || !pendingBuyerRoom) return;
+    const targetRoom = rooms.find((r) => r.buyer_id === pendingBuyerRoom);
+    if (targetRoom) {
+      setActiveRoom(targetRoom);
+      setPendingBuyerRoom(null);
+      window.history.replaceState({}, "", "/chat");
+    }
+  }, [user, rooms, pendingBuyerRoom]);
 
   // Fetch rooms
   useEffect(() => {

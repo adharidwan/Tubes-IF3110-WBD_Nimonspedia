@@ -8,6 +8,7 @@ import redisClient from "./utils/redis.js";
 import chatRoutes from "./modules/chat/chat.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
 import { startAuctionCron } from "./modules/auction/auction.cron.js";
+import pushRoutes from "./modules/push/push.routes.js";
 
 const fastify = Fastify({
   logger: process.env.NODE_ENV === "development",
@@ -20,6 +21,7 @@ fastify.register(fastifyCors, {
 
 fastify.register(chatRoutes, { prefix: "/api/chat" });
 fastify.register(adminRoutes, { prefix: "/api/admin" });
+fastify.register(pushRoutes, { prefix: "/api/push" });
 
 fastify.get("/health", async (request, reply) => {
   const redisStatus = redisClient.isReady ? "connected" : "disconnected";

@@ -1,11 +1,13 @@
 let profileData = null;
 let currentAction = null;
 let isEditingProfile = false;
+let pushPreferences = null;
 
 document.addEventListener("DOMContentLoaded", function () {
   loadProfile();
   loadBalance();
   initializeEventListeners();
+  initPushSettingsSection();
 });
 
 function initializeEventListeners() {
@@ -57,6 +59,100 @@ function initializeEventListeners() {
       document.getElementById("top_up_amount").value = amount;
     });
   });
+}
+
+async function initPushSettingsSection() {
+  const statusEl = document.getElementById("pushStatus");
+  const btnEnable = document.getElementById("btnEnablePush");
+  const btnRefresh = document.getElementById("btnRefreshPush");
+  const prefChat = document.getElementById("prefChat");
+  const prefAuction = document.getElementById("prefAuction");
+  const prefOrder = document.getElementById("prefOrder");
+
+  if (!statusEl || !btnEnable || !prefChat || !prefAuction || !prefOrder) return;
+
+  const disableControls = (disabled) => {
+    [prefChat, prefAuction, prefOrder, btnEnable, btnRefresh].forEach((el) => el && (el.disabled = disabled));
+  };
+
+  if (!window.pushSettings || !window.pushSettings.isSupported()) {
+    statusEl.textContent = "Browser tidak mendukung push notification.";
+    disableControls(true);
+    return;
+  }
+
+  const updateStatus = (message, type = "info") => {
+    statusEl.textContent = message;
+    statusEl.setAttribute("data-type", type);
+  };
+
+  const loadPrefs = async () => {
+    try {
+      const res = await window.pushSettings.getPreferences();
+      if (res?.success && res?.data) {
+        pushPreferences = res.data;
+        prefChat.checked = !!res.data.chat_enabled;
+        prefAuction.checked = !!res.data.auction_enabled;
+        prefOrder.checked = !!res.data.order_enabled;
+      }
+      if (Notification.permission === "granted" && btnRefresh) {
+        btnRefresh.style.display = "inline-flex";
+      }
+      updateStatus(Notification.permission === "granted" ? "Notifikasi aktif" : "Aktifkan notifikasi agar tidak ketinggalan update");
+    } catch (err) {
+      console.error("Failed to load push preferences", err);
+      updateStatus("Gagal memuat preferensi notifikasi", "error");
+    }
+  };
+
+  const syncPreferences = async () => {
+    try {
+      const res = await window.pushSettings.updatePreferences({
+        chat_enabled: prefChat.checked,
+        auction_enabled: prefAuction.checked,
+        order_enabled: prefOrder.checked,
+      });
+      if (res?.success) {
+        pushPreferences = res.data;
+        showSuccessMessage("Preferensi notifikasi disimpan");
+      } else {
+        showErrorMessage(res?.message || "Gagal menyimpan preferensi");
+      }
+    } catch (err) {
+      console.error("Failed to update push prefs", err);
+      showErrorMessage("Gagal menyimpan preferensi");
+    }
+  };
+
+  prefChat.addEventListener("change", syncPreferences);
+  prefAuction.addEventListener("change", syncPreferences);
+  prefOrder.addEventListener("change", syncPreferences);
+
+  const subscribe = async (btn) => {
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Memproses...";
+    try {
+      await window.pushSettings.registerPush();
+      await loadPrefs();
+      updateStatus("Notifikasi berhasil diaktifkan");
+      showSuccessMessage("Perangkat berhasil didaftarkan untuk push notification");
+      btnRefresh.style.display = "inline-flex";
+    } catch (err) {
+      console.error("Register push failed", err);
+      showErrorMessage(err?.message || "Gagal mengaktifkan notifikasi");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  };
+
+  btnEnable.addEventListener("click", () => subscribe(btnEnable));
+  if (btnRefresh) {
+    btnRefresh.addEventListener("click", () => subscribe(btnRefresh));
+  }
+
+  loadPrefs();
 }
 
 async function loadProfile() {

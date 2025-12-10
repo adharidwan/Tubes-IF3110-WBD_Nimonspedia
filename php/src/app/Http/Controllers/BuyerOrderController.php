@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\RateLimiter;
+use App\Helpers\PushNotifier;
 
 class BuyerOrderController {
     private $order;
@@ -420,6 +421,26 @@ class BuyerOrderController {
             }
 
             $this->conn->commit();
+
+            // Push notification to seller/store owner
+            $storeInfo = $storeModel->getStoreById($order['store_id']);
+            if ($storeInfo && isset($storeInfo['user_id'])) {
+                PushNotifier::send(
+                    $storeInfo['user_id'],
+                    [
+                        'title' => "Pesanan #{$orderId} diterima",
+                        'body' => 'Buyer telah mengonfirmasi pesanan, saldo toko ditambahkan.',
+                        'url' => '/seller/orders',
+                        'tag' => "order-{$orderId}-received",
+                        'data' => [
+                            'type' => 'order',
+                            'status' => 'received',
+                            'order_id' => (int) $orderId
+                        ]
+                    ],
+                    'order'
+                );
+            }
 
             http_response_code(200);
             echo json_encode([

@@ -1,6 +1,7 @@
 import chatService from "./chat.service.js";
 import { authenticateSessionFastify } from "../../middleware/auth.js";
 import { ensureFeatureEnabled } from "../../utils/featureFlags.js";
+import { sendNotificationToUser } from "../push/push.service.js";
 
 function toNumber(value, defaultValue) {
   const n = Number(value);
@@ -150,6 +151,35 @@ export default async function chatRoutes(fastify) {
         content: content.trim(),
         productId: product_id,
       });
+
+      // Push notification to counterpart
+      try {
+        const receiverId =
+          user.role === "BUYER" ? (await chatService.getStoreOwner(Number(store_id)))?.user_id : Number(buyer_id);
+        if (receiverId && receiverId !== user.user_id) {
+          await sendNotificationToUser(
+            receiverId,
+            {
+              title: `Pesan baru dari ${user.name || "Pengguna"}`,
+              body: message_type === "image" ? "📷 Mengirim gambar" : content.trim().substring(0, 140),
+              url:
+                user.role === "BUYER"
+                  ? `/chat?store=${store_id}&buyer=${buyer_id}`
+                  : `/chat?buyer=${buyer_id}&store=${store_id}`,
+              tag: `chat-${store_id}-${buyer_id}`,
+              data: {
+                type: "chat",
+                store_id: Number(store_id),
+                buyer_id: Number(buyer_id),
+                sender_id: user.user_id,
+              },
+            },
+            "chat"
+          );
+        }
+      } catch (notifyErr) {
+        console.error("[CHAT] REST push notification failed:", notifyErr);
+      }
 
       return reply.send({ success: true, data: message });
     } catch (error) {

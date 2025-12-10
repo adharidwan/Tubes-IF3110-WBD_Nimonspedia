@@ -64,9 +64,9 @@ export async function placeBidService({ auction_id, bidder_id, bid_amount }) {
       "SELECT bidder_id, bid_amount FROM auction_bids WHERE auction_id = $1 ORDER BY bid_time DESC LIMIT 1",
       [auction_id]
     );
+    const prevBidder = prevBidderResult.rows[0] || null;
 
-    if (prevBidderResult.rows.length > 0) {
-      const prevBidder = prevBidderResult.rows[0];
+    if (prevBidder) {
       await client.query("UPDATE users SET balance = balance + $1 WHERE user_id = $2", [
         prevBidder.bid_amount,
         prevBidder.bidder_id,
@@ -89,6 +89,9 @@ export async function placeBidService({ auction_id, bidder_id, bid_amount }) {
     return {
       success: true,
       bid: bidResult.rows[0],
+      outbidUserId: prevBidder?.bidder_id || null,
+      prevBidAmount: prevBidder?.bid_amount || null,
+      auctionSnapshot: auction,
     };
   } catch (error) {
     await client.query("ROLLBACK");
@@ -100,4 +103,16 @@ export async function placeBidService({ auction_id, bidder_id, bid_amount }) {
   } finally {
     client.release();
   }
+}
+
+export async function getAuctionParticipants(auctionId) {
+  const res = await db.query(
+    `
+    SELECT DISTINCT bidder_id
+    FROM auction_bids
+    WHERE auction_id = $1
+    `,
+    [auctionId]
+  );
+  return res.rows.map((r) => r.bidder_id).filter(Boolean);
 }

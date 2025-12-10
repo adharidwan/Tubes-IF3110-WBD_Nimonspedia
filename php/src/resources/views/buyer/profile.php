@@ -66,6 +66,58 @@ $pageTitle = "Profil Saya";
         </form>
     </div>
 
+    <!-- Push Notification Section -->
+    <div class="profile-section">
+        <div class="section-header">
+            <h2>Push Notification</h2>
+            <p class="section-description">Kelola preferensi notifikasi realtime</p>
+        </div>
+
+        <div class="push-status" id="pushStatus">Memeriksa dukungan browser...</div>
+
+        <div class="push-actions">
+            <button type="button" class="btn btn-primary" id="btnEnablePush">
+                Aktifkan Notifikasi
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnRefreshPush" style="display: none;">
+                Perbarui Perangkat
+            </button>
+        </div>
+
+        <div class="push-grid">
+            <div class="push-row">
+                <div>
+                    <div class="push-label">Chat</div>
+                    <div class="push-help">Kabar terbaru saat ada pesan baru</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="prefChat">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+            <div class="push-row">
+                <div>
+                    <div class="push-label">Auction</div>
+                    <div class="push-help">Notifikasi outbid, menang, atau auction akan berakhir</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="prefAuction">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+            <div class="push-row">
+                <div>
+                    <div class="push-label">Order</div>
+                    <div class="push-help">Perubahan status pesanan</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="prefOrder">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
     <!-- Change Password Section -->
     <div class="profile-section">
         <div class="section-header">
@@ -177,6 +229,12 @@ $pageTitle = "Profil Saya";
 <script src="/js/global-error-handler.js"></script>
 <script src="/js/ajax-helper.js"></script>
 <script src="/js/mobile-menu.js"></script>
+<script src="/js/push_settings.js"></script>
 <script src="/js/buyer_profile.js"></script>
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(err => console.error('SW registration failed', err));
+    }
+</script>
 </body>
 </html>

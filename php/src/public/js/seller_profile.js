@@ -3,6 +3,7 @@ let currentAction = null;
 let quillEditor = null;
 let isEditingStore = false;
 let isEditingProfile = false;
+let pushPreferences = null;
 
 document.addEventListener("DOMContentLoaded", async function () {
   try {
@@ -10,6 +11,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     initializeQuill();
     initializeEventListeners();
     await loadProfile();
+    initPushSettingsSection();
   } catch (error) {
     console.error("Initialization error:", error);
     showToast("Gagal memuat editor: " + error.message, "error");
@@ -108,6 +110,99 @@ function initializeEventListeners() {
       cancelModal();
     }
   });
+}
+
+async function initPushSettingsSection() {
+  const statusEl = document.getElementById("pushStatus");
+  const btnEnable = document.getElementById("btnEnablePush");
+  const btnRefresh = document.getElementById("btnRefreshPush");
+  const prefChat = document.getElementById("prefChat");
+  const prefAuction = document.getElementById("prefAuction");
+  const prefOrder = document.getElementById("prefOrder");
+
+  if (!statusEl || !btnEnable || !prefChat || !prefAuction || !prefOrder) return;
+
+  const disableControls = (disabled) => {
+    [prefChat, prefAuction, prefOrder, btnEnable, btnRefresh].forEach((el) => el && (el.disabled = disabled));
+  };
+
+  if (!window.pushSettings || !window.pushSettings.isSupported()) {
+    statusEl.textContent = "Browser tidak mendukung push notification.";
+    disableControls(true);
+    return;
+  }
+
+  const updateStatus = (text) => {
+    statusEl.textContent = text;
+  };
+
+  const loadPrefs = async () => {
+    try {
+      const res = await window.pushSettings.getPreferences();
+      if (res?.success && res?.data) {
+        pushPreferences = res.data;
+        prefChat.checked = !!res.data.chat_enabled;
+        prefAuction.checked = !!res.data.auction_enabled;
+        prefOrder.checked = !!res.data.order_enabled;
+      }
+      if (Notification.permission === "granted" && btnRefresh) {
+        btnRefresh.style.display = "inline-flex";
+      }
+      updateStatus(Notification.permission === "granted" ? "Notifikasi aktif" : "Aktifkan notifikasi agar tidak ketinggalan update");
+    } catch (err) {
+      console.error("Failed to load push preferences", err);
+      updateStatus("Gagal memuat preferensi notifikasi");
+    }
+  };
+
+  const syncPreferences = async () => {
+    try {
+      const res = await window.pushSettings.updatePreferences({
+        chat_enabled: prefChat.checked,
+        auction_enabled: prefAuction.checked,
+        order_enabled: prefOrder.checked,
+      });
+      if (res?.success) {
+        pushPreferences = res.data;
+        showToast("Preferensi notifikasi disimpan", "success");
+      } else {
+        showToast(res?.message || "Gagal menyimpan preferensi", "error");
+      }
+    } catch (err) {
+      console.error("Failed to update push prefs", err);
+      showToast("Gagal menyimpan preferensi", "error");
+    }
+  };
+
+  prefChat.addEventListener("change", syncPreferences);
+  prefAuction.addEventListener("change", syncPreferences);
+  prefOrder.addEventListener("change", syncPreferences);
+
+  const subscribe = async (btn) => {
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Memproses...";
+    try {
+      await window.pushSettings.registerPush();
+      await loadPrefs();
+      updateStatus("Notifikasi berhasil diaktifkan");
+      showToast("Perangkat berhasil didaftarkan untuk push notification", "success");
+      if (btnRefresh) btnRefresh.style.display = "inline-flex";
+    } catch (err) {
+      console.error("Register push failed", err);
+      showToast(err?.message || "Gagal mengaktifkan notifikasi", "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  };
+
+  btnEnable.addEventListener("click", () => subscribe(btnEnable));
+  if (btnRefresh) {
+    btnRefresh.addEventListener("click", () => subscribe(btnRefresh));
+  }
+
+  loadPrefs();
 }
 
 async function loadProfile() {
@@ -565,12 +660,14 @@ function clearErrors() {
   });
 }
 
-function showToast(message, type = "success") {
-  // Use global toast function from toast.php component
-  if (typeof window.showToast === "function") {
-    window.showToast(message, type);
+// Preserve external toast (from toast.php) to avoid recursion
+const externalToast = typeof window.showToast === "function" ? window.showToast : null;
+const showToast = (message, type = "success") => {
+  if (externalToast && externalToast !== showToast) {
+    return externalToast(message, type);
   }
-}
+  console[type === "error" ? "error" : "log"](message);
+};
 
 function handleLogoPreview(e) {
   const file = e.target.files[0];
