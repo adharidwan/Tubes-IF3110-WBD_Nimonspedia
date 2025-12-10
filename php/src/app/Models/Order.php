@@ -410,55 +410,80 @@ class Order {
             return $existing;
         }
 
-        $stmt = $this->conn->prepare("SELECT address FROM users WHERE user_id = :uid");
-        $stmt->execute([':uid' => $auction['winner_id']]);
-        $user = $stmt->fetch(\PDO::FETCH_ASSOC);
+        try {
+            $this->conn->beginTransaction();
 
-        $shippingAddress = $user['address'] ?? 'Unknown address';
+            $stmt = $this->conn->prepare("SELECT address FROM users WHERE user_id = :uid");
+            $stmt->execute([':uid' => $auction['winner_id']]);
+            $user = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-        $stmt = $this->conn->prepare("
-            INSERT INTO orders
-                (buyer_id, store_id, total_price, shipping_address, status)
-            VALUES
-                (:buyer_id, :store_id, :total_price, :shipping_address, 'approved')
-            RETURNING order_id
-        ");
+            $shippingAddress = $user['address'] ?? 'Unknown address';
 
-        $stmt->execute([
-            ':buyer_id' => $auction['winner_id'],
-            ':store_id' => $auction['store_id'],
-            ':total_price' => $auction['current_price'],
-            ':shipping_address' => $shippingAddress
-        ]);
+            $stmt = $this->conn->prepare("
+                INSERT INTO orders
+                    (buyer_id, store_id, total_price, shipping_address, status)
+                VALUES
+                    (:buyer_id, :store_id, :total_price, :shipping_address, 'approved')
+                RETURNING order_id
+            ");
 
-        $orderId = $stmt->fetchColumn();
+            $stmt->execute([
+                ':buyer_id' => $auction['winner_id'],
+                ':store_id' => $auction['store_id'],
+                ':total_price' => $auction['current_price'],
+                ':shipping_address' => $shippingAddress
+            ]);
 
-        $link = $this->conn->prepare("
-            INSERT INTO auction_orders (auction_id, order_id)
-            VALUES (:auction_id, :order_id)
-        ");
-        $link->execute([
-            ':auction_id' => $auction['auction_id'],
-            ':order_id' => $orderId
-        ]);
+            $orderId = $stmt->fetchColumn();
 
-        $itemStmt = $this->conn->prepare("
-            INSERT INTO order_items
-                (order_id, product_id, quantity, price_at_order, subtotal)
-            VALUES
-                (:order_id, :product_id, :qty, :price, :subtotal)
-        ");
+            $link = $this->conn->prepare("
+                INSERT INTO auction_orders (auction_id, order_id)
+                VALUES (:auction_id, :order_id)
+            ");
+            $link->execute([
+                ':auction_id' => $auction['auction_id'],
+                ':order_id' => $orderId
+            ]);
 
-        $itemStmt->execute([
-            ':order_id' => $orderId,
-            ':product_id' => $auction['product_id'],
-            ':qty' => $auction['quantity'],
-            ':price' => $auction['current_price'],
-            ':subtotal' => $auction['current_price'] * $auction['quantity']
-        ]);
+            $itemStmt = $this->conn->prepare("
+                INSERT INTO order_items
+                    (order_id, product_id, quantity, price_at_order, subtotal)
+                VALUES
+                    (:order_id, :product_id, :qty, :price, :subtotal)
+            ");
 
-        return $orderId;
+            $itemStmt->execute([
+                ':order_id' => $orderId,
+                ':product_id' => $auction['product_id'],
+                ':qty' => $auction['quantity'],
+                ':price' => $auction['current_price'],
+                ':subtotal' => $auction['current_price'] * $auction['quantity']
+            ]);
+
+            $stockStmt = $this->conn->prepare("
+                UPDATE products
+                SET stock = stock - :qty
+                WHERE product_id = :pid AND stock >= :qty
+            ");
+            $stockStmt->execute([
+                ':qty' => $auction['quantity'],
+                ':pid' => $auction['product_id']
+            ]);
+
+            if ($stockStmt->rowCount() === 0) {
+                throw new \Exception('Stock tidak mencukupi untuk produk ' . $auction['product_id']);
+            }
+
+            $this->conn->commit();
+
+            return $orderId;
+        } catch (\Exception $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+
+            throw $e;
+        }
     }
 
 }
-
