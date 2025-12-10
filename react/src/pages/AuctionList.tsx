@@ -4,6 +4,11 @@ import BuyerNavbar from "../components/BuyerNavbar";
 import AuctionCard from "../components/AuctionCard";
 import type { Auction } from "../types/auction";
 import { auctionApi } from "../api/auctionApi";
+import io, { Socket } from "socket.io-client";
+
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000`;
 
 export default function AuctionList() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -14,18 +19,23 @@ export default function AuctionList() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [accessDenied, setAccessDenied] = useState<{ message: string; reason?: string | null } | null>(null);
+  const [_socket, setSocket] = useState<Socket | null>(null);
 
+  // Initialize URL params
   useEffect(() => {
     const page = searchParams.get('page');
     const limit = searchParams.get('limit');
     const status = searchParams.get('status');
     
     if (!page || !limit || !status) {
-      setSearchParams({
-        page: page || '1',
-        limit: limit || '8',
-        status: status || 'active'
-      }, { replace: true });
+      setSearchParams(
+        { 
+          page: page || '1', 
+          limit: limit || '8', 
+          status: status || 'active' 
+        }, 
+        { replace: true }
+      );
     }
   }, []);
 
@@ -33,6 +43,36 @@ export default function AuctionList() {
   const page = parseInt(searchParams.get('page') || '1');
   const pageSize = parseInt(searchParams.get('limit') || '8');
 
+  // WebSocket connection
+  useEffect(() => {
+    const newSocket = io(SOCKET_URL, {
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+      autoConnect: true,
+      path: "/socket.io",
+    });
+
+    newSocket.on("connect", () => {
+      console.log("AuctionList WebSocket connected");
+    });
+
+    newSocket.on("auction_status_changed", (data) => {
+      console.log("Auction status changed:", data);
+      setAuctions((prev) =>
+        prev.map((a) =>
+          a.auction_id === data.auction_id ? { ...a, status: data.status } : a
+        )
+      );
+    });
+
+    setSocket(newSocket);
+
+    return () => {
+      newSocket.disconnect();
+    };
+  }, []);
+
+  // Fetch auctions
   useEffect(() => {
     if (accessDenied) return;
 
@@ -54,7 +94,6 @@ export default function AuctionList() {
           setLoading(false);
           return;
         }
-
         setAuctions(res.data ?? []);
         setTotal(res.total || 0);
         setTotalPages(res.totalPages || 1);
@@ -63,79 +102,30 @@ export default function AuctionList() {
       .catch(() => setLoading(false));
   }, [tab, debouncedSearch, page, pageSize, accessDenied]);
 
+  // Debounce search
   useEffect(() => {
     const t = setTimeout(() => {
       setDebouncedSearch(search.toLowerCase());
-      setSearchParams({
-        page: '1',
-        limit: String(pageSize),
-        status: tab
-      });
+      setSearchParams({ page: '1', limit: String(pageSize), status: tab });
     }, 400);
     return () => clearTimeout(t);
   }, [search]);
 
   const handleTabChange = (newTab: "active" | "scheduled") => {
-    setSearchParams({
-      page: '1',
-      limit: String(pageSize),
-      status: newTab
-    });
+    setSearchParams({ page: '1', limit: String(pageSize), status: newTab });
   };
 
   const handlePageChange = (newPage: number) => {
-    setSearchParams({
-      page: String(newPage),
-      limit: String(pageSize),
-      status: tab
-    });
-  }; 
-
-  const handlePageSizeChange = (newSize: number) => {
-    setSearchParams({
-      page: '1',
-      limit: String(newSize),
-      status: tab
-    });
+    setSearchParams({ page: String(newPage), limit: String(pageSize), status: tab });
   };
 
-  if (accessDenied) {
-    return (
-      <>
-        <BuyerNavbar />
-        <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4 px-4 text-center">
-          <div className="bg-white shadow-sm rounded-lg p-8 max-w-lg w-full">
-            <h2 className="text-2xl font-semibold text-red-500 mb-2">Tidak dapat mengakses fitur lelang</h2>
-            <p className="text-gray-700 mb-2">{accessDenied.message}</p>
-            {accessDenied.reason ? (
-              <p className="text-gray-500 text-sm mb-4">Alasan: {accessDenied.reason}</p>
-            ) : (
-              <p className="text-gray-500 text-sm mb-4">Silakan hubungi admin jika menurut Anda ini keliru.</p>
-            )}
-            <div className="flex flex-wrap gap-3 justify-center">
-              <button
-                onClick={() => (window.location.href = "/buyer/home")}
-                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
-              >
-                Kembali ke Home
-              </button>
-              <button
-                onClick={() => setAccessDenied(null)}
-                className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-100 transition-colors"
-              >
-                Coba lagi
-              </button>
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  }
+  const handlePageSizeChange = (newSize: number) => {
+    setSearchParams({ page: '1', limit: String(newSize), status: tab });
+  };
 
   return (
     <>
       <BuyerNavbar />
-      
       <div className="bg-gray-50 min-h-screen">
         <div className="max-w-[1200px] mx-auto px-4 py-6">
           <div className="flex flex-wrap gap-4 items-center mb-6">

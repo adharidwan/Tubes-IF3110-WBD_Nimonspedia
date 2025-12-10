@@ -60,6 +60,7 @@ export default function auctionHandlers(io, socket) {
   socket.on("place_bid", async ({ auction_id, amount }) => {
     try {
       if (!(await guardAuction())) return;
+      
       if (userRole !== "BUYER") {
         socket.emit("bid_error", { message: "Only buyers can place bids" });
         return;
@@ -81,7 +82,8 @@ export default function auctionHandlers(io, socket) {
         });
 
         // Reset the 15s timer because a higher bid was just placed
-        await scheduleAutoEnd(io, auction_id, Date.now());
+        const auction = await getAuctionById(auction_id);
+        await scheduleAutoEnd(io, auction_id, Date.now(), auction?.end_time);
 
         socket.emit("bid_success", { message: "Bid placed successfully" });
 
@@ -118,10 +120,6 @@ export default function auctionHandlers(io, socket) {
     }
   });
 
-  socket.on("disconnect", (reason) => {
-    console.log(`User ${userId} disconnected from auction socket. Reason: ${reason}`);
-  });
-
   socket.on("auction_ended", async ({ auction_id }) => {
     try {
       const sessionId = socket.handshake?.headers?.cookie
@@ -137,5 +135,9 @@ export default function auctionHandlers(io, socket) {
     } catch (err) {
       console.error("Auto-order failed:", err);
     }
+  });
+
+  socket.on("disconnect", (reason) => {
+    console.log(`User ${userId} disconnected from auction socket. Reason: ${reason}`);
   });
 }

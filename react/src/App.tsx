@@ -4,6 +4,7 @@ import AuctionDetail from "./pages/AuctionDetail";
 import ChatPage from "./pages/ChatPage";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
+import SellerAuctions from "./pages/SellerAuctions";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
       <Routes>
         <Route path="/auction" element={<AuctionList />} />
         <Route path="/auction/:id" element={<AuctionDetail />} />
+        <Route path="/seller/auctions" element={<SellerAuctions />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminDashboard />} />

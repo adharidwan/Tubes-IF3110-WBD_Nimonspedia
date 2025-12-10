@@ -11,6 +11,89 @@ class Auction {
         $this->conn = $database->getConnection();
     }
     
+    public function hasActiveAuctionBySeller($sellerId) {
+        $stmt = $this->conn->prepare("
+            SELECT COUNT(*) AS total
+            FROM auctions a
+            JOIN products p ON p.product_id = a.product_id
+            JOIN stores s ON s.store_id = p.store_id
+            WHERE s.user_id = :seller_id
+              AND a.status = 'active'
+        ");
+        $stmt->execute([':seller_id' => $sellerId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return intval($row['total'] ?? 0) > 0;
+    }
+
+    public function belongsToSeller($auction_id, $sellerId) {
+        $stmt = $this->conn->prepare("
+            SELECT 1
+            FROM auctions a
+            JOIN products p ON p.product_id = a.product_id
+            JOIN stores s ON s.store_id = p.store_id
+            WHERE a.auction_id = :auction_id
+              AND s.user_id = :seller_id
+            LIMIT 1
+        ");
+        $stmt->execute([
+            ':auction_id' => $auction_id,
+            ':seller_id' => $sellerId
+        ]);
+        return (bool) $stmt->fetchColumn();
+    }
+
+    public function createSellerAuction($sellerId, $productId, $quantity, $startingPrice, $minIncrement, \DateTime $startTime) {
+
+        $stmt = $this->conn->prepare("
+            SELECT p.product_id, p.store_id, p.stock
+            FROM products p
+            JOIN stores s ON s.store_id = p.store_id
+            WHERE p.product_id = :pid
+              AND s.user_id = :seller_id
+              AND p.deleted_at IS NULL
+            LIMIT 1
+        ");
+        $stmt->execute([
+            ':pid' => $productId,
+            ':seller_id' => $sellerId
+        ]);
+
+        $product = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$product) {
+            throw new \InvalidArgumentException("Produk tidak ditemukan atau bukan milik Anda");
+        }
+
+        if ($quantity <= 0 || $quantity > intval($product['stock'])) {
+            throw new \InvalidArgumentException("Quantity tidak valid atau melebihi stok");
+        }
+
+        // Insert auction with no end time yet
+        $insert = $this->conn->prepare("
+            INSERT INTO auctions (
+                product_id, starting_price, current_price, min_increment,
+                quantity, start_time, end_time, status
+            ) VALUES (
+                :product_id, :starting_price, :current_price, :min_increment,
+                :quantity, :start_time, NULL, 'scheduled'
+            )
+            RETURNING auction_id
+        ");
+
+        $insert->execute([
+            ':product_id' => $productId,
+            ':starting_price' => $startingPrice,
+            ':current_price' => $startingPrice,
+            ':min_increment' => $minIncrement,
+            ':quantity' => $quantity,
+            ':start_time' => $startTime->format('Y-m-d H:i:s')
+        ]);
+
+        return $insert->fetchColumn();
+    }
+
+
+
     public function getCount($status = null, $search = null) {
         $query = "SELECT COUNT(*) as total
                   FROM auctions a
@@ -129,5 +212,32 @@ class Auction {
             ':winner_id' => $winner_id,
             ':auction_id' => $auction_id
         ]);
+    }
+
+    public function getSellerAuctions($sellerId) {
+        $stmt = $this->conn->prepare("
+            SELECT 
+                a.auction_id,
+                a.product_id,
+                a.starting_price,
+                a.current_price,
+                a.min_increment,
+                a.quantity,
+                a.start_time,
+                a.end_time,
+                a.status,
+                a.winner_id,
+                p.product_name,
+                p.main_image_path AS product_image,
+                p.store_id,
+                (SELECT COUNT(*) FROM auction_bids b WHERE b.auction_id = a.auction_id) AS bidder_count
+            FROM auctions a
+            JOIN products p ON p.product_id = a.product_id
+            JOIN stores s ON s.store_id = p.store_id
+            WHERE s.user_id = :seller_id
+            ORDER BY a.created_at DESC
+        ");
+        $stmt->execute([':seller_id' => $sellerId]);
+        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 }
