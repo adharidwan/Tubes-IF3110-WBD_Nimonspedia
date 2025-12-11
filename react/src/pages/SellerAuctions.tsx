@@ -40,6 +40,14 @@ export default function SellerAuctions() {
     refreshAll();
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const productParam = params.get("product");
+    if (productParam) {
+      setForm((prev) => ({ ...prev, product_id: Number(productParam) }));
+    }
+  }, []);
+
   async function refreshAll() {
     setLoading(true);
     setError(null);

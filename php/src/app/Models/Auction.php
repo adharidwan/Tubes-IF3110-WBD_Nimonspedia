@@ -25,6 +25,18 @@ class Auction {
         return intval($row['total'] ?? 0) > 0;
     }
 
+    public function hasActiveAuctionByProduct($productId) {
+        $stmt = $this->conn->prepare("
+            SELECT COUNT(*) AS total
+            FROM auctions
+            WHERE product_id = :product_id
+              AND status IN ('active', 'scheduled')
+        ");
+        $stmt->execute([':product_id' => $productId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return intval($row['total'] ?? 0) > 0;
+    }
+
     public function belongsToSeller($auction_id, $sellerId) {
         $stmt = $this->conn->prepare("
             SELECT 1

@@ -63,10 +63,10 @@ export const adminApi = {
       `/api/admin/users/${userId}/feature-flags`,
       { flags },
       {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
       }
     );
     return ensureOk(res);
@@ -87,10 +87,10 @@ export const adminApi = {
       "/api/admin/global-flags",
       { flags },
       {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
       }
     );
     return ensureOk(res);

@@ -120,6 +120,11 @@ class Product
         $query = "
             SELECT 
                 p.product_id, p.product_name, p.price, p.stock, p.main_image_path,
+                EXISTS(
+                    SELECT 1 FROM auctions a 
+                    WHERE a.product_id = p.product_id 
+                      AND a.status IN ('active', 'scheduled')
+                ) AS has_active_auction,
                 STRING_AGG(DISTINCT c.name, ', ') as category_names
             FROM " . $this->table . " p
             LEFT JOIN category_items ci ON p.product_id = ci.product_id

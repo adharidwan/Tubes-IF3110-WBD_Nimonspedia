@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\Auction;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\Sanitizer;
@@ -15,6 +16,7 @@ class SellerProductController {
     private $validation;
     private $productModel;
     private $orderModel;
+    private $auctionModel;
     private $redis;
     private $cacheEnabled = true;
 
@@ -22,6 +24,7 @@ class SellerProductController {
         $this->validation = new Validation();
         $this->productModel = new Product();
         $this->orderModel = new Order();
+        $this->auctionModel = new Auction();
         
         try {
             $this->redis = new Redis();
@@ -237,6 +240,12 @@ class SellerProductController {
                  echo json_encode(['success' => false, 'message' => $this->validation->getFirstError(), 'errors' => $this->validation->getErrors()]);
                  return;
             }
+
+            if ($this->auctionModel->hasActiveAuctionByProduct($id)) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Tidak dapat mengedit produk yang sedang dilelang']);
+                return;
+            }
             
             $uploadResult = $this->handleFileUpload($_FILES['main_image'] ?? null, Session::get('user_id'));
             if (!$uploadResult['success']) {
@@ -277,6 +286,15 @@ class SellerProductController {
         header('Content-Type: application/json');
         try {
             $store_id = $this->requireSeller();
+
+            if ($this->auctionModel->hasActiveAuctionByProduct($id)) {
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Tidak dapat menghapus produk yang sedang dilelang'
+                ]);
+                return;
+            }
             
             // Check if product has pending orders
             if ($this->orderModel->hasPendingOrdersWithProduct($id)) {
