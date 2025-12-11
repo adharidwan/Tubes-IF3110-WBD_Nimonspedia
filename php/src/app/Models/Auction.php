@@ -110,10 +110,11 @@ class Auction {
         $query = "SELECT COUNT(*) as total
                   FROM auctions a
                   JOIN products p ON p.product_id = a.product_id
+                  JOIN stores s ON s.store_id = p.store_id
                   WHERE 1=1";
         
         if ($status) $query .= " AND a.status = :status";
-        if ($search) $query .= " AND p.product_name ILIKE :search";
+        if ($search) $query .= " AND (p.product_name ILIKE :search OR s.store_name ILIKE :search)";
         
         $stmt = $this->conn->prepare($query);
         if ($status) $stmt->bindValue(":status", $status);
@@ -125,13 +126,15 @@ class Auction {
     
     public function getAll($status = null, $search = null, $offset = 0, $limit = 10) {
         $query = "SELECT a.*, p.product_name AS product_name, p.main_image_path AS product_image,
+                         s.store_name,
                          (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.auction_id) AS bidder_count
                   FROM auctions a
                   JOIN products p ON p.product_id = a.product_id
+                  JOIN stores s ON s.store_id = p.store_id
                   WHERE 1=1";
         
         if ($status) $query .= " AND a.status = :status";
-        if ($search) $query .= " AND p.product_name ILIKE :search";
+        if ($search) $query .= " AND (p.product_name ILIKE :search OR s.store_name ILIKE :search)";
         $query .= " ORDER BY a.start_time ASC LIMIT :limit OFFSET :offset";
         
         $stmt = $this->conn->prepare($query);
