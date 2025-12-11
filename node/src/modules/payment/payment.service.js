@@ -22,8 +22,8 @@ async function createTopUpInvoice(userId, amount) {
       description: `Top-up balance for ${user.name}`,
       currency: "IDR",
       reminderTime: 1,
-      successRedirectUrl: `${process.env.FRONTEND_URL}/profile?topup=success`,
-      failureRedirectUrl: `${process.env.FRONTEND_URL}/profile?topup=failed`,
+      successRedirectUrl: `${process.env.FRONTEND_URL}/buyer/home`,
+      failureRedirectUrl: `${process.env.FRONTEND_URL}/buyer/home`,
       items: [
         {
           name: "Balance Top-Up",
