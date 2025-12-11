@@ -154,12 +154,13 @@ export default function ChatPage() {
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
-          className="w-4 h-4 text-gray-300"
+          className="w-4 h-4 text-gray-400"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round">
+          <title>Terkirim</title>
           <path d="M5 13l4 4L19 7" />
         </svg>
       );
@@ -170,28 +171,31 @@ export default function ChatPage() {
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
-          className="w-4 h-4 text-gray-300"
+          className="w-4 h-4 text-gray-500"
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round">
+          <title>Tersampaikan</title>
           <path d="M3 13l4 4L15 5" />
           <path d="M9 13l4 4L21 5" />
         </svg>
       );
     }
 
+    // Read status - bright blue for clear visibility
     return (
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 24 24"
-        className="w-4 h-4 text-blue-200"
+        className="w-4 h-4 text-blue-500"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round">
+        <title>Sudah dibaca</title>
         <path d="M3 13l4 4L15 5" />
         <path d="M9 13l4 4L21 5" />
       </svg>
@@ -219,15 +223,27 @@ export default function ChatPage() {
     [activeRoom, rooms]
   );
 
+  const findRoomBuyerName = useCallback(
+    (storeId: number, buyerId: number) => {
+      if (activeRoom && activeRoom.store_id === storeId && activeRoom.buyer_id === buyerId) {
+        return activeRoom.buyer_name;
+      }
+      const r = rooms.find((room) => room.store_id === storeId && room.buyer_id === buyerId);
+      return r?.buyer_name;
+    },
+    [activeRoom, rooms]
+  );
+
   const getDisplaySender = useCallback(
     (msg: ChatMessage) => {
       if (msg.sender_id === user?.user_id) return "Anda";
       if (user?.role === "BUYER") {
         return findRoomStoreName(msg.store_id, msg.buyer_id) || msg.sender_name || "Toko";
       }
-      return msg.buyer_name || msg.sender_name || "Pengguna";
+      // Seller view: prefer buyer_name from room if missing in message payload
+      return msg.buyer_name || findRoomBuyerName(msg.store_id, msg.buyer_id) || msg.sender_name || "Pengguna";
     },
-    [user, findRoomStoreName]
+    [user, findRoomStoreName, findRoomBuyerName]
   );
 
   const refreshRooms = useCallback(async () => {
