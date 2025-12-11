@@ -1,11 +1,14 @@
-const API_BASE = "http://localhost:8080/api";
+import httpClient from "./http";
 
-async function parseJsonSafe(res: Response) {
+const API_BASE = "/api";
+
+async function parseJsonSafe<T = any>(resPromise: Promise<any>) {
   try {
-    const body = await res.json();
-    return { status: res.status, ...body };
-  } catch (err) {
-    return { status: res.status, success: false, message: `Invalid response (status ${res.status})` };
+    const res = await resPromise;
+    const body = res?.data ?? {};
+    return { status: res?.status ?? 0, ...body } as T & { status: number };
+  } catch (err: any) {
+    return { status: 0, success: false, message: err?.message || "Request failed" };
   }
 }
 
@@ -17,16 +20,12 @@ export const auctionApi = {
     if (status) params.append("status", status);
     if (search) params.append("search", search);
 
-    const res = await fetch(`${API_BASE}/auctions?${params.toString()}`, {
-      credentials: "include",
-    });
+    const res = httpClient.get(`${API_BASE}/auctions?${params.toString()}`);
     return parseJsonSafe(res);
   },
 
   async getAuctionById(id: number) {
-    const res = await fetch(`${API_BASE}/auctions/${id}`, {
-      credentials: "include",
-    });
+    const res = httpClient.get(`${API_BASE}/auctions/${id}`);
     return parseJsonSafe(res);
   },
 
@@ -35,21 +34,16 @@ export const auctionApi = {
     if (opts?.limit) params.append("limit", String(opts.limit));
     if (opts?.offset) params.append("offset", String(opts.offset));
 
-    const res = await fetch(`${API_BASE}/auctions/${id}/bids?${params.toString()}`, {
-      credentials: "include",
-    });
+    const res = httpClient.get(`${API_BASE}/auctions/${id}/bids?${params.toString()}`);
     return parseJsonSafe(res);
   },
 
   async placeBid(auctionId: number, amount: number) {
-    const res = await fetch(`${API_BASE}/auctions/${auctionId}/bid`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify({ amount }),
-    });
+    const res = httpClient.post(
+      `${API_BASE}/auctions/${auctionId}/bid`,
+      { amount },
+      { headers: { "Content-Type": "application/json" } }
+    );
     return parseJsonSafe(res);
   },
 };

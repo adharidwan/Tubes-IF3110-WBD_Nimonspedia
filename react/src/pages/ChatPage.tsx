@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback, useMemo } from "react"
 import { chatApi, type ChatRoom, type ChatMessage, type Store } from "../api/chatApi";
 import { useChatSocket } from "../hooks/useChatSocket";
 import BuyerNavbar from "../components/BuyerNavbar";
+import httpClient from "../api/http";
 
 const urlBase64ToUint8Array = (base64String: string) => {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -116,8 +117,8 @@ export default function ChatPage() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
 
     try {
-      const configRes = await fetch("/api/push/config", { credentials: "include" });
-      const configJson = await configRes.json();
+      const configRes = await httpClient.get("/api/push/config");
+      const configJson = configRes.data;
       const enabled = configJson?.data?.enabled;
       const publicKey = configJson?.data?.publicKey;
       if (!enabled || !publicKey) {
@@ -139,12 +140,7 @@ export default function ChatPage() {
           applicationServerKey: urlBase64ToUint8Array(publicKey),
         }));
 
-      await fetch("/api/push/subscriptions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ subscription }),
-      });
+      await httpClient.post("/api/push/subscriptions", { subscription }, { headers: { "Content-Type": "application/json" } });
 
       pushSetupRef.current = true;
     } catch (err) {
@@ -532,18 +528,17 @@ export default function ChatPage() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
-        const res = await fetch(`/api/auth/check?ts=${Date.now()}`, {
-          credentials: "include",
-          cache: "no-store",
+        const res = await httpClient.get(`/api/auth/check`, {
+          params: { ts: Date.now() },
         });
 
-        if (!res.ok) {
+        if (res.status < 200 || res.status >= 300) {
           console.error("Auth check HTTP error:", res.status);
           setAuthError(`Auth check HTTP ${res.status}`);
           return;
         }
 
-        const data = await res.json();
+        const data = res.data;
 
         // PHP backend response: { success: boolean, user: { id, name, email, role } }
         if (data.success && data.user) {
@@ -894,8 +889,8 @@ export default function ChatPage() {
     }
 
     try {
-      const res = await fetch(`/api/products/${productId}`, { credentials: "include" });
-      const data = await res.json();
+      const res = await httpClient.get(`/api/products/${productId}`);
+      const data = res.data;
       if (!data.success || !data.data) {
         pushToast("error", "Produk tidak ditemukan");
         return;
@@ -952,11 +947,11 @@ export default function ChatPage() {
   const fetchProducts = async (storeId: number, search: string) => {
     try {
       setIsLoadingProducts(true);
-      const params = new URLSearchParams();
-      params.append("store_id", storeId.toString());
-      if (search) params.append("search", search);
-      const res = await fetch(`/api/products?${params.toString()}`, { credentials: "include" });
-      const data = await res.json();
+    const params = new URLSearchParams();
+    params.append("store_id", storeId.toString());
+    if (search) params.append("search", search);
+    const res = await httpClient.get(`/api/products?${params.toString()}`);
+    const data = res.data;
       if (data.success && Array.isArray(data.data)) {
         setProductOptions(
           data.data.map(

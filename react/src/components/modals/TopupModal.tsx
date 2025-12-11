@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import ConfirmModal from "./ConfirmModal";
 import AlertModal from "./AlertModal";
+import httpClient from "../../api/http";
 
 type TopupModalProps = {
   open: boolean;
@@ -92,18 +93,15 @@ export default function TopupModal({ open, onClose }: TopupModalProps) {
     if (!confirmingAmount) return;
     setSubmitting(true);
     try {
-      const response = await fetch(`${PAYMENT_API_BASE}/topup`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ amount: confirmingAmount }),
-      });
+      const response = await httpClient.post(
+        `${PAYMENT_API_BASE}/topup`,
+        { amount: confirmingAmount },
+        { headers: { "Content-Type": "application/json" } }
+      );
 
-      const payload = await response.json().catch(() => ({ success: false }));
+      const payload = response.data || { success: false };
 
-      if (!response.ok || !payload?.success) {
+      if (response.status < 200 || response.status >= 300 || !payload?.success) {
         showAlert("Top-up Gagal", payload?.message || "Gagal membuat invoice pembayaran", "error");
         return;
       }

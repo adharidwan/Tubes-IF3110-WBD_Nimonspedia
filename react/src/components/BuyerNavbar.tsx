@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
+import httpClient from "../api/http";
 import TopupModal from "./modals/TopupModal";
 import ConfirmModal from "./modals/ConfirmModal";
 import AlertModal from "./modals/AlertModal";
@@ -49,8 +50,8 @@ export default function BuyerNavbar() {
   const { socket } = useAuctionSocket(0, () => {});
   const fetchProfileBalance = async () => {
     try {
-      const res = await fetch("/api/profile", { credentials: "include" });
-      const data: ProfileResponse = await res.json();
+      const res = await httpClient.get("/api/profile");
+      const data: ProfileResponse = res.data;
       if (data?.success && data?.data) {
         setBalance(data.data.balance || 0);
       }
@@ -105,30 +106,24 @@ export default function BuyerNavbar() {
 
   const checkAuthAndLoadData = async (): Promise<void> => {
     try {
-      const authRes = await fetch("/api/auth/check", {
-        credentials: "include",
-      });
-      const authData: AuthResponse = await authRes.json();
+      const authRes = await httpClient.get("/api/auth/check");
+      const authData: AuthResponse = authRes.data;
 
-      if (!authRes.ok || !authData.success || !authData.user) {
+      if (authRes.status < 200 || authRes.status >= 300 || !authData.success || !authData.user) {
         window.location.href = "/login";
         return;
       }
 
       setUserData(authData.user);
 
-      const cartRes = await fetch("/api/cart/count", {
-        credentials: "include",
-      });
-      const cartData: CartResponse = await cartRes.json();
+      const cartRes = await httpClient.get("/api/cart/count");
+      const cartData: CartResponse = cartRes.data;
       if (cartData.success) {
         setCartCount(cartData.count || 0);
       }
 
-      const profileRes = await fetch("/api/profile", {
-        credentials: "include",
-      });
-      const profileData: ProfileResponse = await profileRes.json();
+      const profileRes = await httpClient.get("/api/profile");
+      const profileData: ProfileResponse = profileRes.data;
       if (profileData.success && profileData.data) {
         setBalance(profileData.data.balance || 0);
       }
@@ -143,11 +138,8 @@ export default function BuyerNavbar() {
   const handleLogout = async (): Promise<void> => {
     setLogoutLoading(true);
     try {
-      const res = await fetch("/api/auth/logout", {
-        method: "GET",
-        credentials: "include",
-      });
-      const data = await res.json();
+      const res = await httpClient.get("/api/auth/logout");
+      const data = res.data as any;
 
       if (data.success) {
         window.location.href = "/login";

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import ConfirmModal from "./modals/ConfirmModal";
 import AlertModal from "./modals/AlertModal";
+import httpClient from "../api/http";
 
 interface User {
   user_id: number;
@@ -80,9 +81,9 @@ export default function SellerNavbar() {
 
   const checkAuth = async () => {
     try {
-      const authRes = await fetch("/api/auth/check", { credentials: "include" });
-      const authData: AuthResponse = await authRes.json();
-      if (!authRes.ok || !authData.success || !authData.user || authData.user.role !== "SELLER") {
+      const authRes = await httpClient.get("/api/auth/check");
+      const authData: AuthResponse = authRes.data;
+      if (authRes.status < 200 || authRes.status >= 300 || !authData.success || !authData.user || authData.user.role !== "SELLER") {
         window.location.href = "/login";
         return;
       }
@@ -98,8 +99,8 @@ export default function SellerNavbar() {
 
   const refreshStore = async () => {
     try {
-      const res = await fetch("/api/profile", { credentials: "include" });
-      const data: ProfileResponse = await res.json();
+      const res = await httpClient.get("/api/profile");
+      const data: ProfileResponse = res.data;
       if (data.success) {
         setStore(data.data?.store ?? null);
       }
@@ -124,8 +125,8 @@ export default function SellerNavbar() {
   const handleLogout = async () => {
     setLogoutLoading(true);
     try {
-      const res = await fetch("/api/auth/logout", { credentials: "include" });
-      const data = await res.json();
+      const res = await httpClient.get("/api/auth/logout");
+      const data = res.data;
       if (data.success) {
         window.location.href = "/login";
       } else {

@@ -4,6 +4,7 @@ import { auctionApi } from "../api/auctionApi";
 import type { Auction, Bid } from "../types/auction";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
 import BuyerNavbar from "../components/BuyerNavbar";
+import httpClient from "../api/http";
 
 const formatRupiahInput = (value: string) => {
   const numeric = value.replace(/[^\d]/g, "");
@@ -54,8 +55,9 @@ export default function AuctionDetail() {
     Promise.all([
       auctionApi.getAuctionById(auctionId),
       auctionApi.getRecentBids(auctionId, { limit: 10, offset: 0 }),
-      fetch("/api/profile", { credentials: "include" })
-        .then((r) => r.json())
+      httpClient
+        .get("/api/profile")
+        .then((r) => r.data)
         .catch(() => null),
     ])
       .then(([auctionRes, bidsRes, profileRes]) => {
@@ -190,8 +192,8 @@ export default function AuctionDetail() {
 
   const refreshProfileBalance = async () => {
     try {
-      const res = await fetch("/api/profile", { credentials: "include" });
-      const data = await res.json();
+      const res = await httpClient.get("/api/profile");
+      const data = res.data;
       if (data?.success && data?.data) {
         const serverBalance = data.data.balance ?? 0;
         setUser((prev) => ({ ...prev, balance: serverBalance }));

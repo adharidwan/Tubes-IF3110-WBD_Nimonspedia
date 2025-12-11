@@ -1,16 +1,13 @@
+import httpClient from "./http";
 import type { AdminProfile, AdminUser, FlagBundle, FeatureKey, FeatureFlag } from "../types/admin";
-
-const API_BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/$/, "");
-const ADMIN_API = `${API_BASE}/api/admin`;
 
 type FlagsPayload = Partial<Record<FeatureKey, Pick<FeatureFlag, "is_enabled" | "reason">>>;
 
-async function parseResponse<T>(res: Response): Promise<T> {
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data?.message || "Permintaan gagal");
+function ensureOk<T>(res: { status: number; data: any }): T {
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(res.data?.message || "Permintaan gagal");
   }
-  return data as T;
+  return res.data as T;
 }
 
 export const adminApi = {
@@ -18,19 +15,15 @@ export const adminApi = {
     email: string,
     password: string
   ): Promise<{ success: boolean; token?: string; user?: AdminProfile; message?: string }> {
-    const res = await fetch(`${ADMIN_API}/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    });
-    return parseResponse(res);
+    const res = await httpClient.post("/api/admin/login", { email, password });
+    return ensureOk(res);
   },
 
   async me(token: string): Promise<{ success: boolean; data: AdminProfile }> {
-    const res = await fetch(`${ADMIN_API}/me`, {
+    const res = await httpClient.get("/api/admin/me", {
       headers: { Authorization: `Bearer ${token}` },
     });
-    return parseResponse(res);
+    return ensureOk(res);
   },
 
   async listUsers({
@@ -52,50 +45,54 @@ export const adminApi = {
     if (search) params.append("search", search);
     if (role) params.append("role", role);
 
-    const res = await fetch(`${ADMIN_API}/users?${params.toString()}`, {
+    const res = await httpClient.get(`/api/admin/users?${params.toString()}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    return parseResponse(res);
+    return ensureOk(res);
   },
 
   async getUserFlags(userId: number, token: string): Promise<{ success: boolean; data: FlagBundle }> {
-    const res = await fetch(`${ADMIN_API}/users/${userId}/feature-flags`, {
+    const res = await httpClient.get(`/api/admin/users/${userId}/feature-flags`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    return parseResponse(res);
+    return ensureOk(res);
   },
 
   async updateUserFlags(userId: number, flags: FlagsPayload, token: string): Promise<{ success: boolean; data: FlagBundle }> {
-    const res = await fetch(`${ADMIN_API}/users/${userId}/feature-flags`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ flags }),
-    });
-    return parseResponse(res);
+    const res = await httpClient.put(
+      `/api/admin/users/${userId}/feature-flags`,
+      { flags },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    return ensureOk(res);
   },
 
   async getGlobalFlags(token: string): Promise<{ success: boolean; data: { global_flags: Record<FeatureKey, FeatureFlag> } }> {
-    const res = await fetch(`${ADMIN_API}/global-flags`, {
+    const res = await httpClient.get("/api/admin/global-flags", {
       headers: { Authorization: `Bearer ${token}` },
     });
-    return parseResponse(res);
+    return ensureOk(res);
   },
 
   async updateGlobalFlags(
     flags: FlagsPayload,
     token: string
   ): Promise<{ success: boolean; data: { global_flags: Record<FeatureKey, FeatureFlag> } }> {
-    const res = await fetch(`${ADMIN_API}/global-flags`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ flags }),
-    });
-    return parseResponse(res);
+    const res = await httpClient.put(
+      "/api/admin/global-flags",
+      { flags },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    return ensureOk(res);
   },
 };

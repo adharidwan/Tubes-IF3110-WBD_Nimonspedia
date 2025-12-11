@@ -1,4 +1,6 @@
-const API_BASE = "http://localhost:8080/api";
+import httpClient from "./http";
+
+const API_BASE = "/api";
 
 export interface ChatRoom {
   store_id: number;
@@ -55,23 +57,20 @@ export const chatApi = {
     const params = new URLSearchParams();
     if (search) params.append("search", search);
 
-    const res = await fetch(`${API_BASE}/chat/rooms?${params.toString()}`, {
-      credentials: "include",
-    });
-    return res.json();
+    const res = await httpClient.get(`${API_BASE}/chat/rooms?${params.toString()}`);
+    return res.data;
   },
 
   /**
    * Create or get a chat room (buyer only)
    */
   async createRoom(storeId: number): Promise<ApiResponse<ChatRoom>> {
-    const res = await fetch(`${API_BASE}/chat/rooms`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ store_id: storeId }),
-    });
-    return res.json();
+    const res = await httpClient.post(
+      `${API_BASE}/chat/rooms`,
+      { store_id: storeId },
+      { headers: { "Content-Type": "application/json" } }
+    );
+    return res.data;
   },
 
   /**
@@ -82,10 +81,8 @@ export const chatApi = {
     params.append("limit", limit.toString());
     if (before) params.append("before", before);
 
-    const res = await fetch(`${API_BASE}/chat/rooms/${storeId}/${buyerId}/messages?${params.toString()}`, {
-      credentials: "include",
-    });
-    return res.json();
+    const res = await httpClient.get(`${API_BASE}/chat/rooms/${storeId}/${buyerId}/messages?${params.toString()}`);
+    return res.data;
   },
 
   /**
@@ -98,24 +95,18 @@ export const chatApi = {
     content: string;
     product_id?: number;
   }): Promise<ApiResponse<ChatMessage>> {
-    const res = await fetch(`${API_BASE}/chat/messages`, {
-      method: "POST",
+    const res = await httpClient.post(`${API_BASE}/chat/messages`, data, {
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(data),
     });
-    return res.json();
+    return res.data;
   },
 
   /**
    * Mark messages as read in a room
    */
   async markAsRead(storeId: number, buyerId: number): Promise<ApiResponse<{ count?: number }>> {
-    const res = await fetch(`${API_BASE}/chat/rooms/${storeId}/${buyerId}/read`, {
-      method: "PUT",
-      credentials: "include",
-    });
-    return res.json();
+    const res = await httpClient.put(`${API_BASE}/chat/rooms/${storeId}/${buyerId}/read`);
+    return res.data;
   },
 
   /**
@@ -125,20 +116,16 @@ export const chatApi = {
     const params = new URLSearchParams();
     if (search) params.append("search", search);
 
-    const res = await fetch(`${API_BASE}/chat/available-stores?${params.toString()}`, {
-      credentials: "include",
-    });
-    return res.json();
+    const res = await httpClient.get(`${API_BASE}/chat/available-stores?${params.toString()}`);
+    return res.data;
   },
 
   /**
    * Get total unread message count
    */
   async getUnreadCount(): Promise<ApiResponse<{ count: number }>> {
-    const res = await fetch(`${API_BASE}/chat/unread-count`, {
-      credentials: "include",
-    });
-    return res.json();
+    const res = await httpClient.get(`${API_BASE}/chat/unread-count`);
+    return res.data;
   },
 
   /**
@@ -148,21 +135,16 @@ export const chatApi = {
     const formData = new FormData();
     formData.append("image", file);
 
-    const res = await fetch(`${API_BASE}/chat/upload-image`, {
-      method: "POST",
-      credentials: "include",
-      body: formData,
+    const res = await httpClient.post(`${API_BASE}/chat/upload-image`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
-
-    const contentType = res.headers.get("content-type") || "";
-    if (!res.ok) {
+    if (res.status < 200 || res.status >= 300) {
       return { success: false, message: `Upload gagal (${res.status})` };
     }
-
-    if (!contentType.includes("application/json")) {
+    const contentType = (res.headers as any)?.["content-type"] || "";
+    if (typeof contentType === "string" && !contentType.includes("application/json")) {
       return { success: false, message: "Upload gagal: respons tidak valid" };
     }
-
-    return res.json();
+    return res.data;
   },
 };

@@ -1,11 +1,14 @@
-const API_BASE = "http://localhost:8080/api";
+import httpClient from "./http";
 
-async function parseJsonSafe(res: Response) {
+const API_BASE = "/api";
+
+async function parseJsonSafe(resPromise: Promise<any>) {
   try {
-    const body = await res.json();
-    return { status: res.status, ...body };
-  } catch (err) {
-    return { status: res.status, success: false, message: `Invalid response (status ${res.status})` };
+    const res = await resPromise;
+    const body = res?.data ?? {};
+    return { status: res?.status ?? 0, ...body };
+  } catch (err: any) {
+    return { status: 0, success: false, message: err?.message || "Request failed" };
   }
 }
 
@@ -17,7 +20,7 @@ export interface SellerProduct {
 
 export const sellerAuctionApi = {
   async listAuctions() {
-    const res = await fetch(`${API_BASE}/seller/auctions`, { credentials: "include" });
+    const res = httpClient.get(`${API_BASE}/seller/auctions`);
     return parseJsonSafe(res);
   },
 
@@ -29,38 +32,29 @@ export const sellerAuctionApi = {
     start_time: string;
     timezone_offset_minutes?: number;
   }) {
-    const res = await fetch(`${API_BASE}/seller/auctions`, {
-      method: "POST",
-      credentials: "include",
+    const res = httpClient.post(`${API_BASE}/seller/auctions`, payload, {
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
     });
     return parseJsonSafe(res);
   },
 
   async cancelAuction(id: number) {
-    const res = await fetch(`${API_BASE}/seller/auctions/${id}/cancel`, {
-      method: "POST",
-      credentials: "include",
-    });
+    const res = httpClient.post(`${API_BASE}/seller/auctions/${id}/cancel`);
     return parseJsonSafe(res);
   },
 
   async stopAuction(id: number) {
-    const res = await fetch(`${API_BASE}/seller/auctions/${id}/stop`, {
-      method: "POST",
-      credentials: "include",
-    });
+    const res = httpClient.post(`${API_BASE}/seller/auctions/${id}/stop`);
     return parseJsonSafe(res);
   },
 
   async listProducts(): Promise<{ status: number; success: boolean; data?: SellerProduct[]; message?: string }> {
-    const res = await fetch(`${API_BASE}/seller/products?limit=1000`, { credentials: "include" });
+    const res = httpClient.get(`${API_BASE}/seller/products?limit=1000`);
     const json = await parseJsonSafe(res);
     if (json?.data && Array.isArray(json.data)) {
       return { status: json.status, success: true, data: json.data as SellerProduct[] };
     }
-    return { status: json.status ?? res.status, success: false, message: json?.message || "Gagal memuat produk" };
+    return { status: json.status ?? 0, success: false, message: json?.message || "Gagal memuat produk" };
   },
 };
 
