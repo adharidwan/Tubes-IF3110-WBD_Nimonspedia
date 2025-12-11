@@ -92,6 +92,16 @@ function renderProduct() {
     chatBtn.href = `/chat?${params.toString()}`;
   }
 
+  const goAuctionBtn = document.getElementById("goAuctionButton");
+  if (goAuctionBtn) {
+    if (product.active_auction_id) {
+      goAuctionBtn.href = `/auction/${product.active_auction_id}`;
+      goAuctionBtn.style.display = "inline-flex";
+    } else {
+      goAuctionBtn.style.display = "none";
+    }
+  }
+
   document.getElementById("storeDescription").textContent = product.store_description || "Tidak ada deskripsi toko";
   document.getElementById("productCategory").textContent = product.category_names || "Uncategorized";
 

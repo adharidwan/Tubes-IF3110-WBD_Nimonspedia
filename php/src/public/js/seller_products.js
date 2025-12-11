@@ -109,7 +109,10 @@ document.addEventListener("DOMContentLoaded", () => {
       }" data-in-auction="${inAuction}">Delete</button>
                         ${
                           inAuction
-                            ? '<span class="btn btn-warning btn-auction disabled" aria-disabled="true" tabindex="-1" style="pointer-events:none;cursor:not-allowed;">Dalam Lelang</span>'
+                            ? `<div class="auction-actions">
+                                  <span class="btn btn-warning btn-auction disabled" aria-disabled="true" tabindex="-1" style="pointer-events:none;cursor:not-allowed;">Dalam Lelang</span>
+                                  <a href="/seller/auctions" class="btn btn-primary btn-auction" style="margin-left:6px;">Lihat Lelang</a>
+                               </div>`
                             : `<a href="/seller/auctions?product=${product.product_id}" class="btn btn-warning btn-auction">Jadikan Lelang</a>`
                         }
                     </div>

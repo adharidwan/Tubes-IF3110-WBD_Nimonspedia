@@ -101,6 +101,10 @@ if (!$productId) {
                                 Chat Penjual
                             </a>
                             
+                            <a id="goAuctionButton" class="btn-secondary" href="#" style="display: none;" aria-label="Pergi ke halaman lelang">
+                                Pergi ke Lelang
+                            </a>
+                            
                             <div id="guestMessage" class="guest-login-message" style="display: none;">
                                 <p>Login untuk menambahkan produk ke keranjang</p>
                                 <a href="/login" class="btn-login-guest">Login Sekarang</a>
