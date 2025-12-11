@@ -1,17 +1,20 @@
 import pkg from "pg";
 const { Pool, types } = pkg;
 
-// Postgres OIDs for timestamp types
-const TIMESTAMP_OID = 1114;
-const TIMESTAMPTZ_OID = 1184;
+// Postgres OIDs for timestamp types (fallback to builtins if available)
+const { TIMESTAMP, TIMESTAMPTZ } = types?.builtins || {};
+const TIMESTAMP_OID = TIMESTAMP ?? 1114;
+const TIMESTAMPTZ_OID = TIMESTAMPTZ ?? 1184;
 
 const DEFAULT_TZ_OFFSET = process.env.DB_TZ_OFFSET || "+07:00";
-types.setTypeParser(TIMESTAMP_OID, (value) => {
+const parseTimestamp = (value) => {
   if (!value) return null;
   const normalized = value.replace(" ", "T");
   return new Date(`${normalized}${DEFAULT_TZ_OFFSET}`);
-});
-types.setTypeParser(TIMESTAMPTZ_OID, (value) => (value ? new Date(value) : null));
+};
+
+types.setTypeParser(TIMESTAMP_OID, parseTimestamp);
+types.setTypeParser(TIMESTAMPTZ_OID, parseTimestamp);
 
 const connectionString = process.env.DATABASE_URL || "postgresql://postgres:postgres@db:5432/nimonspedia";
 

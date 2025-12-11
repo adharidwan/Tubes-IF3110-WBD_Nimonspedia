@@ -351,5 +351,30 @@ CREATE TABLE auction_orders (
     FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
 );
 
+CREATE TYPE payment_status AS ENUM ('PENDING', 'PAID', 'EXPIRED', 'FAILED');
+
+CREATE TABLE IF NOT EXISTS payment_transactions (
+    transaction_id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    external_id VARCHAR(255) NOT NULL UNIQUE,
+    invoice_id VARCHAR(255) NOT NULL UNIQUE,
+    amount INTEGER NOT NULL,
+    status payment_status DEFAULT 'PENDING',
+    payment_method VARCHAR(100) NULL,
+    paid_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_payment_transactions_user ON payment_transactions(user_id);
+CREATE INDEX idx_payment_transactions_invoice ON payment_transactions(invoice_id);
+CREATE INDEX idx_payment_transactions_external ON payment_transactions(external_id);
+CREATE INDEX idx_payment_transactions_status ON payment_transactions(status);
+CREATE INDEX idx_payment_transactions_created ON payment_transactions(created_at DESC);
+
+CREATE TRIGGER update_payment_transactions_updated_at
+BEFORE UPDATE ON payment_transactions
+FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Create uploads directory (TODO later)

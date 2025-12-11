@@ -209,27 +209,37 @@ class AuctionBidController {
             $stmtBalance->execute([':user_id' => $userId]);
             $userRow = $stmtBalance->fetch(\PDO::FETCH_ASSOC);
 
-            if (!$userRow || intval($userRow['balance']) < $amount) {
+            $prevTop = $this->bid->getTopBid($auction_id);
+            $previousAmountFromUser = ($prevTop && isset($prevTop['bidder_id']) && intval($prevTop['bidder_id']) === $userId)
+                ? intval($prevTop['bid_amount'])
+                : 0;
+            $netCharge = $amount - $previousAmountFromUser;
+
+            if ($netCharge <= 0) {
+                $this->conn->rollBack();
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Bid baru harus lebih besar dari bid sebelumnya']);
+                return;
+            }
+
+            $availableBalance = intval($userRow['balance'] ?? 0);
+            if (!$userRow || $availableBalance < $netCharge) {
                 $this->conn->rollBack();
                 http_response_code(400);
                 echo json_encode(['success' => false, 'message' => 'Insufficient balance']);
                 return;
             }
 
-            $prevTop = $this->bid->getTopBid($auction_id);
-
-            // Deduct current bidder
             $stmtDeduct = $this->conn->prepare("
                 UPDATE users
                 SET balance = balance - :amount
                 WHERE user_id = :user_id
             ");
             $stmtDeduct->execute([
-                ':amount' => $amount,
+                ':amount' => $netCharge,
                 ':user_id' => $userId
             ]);
 
-            // Refund previous top bidder if different user
             if ($prevTop && isset($prevTop['bidder_id']) && intval($prevTop['bidder_id']) !== $userId) {
                 $stmtRefund = $this->conn->prepare("
                     UPDATE users
@@ -258,15 +268,14 @@ class AuctionBidController {
                 $this->conn->rollBack();
             }
 
-            // Handle timeout/lock to avoid long hangs
             if ($e instanceof \PDOException) {
                 $sqlState = $e->getCode();
-                if ($sqlState === '55P03') { // lock_not_available
+                if ($sqlState === '55P03') { 
                     http_response_code(503);
                     echo json_encode(['success' => false, 'message' => 'Auction sedang sibuk, coba lagi.']);
                     return;
                 }
-                if ($sqlState === '57014') { // statement/lock timeout
+                if ($sqlState === '57014') { 
                     http_response_code(503);
                     echo json_encode(['success' => false, 'message' => 'Proses bid timeout, coba lagi.']);
                     return;
@@ -279,4 +288,3 @@ class AuctionBidController {
         }
     }
 }
-

@@ -210,7 +210,12 @@ class AuctionController {
             ]);
         } catch (\Exception $e) {
             error_log("Auto order error: " . $e->getMessage());
-            echo json_encode(["success" => false, "message" => "Failed to auto-create order"]);
+            http_response_code(500);
+            echo json_encode([
+                "success" => false,
+                "message" => "Failed to auto-create order",
+                "reason" => $e->getMessage()
+            ]);
         }
     }
 
