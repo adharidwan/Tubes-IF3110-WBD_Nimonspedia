@@ -667,10 +667,14 @@ export default function ChatPage() {
     }
   }, [user, rooms, pendingBuyerRoom]);
 
-  // Fetch rooms
+  // Fetch rooms with debounce (300ms) when search changes
   useEffect(() => {
-    refreshRooms();
-  }, [refreshRooms]);
+    if (!user) return;
+    const t = setTimeout(() => {
+      refreshRooms();
+    }, 300);
+    return () => clearTimeout(t);
+  }, [user, searchRooms, refreshRooms]);
 
   const counterpartOnline = useMemo(() => {
     if (!activeRoom || !user) return false;
