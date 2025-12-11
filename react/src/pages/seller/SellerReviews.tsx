@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { reviewApi } from "../../api/reviewApi";
 import type { Review } from "../../types/review";
+import SellerNavbar from "../../components/SellerNavbar";
 
 export default function SellerReviews() {
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -116,6 +117,7 @@ export default function SellerReviews() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <SellerNavbar />
       <header className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <div>

@@ -4,6 +4,7 @@ import { auctionApi } from "../api/auctionApi";
 import type { Auction, Bid } from "../types/auction";
 import { useCountdown } from "../hooks/useCountdown";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
+import SellerNavbar from "../components/SellerNavbar";
 
 type FormState = {
   product_id: number | "";
@@ -191,6 +192,7 @@ export default function SellerAuctions() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      <SellerNavbar />
       <div className="max-w-6xl mx-auto px-4 py-6">
         <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
           <div>
@@ -414,4 +416,3 @@ export default function SellerAuctions() {
     </div>
   );
 }
-
