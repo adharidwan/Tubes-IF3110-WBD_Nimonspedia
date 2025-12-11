@@ -21,6 +21,16 @@ interface User {
   email: string;
 }
 
+type ProductPreview = {
+  product_id: number;
+  product_name: string;
+  product_image?: string | null;
+  product_price?: number | null;
+  main_image_path?: string | null;
+  price?: number | null;
+  store_id?: number | null;
+};
+
 export default function ChatPage() {
   const [user, setUser] = useState<User | null>(null);
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
@@ -61,9 +71,7 @@ export default function ChatPage() {
   const [showProductModal, setShowProductModal] = useState(false);
   const [productIdInput, setProductIdInput] = useState("");
   const [productSearch, setProductSearch] = useState("");
-  const [productOptions, setProductOptions] = useState<
-    Array<{ product_id: number; product_name: string; main_image_path?: string | null; price?: number | null }>
-  >([]);
+  const [productOptions, setProductOptions] = useState<ProductPreview[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
   const [buyerOnlineMap, setBuyerOnlineMap] = useState<Record<number, boolean>>({});
   const [storeOnlineMap, setStoreOnlineMap] = useState<Record<number, boolean>>({});
@@ -93,8 +101,11 @@ export default function ChatPage() {
   const storeLogoUrl = (path?: string | null) =>
     path ? `http://localhost:8080${path}?v=${Date.now()}` : "http://localhost:8080/image/logo.png";
 
-  const productImageUrl = (path?: string | null) =>
-    path ? `http://localhost:8080${path}?v=${Date.now()}` : "/default-store.png";
+  const productImageUrl = (path?: string | null) => {
+    if (!path) return "/default-store.png";
+    const normalized = path.startsWith("http://") || path.startsWith("https://") ? path : `http://localhost:8080${path}`;
+    return `${normalized}${normalized.includes("?") ? "&" : "?"}v=${Date.now()}`;
+  };
 
   const sanitize = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
@@ -200,6 +211,28 @@ export default function ChatPage() {
 
     return counterpartOnline ? "delivered" : "sent";
   };
+
+  const findRoomStoreName = useCallback(
+    (storeId: number, buyerId: number) => {
+      if (activeRoom && activeRoom.store_id === storeId && activeRoom.buyer_id === buyerId) {
+        return activeRoom.store_name;
+      }
+      const r = rooms.find((room) => room.store_id === storeId && room.buyer_id === buyerId);
+      return r?.store_name;
+    },
+    [activeRoom, rooms]
+  );
+
+  const getDisplaySender = useCallback(
+    (msg: ChatMessage) => {
+      if (msg.sender_id === user?.user_id) return "Anda";
+      if (user?.role === "BUYER") {
+        return findRoomStoreName(msg.store_id, msg.buyer_id) || msg.sender_name || "Toko";
+      }
+      return msg.buyer_name || msg.sender_name || "Pengguna";
+    },
+    [user, findRoomStoreName]
+  );
 
   const refreshRooms = useCallback(async () => {
     if (!user) {
@@ -569,6 +602,18 @@ export default function ChatPage() {
     const buyerParam = params.get("buyer");
     if (buyerParam) {
       setPendingBuyerRoom(parseInt(buyerParam, 10));
+    }
+  }, []);
+
+  // Capture product query param (e.g., from product detail)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const productParam = params.get("product");
+    if (productParam) {
+      const parsed = parseInt(productParam, 10);
+      if (!Number.isNaN(parsed)) {
+        // For now, product param is handled on product detail; no-op on chat page
+      }
     }
   }, []);
 
@@ -1015,6 +1060,12 @@ export default function ChatPage() {
               <a href="/seller/products" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
                 Produk
               </a>
+              <a href="/seller/auctions" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
+                Lelang
+              </a>
+              <a href="/seller/reviews" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
+                Ulasan
+              </a>
               <a href="/seller/orders" className="hover:text-blue-600" onClick={() => setIsSellerMenuOpen(false)}>
                 Orders
               </a>
@@ -1203,6 +1254,9 @@ export default function ChatPage() {
                                 ? "bg-blue-600 text-white border-blue-600"
                                 : "bg-white border-gray-200 text-gray-800"
                             }`}>
+                            {msg.sender_id !== user.user_id && (
+                              <div className="text-xs font-semibold text-gray-600 mb-1">{getDisplaySender(msg)}</div>
+                            )}
                             {msg.message_type === "image" ? (
                               <img src={msg.content} alt="Image" className="max-h-64 rounded-lg" />
                             ) : msg.message_type === "item_preview" ? (

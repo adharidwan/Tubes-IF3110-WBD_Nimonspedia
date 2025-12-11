@@ -1,6 +1,11 @@
 let product = null;
 let maxStock = 0;
 let isLoggedIn = false;
+let userRole = null;
+let userId = null;
+let userStoreId = null;
+let reviewPage = 1;
+let reviewHasMore = true;
 
 document.addEventListener("DOMContentLoaded", async function () {
   await checkProductAuth();
@@ -14,6 +19,18 @@ async function checkProductAuth() {
   try {
     const res = await ajaxGet("/api/auth/check");
     isLoggedIn = res.ok && res.data.success && res.data.user;
+    if (isLoggedIn) {
+      userRole = res.data.user.role;
+      userId = res.data.user.id;
+      if (userRole === "SELLER") {
+        try {
+          const verify = await ajaxGet("/api/auth/verify-session");
+          if (verify.ok && verify.data.success && verify.data.user) {
+            userStoreId = verify.data.user.store_id || null;
+          }
+        } catch {}
+      }
+    }
   } catch {
     isLoggedIn = false;
   }
@@ -39,6 +56,8 @@ async function loadProduct() {
     loadingState.style.display = "none";
     productContent.style.display = "block";
     renderProduct();
+    loadReviewSummary();
+    loadReviews(1);
   } catch {
     loadingState.style.display = "none";
     errorState.style.display = "block";
@@ -203,5 +222,303 @@ async function updateCartBadge() {
     }
   } catch {
     console.error("Failed to update cart badge");
+  }
+}
+
+function formatStars(rating) {
+  const star = (filled) => `
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M12 17.3l-6.16 3.24 1.18-6.88L1 8.96l6.92-1 3.08-6.24 3.08 6.24 6.92 1-5.02 4.7 1.18 6.88z"
+        fill="${filled ? "#f59e0b" : "none"}"
+        stroke="${filled ? "#f59e0b" : "#d1d5db"}"
+        stroke-width="1.4"
+      />
+    </svg>
+  `;
+  return `<span class="stars-row">${Array.from({ length: 5 }, (_, i) => star(i < rating)).join("")}</span>`;
+}
+
+function escapeHtml(value) {
+  if (typeof value !== "string") return value;
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+async function loadReviewSummary() {
+  try {
+    const res = await ajaxGet(`/api/products/${PRODUCT_ID}/reviews/summary`);
+    if (!res.ok || !res.data.success) return;
+
+    const { summary, eligibility } = res.data.data;
+    const section = document.getElementById("reviewSection");
+    if (section) section.style.display = "block";
+
+    const summaryEl = document.getElementById("ratingSummary");
+    // reviewCountText removed from layout, will be part of new structure
+    
+    if (summaryEl) {
+      // Calculate breakdown percentages
+      const total = summary.total || 1; // avoid division by zero
+      const bars = [5, 4, 3, 2, 1].map(stars => {
+        const count = summary.breakdown[stars] || 0;
+        const percent = (count / total) * 100;
+        return `
+          <div class="rating-bar-row">
+            <span>${stars} <span style="color:#f59e0b">★</span></span>
+            <div class="rating-bar-bg">
+              <div class="rating-bar-fill" style="width: ${percent}%"></div>
+            </div>
+            <span class="rating-bar-count">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      summaryEl.className = "rating-overview"; // apply new class
+      summaryEl.innerHTML = `
+        <div class="rating-left">
+          <div class="rating-big-score">${summary.average.toFixed(1)}</div>
+          <div class="rating-stars-total">${formatStars(Math.round(summary.average || 0))}</div>
+          <div class="rating-count-total">${summary.total} Ulasan</div>
+        </div>
+        <div class="rating-bars">
+          ${bars}
+        </div>
+      `;
+    }
+
+    setupReviewForm(eligibility);
+  } catch (error) {
+    console.error("Failed to load review summary", error);
+  }
+}
+
+function setupReviewForm(eligibility) {
+  const formCard = document.getElementById("reviewFormCard");
+  const orderInput = document.getElementById("reviewOrderId");
+  const helper = document.getElementById("reviewHelper");
+
+  if (!formCard) return;
+
+  if (!isLoggedIn || userRole !== "BUYER") {
+    formCard.style.display = "none";
+    return;
+  }
+
+  if (!eligibility || !eligibility.can_review) {
+    formCard.style.display = "none";
+    return;
+  }
+
+  formCard.style.display = "block";
+  if (orderInput) orderInput.value = eligibility.order_id || "";
+  if (helper) helper.textContent = "Review tersedia setelah pesanan diterima. Foto opsional (maks 3).";
+
+  const form = document.getElementById("reviewForm");
+  if (form) {
+    form.addEventListener("submit", submitReviewForm);
+  }
+}
+
+async function submitReviewForm(event) {
+  event.preventDefault();
+  const form = document.getElementById("reviewForm");
+  if (!form) return;
+
+  if (!isLoggedIn || userRole !== "BUYER") {
+    showErrorMessage("Login sebagai buyer untuk membuat review");
+    return;
+  }
+
+  const photosInput = document.getElementById("reviewPhotos");
+  if (photosInput && photosInput.files && photosInput.files.length > 3) {
+    showErrorMessage("Maksimal 3 foto");
+    return;
+  }
+
+  const formData = new FormData(form);
+  formData.append("product_id", PRODUCT_ID);
+
+  try {
+    const res = await ajax("/api/reviews", { method: "POST", body: formData, isFormData: true });
+    if (res.ok && res.data.success) {
+      showSuccessMessage("Review terkirim!");
+      form.reset();
+      reviewPage = 1;
+      await loadReviewSummary();
+      await loadReviews(1);
+    } else {
+      const msg = handleApiError(res, "Gagal mengirim review");
+      showErrorMessage(msg);
+    }
+  } catch (error) {
+    console.error("Submit review error", error);
+    showErrorMessage("Gagal mengirim review");
+  }
+}
+
+async function loadReviews(page = 1) {
+  try {
+    const limit = 5;
+    const res = await ajaxGet(`/api/products/${PRODUCT_ID}/reviews?page=${page}&limit=${limit}`);
+    if (!res.ok || !res.data.success) return;
+    const reviews = res.data.data || [];
+
+    reviewPage = page;
+    reviewHasMore = reviews.length === limit;
+
+    renderReviews(reviews, page > 1);
+
+    const loadMoreBtn = document.getElementById("loadMoreReviews");
+    if (loadMoreBtn) {
+      loadMoreBtn.style.display = reviewHasMore ? "inline-block" : "none";
+      loadMoreBtn.onclick = () => loadReviews(reviewPage + 1);
+    }
+  } catch (error) {
+    console.error("Failed to load reviews", error);
+  }
+}
+
+function renderReviews(reviews, append = false) {
+  const container = document.getElementById("reviewList");
+  if (!container) return;
+
+  if (!append) container.innerHTML = "";
+
+  if (reviews.length === 0 && !append) {
+    container.innerHTML = '<p class="text-muted">Belum ada review.</p>';
+    return;
+  }
+
+  reviews.forEach((rev) => {
+    container.appendChild(renderReviewCard(rev));
+  });
+}
+
+function renderReviewCard(review) {
+  const card = document.createElement("div");
+  card.className = "review-card" + (review.is_hidden ? " hidden" : "");
+
+  const created = new Date(review.created_at).toLocaleDateString("id-ID");
+  const hiddenBadge = review.is_hidden ? '<span class="badge" style="background:#fee2e2;color:#b91c1c;">Disembunyikan</span>' : "";
+
+  const photos = Array.isArray(review.photos) ? review.photos : [];
+  const photoHtml = photos
+    .map((p) => `<img src="${p}" alt="Review photo" loading="lazy" />`)
+    .join("");
+
+  const safeContent = escapeHtml(review.content || "");
+  const storeName = review.store_name || (product ? product.store_name : "");
+
+  const sellerReply = review.seller_reply
+    ? `<div class="reply-box"><strong>${storeName ? escapeHtml(storeName) : "Balasan Toko"}:</strong> ${review.seller_reply}</div>`
+    : "";
+  const adminReply = review.admin_reply
+    ? `<div class="reply-box"><strong>Admin:</strong> ${review.admin_reply}</div>`
+    : "";
+
+  card.innerHTML = `
+    <div class="meta">
+      <div class="buyer-name">${review.buyer_name || "Pembeli"}</div>
+      <div class="date">${created}</div>
+      ${hiddenBadge}
+    </div>
+    ${storeName ? `<div class="text-xs text-gray-500 mb-1">Toko: ${escapeHtml(storeName)}</div>` : ""}
+    <div style="margin-bottom:8px;">${formatStars(review.rating)}</div>
+    <div class="content">${safeContent || "<em>Tidak ada teks</em>"}</div>
+    ${photoHtml ? `<div class="photo-row">${photoHtml}</div>` : ""}
+    ${sellerReply}
+    ${adminReply}
+  `;
+
+  const actionBox = document.createElement("div");
+  actionBox.style.marginTop = "8px";
+  actionBox.style.display = "flex";
+  actionBox.style.gap = "8px";
+  actionBox.style.flexWrap = "wrap";
+
+  if (canSellerReply(review) || canAdminReply(review)) {
+    const textarea = document.createElement("textarea");
+    textarea.rows = 2;
+    textarea.placeholder = "Tulis balasan...";
+    textarea.style.width = "100%";
+    textarea.style.borderRadius = "8px";
+    textarea.style.border = "1px solid #d1d5db";
+    textarea.style.padding = "8px";
+
+    const replyBtn = document.createElement("button");
+    replyBtn.className = "btn-secondary";
+    replyBtn.textContent = "Kirim balasan";
+    replyBtn.onclick = () => handleReply(review.review_id, textarea.value);
+
+    actionBox.appendChild(textarea);
+    actionBox.appendChild(replyBtn);
+  }
+
+  if (userRole === "ADMIN") {
+    const hideBtn = document.createElement("button");
+    hideBtn.className = "btn-secondary";
+    hideBtn.textContent = review.is_hidden ? "Tampilkan" : "Sembunyikan";
+    hideBtn.onclick = () => handleHide(review.review_id, !review.is_hidden);
+    actionBox.appendChild(hideBtn);
+  }
+
+  if (actionBox.children.length > 0) {
+    card.appendChild(actionBox);
+  }
+
+  return card;
+}
+
+function canSellerReply(review) {
+  return userRole === "SELLER" && userStoreId && parseInt(userStoreId) === parseInt(review.store_id) && !review.seller_reply;
+}
+
+function canAdminReply(review) {
+  return userRole === "ADMIN" && !review.admin_reply;
+}
+
+async function handleReply(reviewId, reply) {
+  if (!reply || reply.trim().length === 0) {
+    showErrorMessage("Balasan tidak boleh kosong");
+    return;
+  }
+  try {
+    const res = await ajax(`/api/reviews/${reviewId}/reply`, {
+      method: "POST",
+      body: { reply },
+    });
+    if (res.ok && res.data.success) {
+      showSuccessMessage(res.data.message || "Balasan terkirim");
+      await loadReviews(1);
+    } else {
+      const msg = handleApiError(res, "Gagal mengirim balasan");
+      showErrorMessage(msg);
+    }
+  } catch (error) {
+    console.error("Reply error", error);
+    showErrorMessage("Gagal mengirim balasan");
+  }
+}
+
+async function handleHide(reviewId, hide) {
+  try {
+    const url = hide ? `/api/reviews/${reviewId}/hide` : `/api/reviews/${reviewId}/unhide`;
+    const res = await ajax(url, { method: "POST", body: hide ? {} : {} });
+    if (res.ok && res.data.success) {
+      showSuccessMessage(res.data.message || "Berhasil memperbarui review");
+      await loadReviewSummary();
+      await loadReviews(1);
+    } else {
+      const msg = handleApiError(res, "Gagal memperbarui review");
+      showErrorMessage(msg);
+    }
+  } catch (error) {
+    console.error("Hide review error", error);
+    showErrorMessage("Gagal memperbarui review");
   }
 }

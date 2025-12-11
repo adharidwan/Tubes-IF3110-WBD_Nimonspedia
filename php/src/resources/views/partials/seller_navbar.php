@@ -20,6 +20,7 @@
                 <li><a href="/seller/products">Produk</a></li>
                 <li><a href="/seller/orders">Orders</a></li>
                 <li><a href="/seller/auctions">Lelang</a></li>
+                <li><a href="/seller/reviews">Ulasan</a></li>
                 <li><a href="/seller/profile">Profil & Toko</a></li>
                 <li>
                     <a href="/chat" class="seller-chat-link" aria-label="Chat">

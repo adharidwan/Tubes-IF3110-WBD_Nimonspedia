@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminApi } from "../api/adminApi";
 import type { AdminProfile, AdminUser, FeatureFlag, FeatureKey, FlagBundle } from "../types/admin";
+import { reviewApi } from "../api/reviewApi";
+import type { Review } from "../types/review";
 
 const TOKEN_KEY = "admin_token";
 const FEATURE_KEYS: FeatureKey[] = ["checkout_enabled", "chat_enabled", "auction_enabled"];
@@ -69,6 +71,20 @@ export default function AdminDashboard() {
   const [flagLoading, setFlagLoading] = useState(false);
   const [flagError, setFlagError] = useState("");
 
+  // Reviews moderation (embedded)
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsPage, setReviewsPage] = useState(1);
+  const [reviewsTotalPages, setReviewsTotalPages] = useState(1);
+  const [reviewsSearch, setReviewsSearch] = useState("");
+  const [replyText, setReplyText] = useState("");
+  const [replyingId, setReplyingId] = useState<number | null>(null);
+  const [hideModal, setHideModal] = useState<{ open: boolean; reviewId: number | null; reason: string }>({
+    open: false,
+    reviewId: null,
+    reason: "",
+  });
+
   const isAuthError = (err: any) => {
     const msg = (err?.message || "").toLowerCase();
     return msg.includes("token") || msg.includes("admin access");
@@ -108,6 +124,12 @@ export default function AdminDashboard() {
     if (!token) return;
     fetchUsers(token);
   }, [token, debouncedSearch, roleFilter, page, pageSize]);
+
+  // Fetch reviews for moderation
+  useEffect(() => {
+    if (!token) return;
+    loadReviews();
+  }, [token, reviewsPage, reviewsSearch]);
 
   useEffect(() => {
     if (!toast) return;
@@ -155,6 +177,38 @@ export default function AdminDashboard() {
     } finally {
       setGlobalLoading(false);
     }
+  };
+
+  const loadReviews = async () => {
+    setReviewsLoading(true);
+    try {
+      const res = await reviewApi.getReviews(reviewsPage, 10, reviewsSearch);
+      if (res.success) {
+        setReviews(res.data);
+        setReviewsTotalPages(res.pagination.totalPages);
+      }
+    } catch (err) {
+      console.error("Failed to load reviews", err);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  const handleReply = async (id: number) => {
+    if (!replyText.trim()) return;
+    await reviewApi.replyReview(id, replyText);
+    setReplyingId(null);
+    setReplyText("");
+    loadReviews();
+  };
+
+  const toggleHide = async (id: number, currentStatus: boolean) => {
+    if (!currentStatus) {
+      setHideModal({ open: true, reviewId: id, reason: "" });
+      return;
+    }
+    await reviewApi.toggleHide(id, !currentStatus);
+    loadReviews();
   };
 
   const handleLogout = () => {
@@ -557,7 +611,194 @@ export default function AdminDashboard() {
             </div>
           </div>
         </section>
+
+        {/* Moderasi Ulasan (embedded) */}
+        <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 md:p-6 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-800">Moderasi Ulasan</h2>
+              <p className="text-sm text-gray-500">Kelola hide/unhide dan balasan admin di satu tempat.</p>
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Cari ulasan..."
+                value={reviewsSearch}
+                onChange={(e) => {
+                  setReviewsSearch(e.target.value);
+                  setReviewsPage(1);
+                }}
+                className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-64"
+              />
+            </div>
+          </div>
+
+          {reviewsLoading ? (
+            <div className="text-center text-gray-500 py-6">Memuat ulasan...</div>
+          ) : (
+            <div className="space-y-4">
+              {reviews.map((r) => (
+                <div
+                  key={r.review_id}
+                  className={`border border-gray-200 rounded-xl bg-white shadow-sm hover:shadow-md transition-shadow p-5 ${
+                    r.is_hidden ? "bg-red-50 border-red-200" : ""
+                  }`}>
+                  <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-2">
+                    <div>
+                      <p className="text-xs text-gray-500">Produk</p>
+                      <h3 className="font-semibold text-gray-900 leading-snug">{r.product_name}</h3>
+                      <p className="text-[12px] text-gray-500">{r.store_name}</p>
+                      <p className="text-[13px] text-gray-500 mt-1">
+                        Oleh {r.buyer_name || "Pembeli"} • {new Date(r.created_at).toLocaleDateString("id-ID")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-sm font-semibold">{r.rating} ★</span>
+                      {r.is_hidden && <span className="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">Hidden</span>}
+                    </div>
+                  </div>
+
+                  <p className="text-gray-700 leading-relaxed mb-3">{r.content}</p>
+
+                  {r.photos && r.photos.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {r.photos.map((p, idx) => (
+                        <img key={idx} src={p} alt="Review" className="w-16 h-16 object-cover rounded border" />
+                      ))}
+                    </div>
+                  )}
+
+                  {r.seller_reply && (
+                    <div className="bg-gray-50 border border-gray-200 p-3 rounded-lg text-sm mb-3">
+                      <strong className="text-gray-700 block mb-1">Balasan Toko ({r.store_name || "Toko"}):</strong>
+                      <p className="text-gray-700">{r.seller_reply}</p>
+                    </div>
+                  )}
+
+                  {r.admin_reply && (
+                    <div className="bg-blue-50 border border-blue-100 p-3 rounded-lg text-sm mb-3">
+                      <strong className="text-blue-700 block mb-1">Balasan Admin untuk {r.store_name || "Toko"}:</strong>
+                      <p className="text-gray-700">{r.admin_reply}</p>
+                    </div>
+                  )}
+
+                  {replyingId === r.review_id && (
+                    <div className="mt-2 space-y-2">
+                      <textarea
+                        className="w-full border border-gray-300 p-2 rounded-md text-sm"
+                        rows={2}
+                        value={replyText}
+                        onChange={(e) => setReplyText(e.target.value)}
+                        placeholder={`Tulis balasan admin untuk ${r.store_name || "toko"}...`}
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleReply(r.review_id)}
+                          className="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 shadow-sm">
+                          Kirim balasan
+                        </button>
+                        <button
+                          onClick={() => setReplyingId(null)}
+                          className="px-3 py-1 border border-gray-300 rounded text-sm hover:bg-gray-50">
+                          Batal
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 mt-3">
+                    <button
+                      onClick={() => toggleHide(r.review_id, r.is_hidden)}
+                      className={`text-xs px-3 py-1 rounded border ${
+                        r.is_hidden
+                          ? "border-green-500 text-green-600 hover:bg-green-50"
+                          : "border-red-500 text-red-600 hover:bg-red-50"
+                      }`}>
+                      {r.is_hidden ? "Tampilkan" : "Sembunyikan"}
+                    </button>
+                    {!r.admin_reply && (
+                      <button
+                        onClick={() => setReplyingId(r.review_id)}
+                        className="text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 shadow-sm">
+                        Reply Admin
+                      </button>
+                    )}
+                    <span className="text-[11px] px-2 py-1 rounded-full bg-gray-100 text-gray-600">
+                      {r.store_name || "Toko"}
+                    </span>
+                  </div>
+                </div>
+              ))}
+
+              {reviews.length === 0 && (
+                <div className="bg-white border border-gray-200 rounded-xl p-6 text-center text-gray-500">Tidak ada data.</div>
+              )}
+            </div>
+          )}
+
+          <div className="mt-2 flex justify-center gap-2 items-center">
+            <button
+              disabled={reviewsPage === 1}
+              onClick={() => setReviewsPage((p) => p - 1)}
+              className="px-3 py-1 border rounded disabled:opacity-50 bg-white hover:bg-gray-50">
+              Prev
+            </button>
+            <span className="px-2 py-1 text-sm text-gray-700">
+              Page {reviewsPage} of {reviewsTotalPages}
+            </span>
+            <button
+              disabled={reviewsPage === reviewsTotalPages}
+              onClick={() => setReviewsPage((p) => p + 1)}
+              className="px-3 py-1 border rounded disabled:opacity-50 bg-white hover:bg-gray-50">
+              Next
+            </button>
+          </div>
+        </section>
       </main>
+
+      {hideModal.open && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg p-7 space-y-5">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Moderasi Ulasan</p>
+                <h3 className="text-lg font-semibold text-gray-800">Sembunyikan Review</h3>
+              </div>
+              <button className="text-gray-400 hover:text-gray-600" onClick={() => setHideModal({ open: false, reviewId: null, reason: "" })}>
+                ✕
+              </button>
+            </div>
+            <div className="space-y-3">
+              <label className="text-sm font-medium text-gray-700">Alasan (wajib)</label>
+              <textarea
+                value={hideModal.reason}
+                onChange={(e) => setHideModal((prev) => ({ ...prev, reason: e.target.value }))}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                rows={4}
+                placeholder="Tuliskan alasan kenapa review disembunyikan"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                onClick={() => setHideModal({ open: false, reviewId: null, reason: "" })}
+                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">
+                Batal
+              </button>
+              <button
+                onClick={async () => {
+                  if (!hideModal.reviewId || !hideModal.reason.trim()) return;
+                  await reviewApi.toggleHide(hideModal.reviewId, true, hideModal.reason.trim());
+                  setHideModal({ open: false, reviewId: null, reason: "" });
+                  loadReviews();
+                }}
+                className="px-4 py-2 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-60"
+                disabled={!hideModal.reason.trim()}>
+                Sembunyikan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-4 right-4">
