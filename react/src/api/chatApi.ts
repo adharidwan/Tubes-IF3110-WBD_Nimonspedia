@@ -27,6 +27,7 @@ export interface ChatMessage {
   product_name?: string | null;
   product_image?: string | null;
   product_price?: number | null;
+  buyer_name?: string | null;
   is_read: boolean;
   created_at: string;
   temp_id?: string; // For optimistic updates

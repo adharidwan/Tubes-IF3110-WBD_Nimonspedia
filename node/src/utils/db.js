@@ -1,6 +1,7 @@
 import pkg from "pg";
 const { Pool, types } = pkg;
 
+// Postgres OIDs for timestamp types (fallback to builtins if available)
 const { TIMESTAMP, TIMESTAMPTZ } = types?.builtins || {};
 const TIMESTAMP_OID = TIMESTAMP ?? 1114;
 const TIMESTAMPTZ_OID = TIMESTAMPTZ ?? 1184;

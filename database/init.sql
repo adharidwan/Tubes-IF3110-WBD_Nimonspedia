@@ -126,6 +126,39 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 CREATE INDEX idx_order_items_order ON order_items(order_id);
 
+-- Table: Reviews
+CREATE TABLE IF NOT EXISTS reviews (
+    review_id SERIAL PRIMARY KEY,
+    product_id INTEGER NOT NULL,
+    store_id INTEGER NOT NULL,
+    order_id INTEGER NOT NULL,
+    buyer_id INTEGER NOT NULL,
+    rating SMALLINT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+    content TEXT,
+    photos JSONB DEFAULT '[]'::jsonb,
+    is_hidden BOOLEAN DEFAULT FALSE,
+    hidden_reason TEXT NULL,
+    hidden_by INTEGER NULL,
+    seller_reply TEXT NULL,
+    seller_reply_at TIMESTAMP NULL,
+    admin_reply TEXT NULL,
+    admin_reply_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
+    FOREIGN KEY (store_id) REFERENCES stores(store_id) ON DELETE CASCADE,
+    FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+    FOREIGN KEY (buyer_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (hidden_by) REFERENCES users(user_id) ON DELETE SET NULL,
+    UNIQUE (buyer_id, product_id, order_id)
+);
+
+CREATE INDEX idx_reviews_product ON reviews(product_id);
+CREATE INDEX idx_reviews_store ON reviews(store_id);
+CREATE INDEX idx_reviews_buyer ON reviews(buyer_id);
+CREATE INDEX idx_reviews_order ON reviews(order_id);
+CREATE INDEX idx_reviews_visible ON reviews(product_id, is_hidden);
+
 -- Table: Auctions
 CREATE TABLE IF NOT EXISTS auctions (
     auction_id SERIAL PRIMARY KEY,

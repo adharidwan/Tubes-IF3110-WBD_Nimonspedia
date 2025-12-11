@@ -15,6 +15,7 @@ use App\Http\Controllers\SellerOrderController;
 use App\Http\Controllers\SellerExportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SellerAuctionController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CSRFMiddleware;
 
@@ -98,6 +99,12 @@ Router::get('/api/products/{id}', BuyerProductController::class, 'show');
 Router::post('/api/products', BuyerProductController::class, 'store', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV         
 Router::put('/api/products/{id}', BuyerProductController::class, 'update', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV    
 Router::delete('/api/products/{id}', BuyerProductController::class, 'destroy', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV  
+Router::get('/api/products/{id}/reviews', ReviewController::class, 'list');
+Router::get('/api/products/{id}/reviews/summary', ReviewController::class, 'summary');
+Router::post('/api/reviews', ReviewController::class, 'store', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+Router::post('/api/reviews/{id}/reply', ReviewController::class, 'reply', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+Router::post('/api/reviews/{id}/hide', ReviewController::class, 'hide'); // CSRF DISABLED FOR DEV
+Router::post('/api/reviews/{id}/unhide', ReviewController::class, 'unhide'); // CSRF DISABLED FOR DEV
 
 Router::post('/api/cart', CartController::class, 'add', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::get('/api/cart', CartController::class, 'index', [AuthMiddleware::class]);
@@ -143,6 +150,8 @@ Router::get('/api/profile', ProfileController::class, 'show', [AuthMiddleware::c
 Router::post('/api/profile/update', ProfileController::class, 'update', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/profile/store/update', ProfileController::class, 'updateStore', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/profile/password', ProfileController::class, 'changePassword', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
+
+Router::get('/api/reviews', ReviewController::class, 'index');
 
 Router::get('/api/buyer/balance', BuyerController::class, 'getBalance', [AuthMiddleware::class]);
 Router::post('/api/buyer/topup', BuyerController::class, 'topUp', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
