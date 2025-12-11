@@ -27,6 +27,10 @@ interface ProfileResponse {
   data?: User & { store?: StoreProfile | null };
 }
 
+type FeatureKey = "checkout_enabled" | "chat_enabled" | "auction_enabled";
+type FeatureFlag = { is_enabled: boolean; reason?: string | null; source?: string | null };
+type FeatureFlagResponse = { success: boolean; data?: Record<FeatureKey, FeatureFlag> };
+
 const SELLER_LINKS = [
   { href: "/seller/dashboard", label: "Dashboard" },
   { href: "/seller/products", label: "Produk" },
@@ -51,6 +55,7 @@ export default function SellerNavbar() {
     message: "",
     type: "info",
   });
+  const [featureFlags, setFeatureFlags] = useState<Record<FeatureKey, FeatureFlag> | null>(null);
 
   const activePath = useMemo(() => location.pathname, [location.pathname]);
 
@@ -88,6 +93,15 @@ export default function SellerNavbar() {
         return;
       }
       setUser(authData.user);
+      try {
+        const flagRes = await httpClient.get("/api/feature-flags/me");
+        const flagData: FeatureFlagResponse = flagRes.data;
+        if (flagData?.success && flagData.data) {
+          setFeatureFlags(flagData.data);
+        }
+      } catch (err) {
+        console.error("Failed to load feature flags", err);
+      }
       await refreshStore();
     } catch (err) {
       console.error("Failed to load seller navbar:", err);
@@ -160,6 +174,14 @@ export default function SellerNavbar() {
     ? "flex fixed top-[60px] right-0 h-[calc(100vh-60px)] w-64 flex-col bg-white shadow-[-2px_0_12px_rgba(0,0,0,0.12)] p-6 gap-6 border-l border-gray-200 z-[90] md:static md:h-auto md:w-auto md:bg-transparent md:shadow-none md:border-0 md:p-0"
     : "hidden md:static md:h-auto md:w-auto md:bg-transparent md:shadow-none md:border-0 md:p-0";
 
+  const auctionEnabled = featureFlags?.auction_enabled?.is_enabled ?? true;
+  const chatEnabled = featureFlags?.chat_enabled?.is_enabled ?? true;
+  const filteredLinks = SELLER_LINKS.filter((link) => {
+    if (link.href === "/seller/auctions") return auctionEnabled;
+    if (link.href === "/chat") return chatEnabled;
+    return true;
+  });
+
   return (
     <nav className="bg-white border-b border-gray-200 h-[60px] px-4 md:px-6 sticky top-0 z-[80]">
       <div className="max-w-[1200px] mx-auto h-full flex items-center justify-between">
@@ -191,7 +213,7 @@ export default function SellerNavbar() {
 
         <div className={`${menuClasses} md:flex md:items-center md:gap-8`} role="navigation" aria-label="Seller navigation">
           <ul className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6 list-none m-0 p-0">
-            {SELLER_LINKS.map((link) => (
+            {filteredLinks.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}

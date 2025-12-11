@@ -30,6 +30,10 @@ interface ProfileResponse {
   };
 }
 
+type FeatureKey = "checkout_enabled" | "chat_enabled" | "auction_enabled";
+type FeatureFlag = { is_enabled: boolean; reason?: string | null; source?: string | null };
+type FeatureFlagResponse = { success: boolean; data?: Record<FeatureKey, FeatureFlag> };
+
 export default function BuyerNavbar() {
   const [userData, setUserData] = useState<User | null>(null);
   const [cartCount, setCartCount] = useState<number>(0);
@@ -46,6 +50,7 @@ export default function BuyerNavbar() {
     message: "",
     type: "info",
   });
+  const [featureFlags, setFeatureFlags] = useState<Record<FeatureKey, FeatureFlag> | null>(null);
   // Join a neutral socket to listen for balance updates
   const { socket } = useAuctionSocket(0, () => {});
   const fetchProfileBalance = async () => {
@@ -116,10 +121,27 @@ export default function BuyerNavbar() {
 
       setUserData(authData.user);
 
-      const cartRes = await httpClient.get("/api/cart/count");
-      const cartData: CartResponse = cartRes.data;
-      if (cartData.success) {
-        setCartCount(cartData.count || 0);
+      let localFlags: Record<FeatureKey, FeatureFlag> | null = featureFlags;
+      try {
+        const flagRes = await httpClient.get("/api/feature-flags/me");
+        const flagData: FeatureFlagResponse = flagRes.data;
+        if (flagData?.success && flagData.data) {
+          localFlags = flagData.data;
+          setFeatureFlags(flagData.data);
+        }
+      } catch (err) {
+        console.error("Failed to load feature flags", err);
+      }
+
+      const checkoutEnabled = localFlags?.checkout_enabled?.is_enabled ?? true;
+      if (checkoutEnabled) {
+        const cartRes = await httpClient.get("/api/cart/count");
+        const cartData: CartResponse = cartRes.data;
+        if (cartData.success) {
+          setCartCount(cartData.count || 0);
+        }
+      } else {
+        setCartCount(0);
       }
 
       const profileRes = await httpClient.get("/api/profile");
@@ -206,6 +228,10 @@ export default function BuyerNavbar() {
     ? "block w-full px-4 py-3 border border-[#e5e7eb] rounded-md bg-[#f8f9fa] text-left cursor-pointer text-sm transition-colors hover:border-[#d1d5db] text-[#ff4d4d]"
     : "block w-full px-4 py-3 border-0 border-t border-t-[#eee] bg-transparent text-left cursor-pointer text-sm transition-colors hover:bg-[#f7f9fc] text-[#ff4d4d]";
 
+  const checkoutEnabled = featureFlags?.checkout_enabled?.is_enabled ?? true;
+  const chatEnabled = featureFlags?.chat_enabled?.is_enabled ?? true;
+  const auctionEnabled = featureFlags?.auction_enabled?.is_enabled ?? true;
+
   if (loading) {
     return (
       <nav className="bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] sticky top-0 z-100">
@@ -260,29 +286,32 @@ export default function BuyerNavbar() {
               Rp {balance.toLocaleString("id-ID")}
             </button>
 
-            <a
-              href="/buyer/cart"
-              className={cartClasses}
-              aria-label="Keranjang belanja"
-              onClick={() => setIsMobileMenuOpen(false)}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round">
-                <circle cx="9" cy="21" r="1" />
-                <circle cx="20" cy="21" r="1" />
-                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-              </svg>
-              {cartCount > 0 && <span className={cartBadgeClasses}>{cartCount}</span>}
-            </a>
+            {checkoutEnabled && (
+              <a
+                href="/buyer/cart"
+                className={cartClasses}
+                aria-label="Keranjang belanja"
+                onClick={() => setIsMobileMenuOpen(false)}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+                {cartCount > 0 && <span className={cartBadgeClasses}>{cartCount}</span>}
+              </a>
+            )}
 
-            <Link to="/auction" className={actionBoxClasses} aria-label="Lelang" onClick={() => setIsMobileMenuOpen(false)}>
+            {auctionEnabled && (
+              <Link to="/auction" className={actionBoxClasses} aria-label="Lelang" onClick={() => setIsMobileMenuOpen(false)}>
               <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" width="36" height="36">
                 <g fill="currentColor">
                   <path d="M11.623 7.603l6.062 3.5c0.479 0.276 1.090 0.112 1.365-0.366 0.277-0.478 0.113-1.090-0.365-1.365l-6.062-3.5c-0.479-0.276-1.090-0.112-1.366 0.365s-0.112 1.089 0.366 1.366z" />
@@ -293,21 +322,24 @@ export default function BuyerNavbar() {
                 </g>
               </svg>
             </Link>
+            )}
 
-            <Link to="/chat" className={actionBoxClasses} aria-label="Chat" onClick={() => setIsMobileMenuOpen(false)}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              </svg>
-            </Link>
+            {chatEnabled && (
+              <Link to="/chat" className={actionBoxClasses} aria-label="Chat" onClick={() => setIsMobileMenuOpen(false)}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="28"
+                  height="28"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </Link>
+            )}
           {/* Review link placeholder if needed, usually accessed via product details or profile */}
 
             <div className={`relative ${isProfileOpen ? "md:block" : "md:block"}`}>

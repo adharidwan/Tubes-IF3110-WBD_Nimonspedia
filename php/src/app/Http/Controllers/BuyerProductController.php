@@ -13,11 +13,15 @@ class BuyerProductController {
     private $validation;
     private $redis;
     private $cacheEnabled = true;
+    private $conn;
+    private $featureKeys = ['checkout_enabled', 'chat_enabled', 'auction_enabled'];
 
     public function __construct() {
 
         // Validation
         $this->validation = new Validation();
+        $database = new \Database();
+        $this->conn = $database->getConnection();
 
         try {
             error_log("Attempting Redis connection");
@@ -73,6 +77,88 @@ class BuyerProductController {
         } catch (Exception $e) {
             return false;
         }
+    }
+
+    /**
+     * Ambil flag efektif (user + global) untuk satu fitur.
+     */
+    private function getEffectiveFeatureFlag($userId, $featureName) {
+        if (!in_array($featureName, $this->featureKeys, true)) {
+            throw new \InvalidArgumentException("Unknown feature flag: {$featureName}");
+        }
+
+        // Global flag (user_id IS NULL)
+        $stmtGlobal = $this->conn->prepare("
+            SELECT is_enabled, reason
+            FROM user_feature_access
+            WHERE user_id IS NULL AND feature_name = :feature
+            LIMIT 1
+        ");
+        $stmtGlobal->execute([':feature' => $featureName]);
+        $globalRow = $stmtGlobal->fetch();
+
+        // User specific flag
+        $stmtUser = $this->conn->prepare("
+            SELECT is_enabled, reason
+            FROM user_feature_access
+            WHERE user_id = :user_id AND feature_name = :feature
+            LIMIT 1
+        ");
+        $stmtUser->execute([
+            ':user_id' => $userId,
+            ':feature' => $featureName
+        ]);
+        $userRow = $stmtUser->fetch();
+
+        $globalEnabled = (is_array($globalRow) && array_key_exists('is_enabled', $globalRow)) ? (bool) $globalRow['is_enabled'] : true;
+        $userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
+
+        $isEnabled = (bool) ($globalEnabled && $userEnabled);
+        $reason = null;
+        $source = 'default';
+
+        if (!$isEnabled) {
+            if (!$globalEnabled) {
+                $reason = is_array($globalRow) ? ($globalRow['reason'] ?? null) : null;
+                $source = 'global';
+            } else {
+                $reason = is_array($userRow) ? ($userRow['reason'] ?? null) : null;
+                $source = 'user';
+            }
+        }
+
+        return [
+            'is_enabled' => $isEnabled,
+            'reason' => $reason,
+            'source' => $source
+        ];
+    }
+
+    /**
+     * Pastikan fitur aktif; jika tidak, hentikan request dengan 403.
+     */
+    private function enforceFeatureFlag($userId, $featureName, $friendlyName) {
+        try {
+            $flag = $this->getEffectiveFeatureFlag($userId, $featureName);
+        } catch (\Exception $e) {
+            error_log("Feature flag check error: " . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Failed to validate feature flag']);
+            return false;
+        }
+
+        if (!$flag['is_enabled']) {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => "{$friendlyName} sedang dinonaktifkan",
+                'reason' => $flag['reason'],
+                'source' => $flag['source']
+            ]);
+            return false;
+        }
+
+        return true;
     }
 
     public function index() {
@@ -275,6 +361,10 @@ class BuyerProductController {
                     'success' => false,
                     'message' => 'Unauthorized'
                 ]);
+                return;
+            }
+
+            if (!$this->enforceFeatureFlag($buyerId, 'checkout_enabled', 'Checkout')) {
                 return;
             }
 

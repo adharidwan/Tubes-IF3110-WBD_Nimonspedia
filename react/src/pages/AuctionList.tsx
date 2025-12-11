@@ -123,6 +123,25 @@ export default function AuctionList() {
     setSearchParams({ page: '1', limit: String(newSize), status: tab });
   };
 
+  if (accessDenied) {
+    return (
+      <>
+        <BuyerNavbar />
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-10">
+          <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-6 space-y-3 text-center">
+            <h2 className="text-xl font-semibold text-gray-800">Fitur Lelang Dinonaktifkan</h2>
+            <p className="text-gray-600">{accessDenied.message}</p>
+            {accessDenied.reason && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                Alasan: {accessDenied.reason}
+              </div>
+            )}
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <BuyerNavbar />

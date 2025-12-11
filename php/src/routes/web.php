@@ -16,6 +16,7 @@ use App\Http\Controllers\SellerExportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SellerAuctionController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\FeatureFlagController;
 use App\Http\Middleware\AuthMiddleware;
 use App\Http\Middleware\CSRFMiddleware;
 
@@ -113,6 +114,7 @@ Router::post('/api/cart/update-selection', CartController::class, 'updateSelecti
 Router::post('/api/cart/remove', CartController::class, 'remove', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::post('/api/cart/clear', CartController::class, 'clear', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
 Router::get('/api/cart/count', CartController::class, 'getCount');
+Router::get('/api/feature-flags/me', FeatureFlagController::class, 'current', [AuthMiddleware::class]);
 
 Router::get('/api/orders', OrderController::class, 'index', [AuthMiddleware::class]);
 Router::post('/api/orders/checkout', OrderController::class, 'checkout', [AuthMiddleware::class]); // CSRF DISABLED FOR DEV
