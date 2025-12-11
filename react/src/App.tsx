@@ -5,7 +5,7 @@ import ChatPage from "./pages/ChatPage";
 import AdminLogin from "./pages/AdminLogin";
 import AdminDashboard from "./pages/AdminDashboard";
 import SellerAuctions from "./pages/SellerAuctions";
-import SellerReviews from "./pages/seller/SellerReviews";
+import SellerReviews from "./pages/SellerReviews";
 
 export default function App() {
   return (

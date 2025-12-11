@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { reviewApi } from "../../api/reviewApi";
-import type { Review } from "../../types/review";
-import SellerNavbar from "../../components/SellerNavbar";
+import { reviewApi } from "../api/reviewApi";
+import type { Review } from "../types/review";
+import SellerNavbar from "../components/SellerNavbar";
 
 export default function SellerReviews() {
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -188,3 +188,4 @@ export default function SellerReviews() {
     </div>
   );
 }
+
