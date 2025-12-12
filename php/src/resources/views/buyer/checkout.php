@@ -22,13 +22,9 @@ $pageTitle = "Checkout";
     <link rel="stylesheet" href="/css/checkout.css">
     <link rel="stylesheet" href="/css/modal_confirm.css">
     <link rel="stylesheet" href="/css/modal_alert.css">
-    <link rel="stylesheet" href="/css/modal_topup.css">
 </head>
 <body>
 <?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
-<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
-<?php require_once __DIR__ . '/../components/modal_alert.php'; ?>
-<?php require_once __DIR__ . '/../components/topup_modal.php'; ?>
 
 <div class="modal" id="unavailableModal">
     <div class="modal-content unavailable-modal-content">
@@ -144,12 +140,7 @@ $pageTitle = "Checkout";
 </div>
 
 <?php require_once __DIR__ . '/../components/toast.php'; ?>
-<script src="/js/global-error-handler.js"></script>
-<script src="/js/ajax-helper.js"></script>
 <script src="/js/mobile-menu.js"></script>
-<script src="/js/modal_confirm.js"></script>
-<script src="/js/modal_alert.js"></script>
-<script src="/js/modal_topup.js"></script>
 <script src="/js/checkout.js"></script>
 </body>
 </html>

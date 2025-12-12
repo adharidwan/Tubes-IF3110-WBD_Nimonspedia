@@ -145,10 +145,12 @@ class ReviewController {
         }
 
         $buyerId = Session::get('user_id');
-        $productId = $_POST['product_id'] ?? null;
-        $rating = (int)($_POST['rating'] ?? 0);
-        $content = trim($_POST['content'] ?? '');
-        $orderId = isset($_POST['order_id']) ? (int)$_POST['order_id'] : null;
+        // Accept JSON or form-data
+        $input = array_merge($_POST, $this->getJsonInput());
+        $productId = $input['product_id'] ?? null;
+        $rating = (int)($input['rating'] ?? 0);
+        $content = trim($input['content'] ?? '');
+        $orderId = isset($input['order_id']) ? (int)$input['order_id'] : null;
 
         $this->validation->validateRequired($productId, 'Product');
         $this->validation->validateRequired($rating, 'Rating');
