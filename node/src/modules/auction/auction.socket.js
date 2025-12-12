@@ -121,18 +121,21 @@ export default function auctionHandlers(io, socket) {
 
   socket.on("auction_ended", async ({ auction_id }) => {
     try {
-      const sessionId = socket.handshake?.headers?.cookie
-        ?.split("PHPSESSID=")[1]
-        ?.split(";")[0];
-
-      await fetch(`http://localhost:8080/api/auctions/${auction_id}/auto-order`, {
+      const response = await fetch(`http://nimonspedia-nginx/api/auctions/${auction_id}/auto-order`, {
         method: "POST",
         headers: {
-          Cookie: `PHPSESSID=${sessionId}`,
+          "Content-Type": "application/json",
         },
       });
+
+      const result = await response.json();
+      if (result.success) {
+        console.log(`[socket] Auto-order created successfully for auction ${auction_id}, order_id: ${result.order_id}`);
+      } else {
+        console.error(`[socket] Auto-order failed for auction ${auction_id}:`, result.message || result.reason);
+      }
     } catch (err) {
-      console.error("Auto-order failed:", err);
+      console.error(`[socket] Failed to call auto-order endpoint for auction ${auction_id}:`, err.message);
     }
   });
 

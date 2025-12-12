@@ -452,12 +452,15 @@ class Order {
                     (:order_id, :product_id, :qty, :price, :subtotal)
             ");
 
+            // Use auction_quantity from getById result, fallback to quantity if not found
+            $quantity = $auction['auction_quantity'] ?? $auction['quantity'] ?? 1;
+            
             $itemStmt->execute([
                 ':order_id' => $orderId,
                 ':product_id' => $auction['product_id'],
-                ':qty' => $auction['quantity'],
+                ':qty' => $quantity,
                 ':price' => $auction['current_price'],
-                ':subtotal' => $auction['current_price'] * $auction['quantity']
+                ':subtotal' => $auction['current_price'] * $quantity
             ]);
 
             $stockStmt = $this->conn->prepare("
@@ -466,7 +469,7 @@ class Order {
                 WHERE product_id = :pid AND stock >= :qty
             ");
             $stockStmt->execute([
-                ':qty' => $auction['quantity'],
+                ':qty' => $quantity,
                 ':pid' => $auction['product_id']
             ]);
 
