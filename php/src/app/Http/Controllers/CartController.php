@@ -120,6 +120,11 @@ class CartController {
         header('Content-Type: application/json');
         $buyerId = $this->requireBuyer();
         
+        // Block if checkout feature flag is off
+        if (!$this->enforceFeatureFlag($buyerId, 'checkout_enabled', 'Checkout')) {
+            return;
+        }
+        
         try {
             $items = $this->cart->getByBuyerId($buyerId);
             http_response_code(200);
