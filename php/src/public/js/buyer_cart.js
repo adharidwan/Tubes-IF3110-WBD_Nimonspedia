@@ -2,8 +2,10 @@ let cartItems = [];
 let selectedItems = new Set();
 let updateTimeouts = {};
 let autoRefreshInterval = null;
+let checkoutEnabled = true;
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", async function () {
+  await checkFeatureFlags();
   loadCart();
 
   document.getElementById("btnCheckout")?.addEventListener("click", handleCheckout);
@@ -28,7 +30,49 @@ window.addEventListener("beforeunload", () => {
   }
 });
 
+async function checkFeatureFlags() {
+  try {
+    const res = await ajaxGet("/api/feature-flags/me");
+    const data = res.data;
+    if (data.success && data.data) {
+      checkoutEnabled = data.data.checkout_enabled?.is_enabled ?? true;
+      updateCheckoutButton();
+      
+      if (!checkoutEnabled) {
+        const loadingState = document.getElementById("loadingState");
+        loadingState.innerHTML = `
+          <div style="text-align: center; padding: 40px;">
+            <h2 style="color: #dc3545; margin-bottom: 16px;">Checkout Dinonaktifkan</h2>
+            <p style="color: #666; margin-bottom: 24px;">Fitur checkout sedang dinonaktifkan. Silakan hubungi admin untuk informasi lebih lanjut.</p>
+            <a href="/buyer/home" style="display: inline-block; padding: 12px 24px; background: #0055d4; color: white; text-decoration: none; border-radius: 4px;">Kembali ke Home</a>
+          </div>
+        `;
+      }
+    }
+  } catch (err) {
+    console.error("Error loading feature flags:", err);
+    checkoutEnabled = true; // Default to enabled if error
+  }
+}
+
+function updateCheckoutButton() {
+  const btnCheckout = document.getElementById("btnCheckout");
+  if (btnCheckout) {
+    if (!checkoutEnabled) {
+      btnCheckout.disabled = true;
+      btnCheckout.style.opacity = "0.5";
+      btnCheckout.style.cursor = "not-allowed";
+    } else {
+      btnCheckout.disabled = false;
+      btnCheckout.style.opacity = "1";
+      btnCheckout.style.cursor = "pointer";
+    }
+  }
+}
+
 async function loadCart() {
+  if (!checkoutEnabled) return; // Don't load cart if disabled
+  
   const loadingState = document.getElementById("loadingState");
   const emptyState = document.getElementById("emptyState");
   const cartContent = document.getElementById("cartContent");
@@ -38,6 +82,11 @@ async function loadCart() {
     const res = await ajaxGet("/api/cart");
 
     if (!res.ok) {
+      if (res.status === 403) {
+        // Feature flag disabled
+        await checkFeatureFlags();
+        return;
+      }
       const errorMsg = handleApiError(res, "Server error");
       loadingState.innerHTML = `<p style="color: #ff4d4d;">${errorMsg}</p>`;
       return;
@@ -477,6 +526,13 @@ function getTotalItems() {
 }
 
 function updateCartBadge(count) {
+  // Use global function from buyer_navbar.js if available (preferred)
+  if (typeof window.updateCartBadge === 'function') {
+    window.updateCartBadge();
+    return;
+  }
+  
+  // Fallback if global function not available
   const badge = document.getElementById("cartBadge");
   if (badge) {
     if (count > 0) {
@@ -489,6 +545,14 @@ function updateCartBadge(count) {
 }
 
 async function handleCheckout() {
+  if (!checkoutEnabled) {
+    await showAlert({
+      title: "Checkout Dinonaktifkan",
+      message: "Fitur checkout sedang dinonaktifkan. Silakan hubungi admin untuk informasi lebih lanjut.",
+      type: "error",
+    });
+    return;
+  }
   const selectedCartItems = cartItems.filter((item) => selectedItems.has(item.product_id));
 
   if (selectedCartItems.length === 0) {

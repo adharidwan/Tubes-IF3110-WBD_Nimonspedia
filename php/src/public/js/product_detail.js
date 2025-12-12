@@ -9,10 +9,18 @@ let reviewHasMore = true;
 
 document.addEventListener("DOMContentLoaded", async function () {
   await checkProductAuth();
+  await checkFeatureFlags();
   loadProduct();
   document.getElementById("btnDecrease")?.addEventListener("click", decreaseQuantity);
   document.getElementById("btnIncrease")?.addEventListener("click", increaseQuantity);
   document.getElementById("btnAddToCart")?.addEventListener("click", addToCart);
+  
+  // Listen for checkout enabled event from navbar
+  window.addEventListener('checkoutEnabled', async (e) => {
+    if (e.detail.enabled) {
+      await updateCartBadge();
+    }
+  });
 });
 
 async function checkProductAuth() {
@@ -56,6 +64,9 @@ async function loadProduct() {
     loadingState.style.display = "none";
     productContent.style.display = "block";
     renderProduct();
+    updateAddToCartButton();
+    // Load cart badge after product is loaded - wait for navbar to be ready
+    loadCartBadgeWhenReady();
     loadReviewSummary();
     loadReviews(1);
   } catch {
@@ -122,9 +133,9 @@ function renderProduct() {
   const addToCartBtn = document.getElementById("btnAddToCart");
   const guestMessage = document.getElementById("guestMessage");
 
-  console.log("Rendering product - isLoggedIn:", isLoggedIn);
+  console.log("Rendering product - isLoggedIn:", isLoggedIn, "checkoutEnabled:", checkoutEnabled);
 
-  if (isLoggedIn) {
+  if (isLoggedIn && checkoutEnabled) {
     addToCartBtn.style.display = "flex";
     guestMessage.style.display = "none";
 
@@ -134,6 +145,9 @@ function renderProduct() {
     }
   } else {
     addToCartBtn.style.display = "none";
+    if (!checkoutEnabled && isLoggedIn) {
+      guestMessage.innerHTML = "<p>Fitur checkout sedang dinonaktifkan. Silakan hubungi admin untuk informasi lebih lanjut.</p>";
+    }
     guestMessage.style.display = "block";
   }
 }
@@ -163,7 +177,37 @@ function updateQuantityButtons() {
   document.getElementById("btnIncrease").disabled = currentValue >= maxStock || maxStock === 0;
 }
 
+async function checkFeatureFlags() {
+  try {
+    const res = await ajaxGet("/api/feature-flags/me");
+    const data = res.data;
+    if (data.success && data.data) {
+      checkoutEnabled = data.data.checkout_enabled?.is_enabled ?? true;
+      updateAddToCartButton();
+    }
+  } catch (err) {
+    console.error("Error loading feature flags:", err);
+    checkoutEnabled = true; // Default to enabled if error
+  }
+}
+
+function updateAddToCartButton() {
+  const addToCartBtn = document.getElementById("btnAddToCart");
+  if (!addToCartBtn) return;
+  
+  if (!checkoutEnabled) {
+    addToCartBtn.style.display = "none";
+  } else if (isLoggedIn && userRole === "BUYER") {
+    addToCartBtn.style.display = "block";
+  }
+}
+
 async function addToCart() {
+  if (!checkoutEnabled) {
+    showErrorMessage("Fitur checkout sedang dinonaktifkan. Silakan hubungi admin untuk informasi lebih lanjut.");
+    return;
+  }
+  
   const quantity = parseInt(document.getElementById("quantity").value);
   const addToCartBtn = document.getElementById("btnAddToCart");
   const originalText = addToCartBtn.innerHTML;
@@ -175,7 +219,8 @@ async function addToCart() {
 
     if (res.ok && res.data.success) {
       showSuccessMessage("Produk berhasil ditambahkan ke keranjang!");
-      updateCartBadge();
+      // Update badge immediately after adding to cart
+      await updateCartBadge();
     } else {
       const errorMsg = handleApiError(res, "Gagal menambahkan ke keranjang");
       showErrorMessage(errorMsg);
@@ -215,23 +260,74 @@ function showToast(message, type = "info") {
   }, 3000);
 }
 
+async function loadCartBadgeWhenReady() {
+  // Wait for navbar script to be loaded and initialized
+  let retries = 0;
+  const maxRetries = 30; // 3 seconds max wait
+  
+  const checkInterval = setInterval(async () => {
+    retries++;
+    
+    // Check if global function is available
+    if (typeof window.updateCartBadge === 'function') {
+      clearInterval(checkInterval);
+      try {
+        await window.updateCartBadge();
+      } catch (err) {
+        console.error("Error calling global updateCartBadge:", err);
+        await updateCartBadgeFallback();
+      }
+      return;
+    }
+    
+    // If max retries reached, use fallback
+    if (retries >= maxRetries) {
+      clearInterval(checkInterval);
+      await updateCartBadgeFallback();
+    }
+  }, 100);
+}
+
 async function updateCartBadge() {
+  // Use global function from buyer_navbar.js if available (preferred)
+  if (typeof window.updateCartBadge === 'function') {
+    await window.updateCartBadge();
+    return;
+  }
+  
+  // Fallback if global function not available
+  await updateCartBadgeFallback();
+}
+
+async function updateCartBadgeFallback() {
+  if (!checkoutEnabled) {
+    const badge = document.getElementById("cartBadge");
+    if (badge) {
+      badge.style.display = "none";
+    }
+    return;
+  }
+  
   try {
     const res = await ajaxGet("/api/cart/count");
 
     if (res.ok && res.data.success) {
       const badge = document.getElementById("cartBadge");
       if (badge) {
-        if (res.data.count > 0) {
-          badge.textContent = res.data.count;
+        const count = res.data.count || 0;
+        if (count > 0) {
+          badge.textContent = count;
           badge.style.display = "block";
+          console.log("Cart badge updated (fallback):", count);
         } else {
           badge.style.display = "none";
         }
+      } else {
+        console.warn("Cart badge element not found in fallback");
       }
     }
-  } catch {
-    console.error("Failed to update cart badge");
+  } catch (err) {
+    console.error("Failed to update cart badge:", err);
   }
 }
 
