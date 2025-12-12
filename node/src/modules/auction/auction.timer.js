@@ -120,9 +120,23 @@ async function endAuctionSafe(io, auction_id) {
       );
     }
 
-    await fetch(`http://nimonspedia-nginx/api/auctions/${auction_id}/auto-order`, {
-      method: "POST",
-    });
+    try {
+      const response = await fetch(`http://nimonspedia-nginx/api/auctions/${auction_id}/auto-order`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        console.log(`[timer] Auto-order created successfully for auction ${auction_id}, order_id: ${result.order_id}`);
+      } else {
+        console.error(`[timer] Auto-order failed for auction ${auction_id}:`, result.message || result.reason);
+      }
+    } catch (fetchErr) {
+      console.error(`[timer] Failed to call auto-order endpoint for auction ${auction_id}:`, fetchErr.message);
+    }
   } catch (err) {
     console.error(`Failed to end auction ${auction_id}:`, err);
   } finally {

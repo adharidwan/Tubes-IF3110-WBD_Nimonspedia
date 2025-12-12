@@ -185,31 +185,43 @@ class AuctionController {
         header("Content-Type: application/json");
 
         try {
+            error_log("[AuctionController] Auto-order request for auction_id: " . $auction_id);
+            
             $auction = $this->auction->getById($auction_id);
 
             if (!$auction) {
+                error_log("[AuctionController] Auction not found: " . $auction_id);
+                http_response_code(404);
                 echo json_encode(["success" => false, "message" => "Auction not found"]);
                 return;
             }
 
             if ($auction['status'] !== 'ended') {
+                error_log("[AuctionController] Auction not ended. Status: " . ($auction['status'] ?? 'unknown'));
+                http_response_code(400);
                 echo json_encode(["success" => false, "message" => "Auction not ended"]);
                 return;
             }
 
             if (!$auction['winner_id']) {
+                error_log("[AuctionController] No winner for auction: " . $auction_id);
+                http_response_code(400);
                 echo json_encode(["success" => false, "message" => "No winner"]);
                 return;
             }
 
+            error_log("[AuctionController] Creating order for auction: " . $auction_id . ", winner: " . $auction['winner_id']);
             $orderId = $this->order->createOrderForAuction($auction);
 
+            error_log("[AuctionController] Order created successfully. Order ID: " . $orderId . " for auction: " . $auction_id);
+            http_response_code(200);
             echo json_encode([
                 "success" => true,
                 "order_id" => $orderId
             ]);
         } catch (\Exception $e) {
-            error_log("Auto order error: " . $e->getMessage());
+            error_log("[AuctionController] Auto order error for auction " . $auction_id . ": " . $e->getMessage());
+            error_log("[AuctionController] Stack trace: " . $e->getTraceAsString());
             http_response_code(500);
             echo json_encode([
                 "success" => false,
