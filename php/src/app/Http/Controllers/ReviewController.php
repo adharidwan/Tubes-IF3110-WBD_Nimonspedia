@@ -39,8 +39,53 @@ class ReviewController {
         return is_array($data) ? $data : [];
     }
 
+    /**
+     * Helper to get Authorization header (handles different PHP configurations)
+     */
+    private function getAuthorizationHeader(): string {
+        // Try direct $_SERVER access
+        if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
+            return $_SERVER['HTTP_AUTHORIZATION'];
+        }
+        
+        // Try REDIRECT_HTTP_AUTHORIZATION (some PHP-FPM configurations)
+        if (isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
+            return $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+        }
+        
+        // Try apache_request_headers() if available
+        if (function_exists('apache_request_headers')) {
+            $headers = apache_request_headers();
+            if (isset($headers['Authorization'])) {
+                return $headers['Authorization'];
+            }
+            if (isset($headers['authorization'])) {
+                return $headers['authorization'];
+            }
+        }
+        
+        // Try getallheaders() if available (some PHP configurations)
+        if (function_exists('getallheaders')) {
+            $headers = getallheaders();
+            if (isset($headers['Authorization'])) {
+                return $headers['Authorization'];
+            }
+            if (isset($headers['authorization'])) {
+                return $headers['authorization'];
+            }
+        }
+        
+        return '';
+    }
+
     public function index() {
         $role = Session::get('role');
+        
+        // Check for JWT token in Authorization header (admin uses JWT, not session)
+        $authHeader = $this->getAuthorizationHeader();
+        $hasJWTToken = !empty($authHeader) && (stripos($authHeader, 'Bearer ') === 0 || strpos($authHeader, 'Bearer ') === 0);
+        $isAdmin = ($role === 'ADMIN' || $hasJWTToken);
+        
         $filters = [
             'page' => $_GET['page'] ?? 1,
             'limit' => $_GET['limit'] ?? 10,
@@ -50,7 +95,8 @@ class ReviewController {
         if ($role === 'SELLER') {
             $filters['store_id'] = Session::get('store_id');
             $filters['include_hidden'] = true;
-        } elseif ($role === 'ADMIN') {
+        } elseif ($isAdmin) {
+            // Admin (via session or JWT token) can see hidden reviews
             $filters['include_hidden'] = true;
         } else {
             // For other/unauthenticated, allow public list (only visible reviews)
