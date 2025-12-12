@@ -167,6 +167,7 @@ class Auction {
                 p.store_id,
 
                 s.store_name,
+                s.user_id AS seller_id,
 
                 (SELECT COUNT(*) FROM auction_bids WHERE auction_id = a.auction_id) AS bidder_count,
 
