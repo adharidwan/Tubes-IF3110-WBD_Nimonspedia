@@ -99,8 +99,18 @@ export default function ChatPage() {
     [pushToast]
   );
 
-  const storeLogoUrl = (path?: string | null) =>
-    path ? `http://localhost:8080${path}?v=${Date.now()}` : "http://localhost:8080/image/logo.png";
+  const storeLogoUrl = (path?: string | null) => (path ? `http://localhost:8080${path}?v=${Date.now()}` : null);
+
+  const getAvatarPlaceholder = (name?: string) => {
+    if (!name) return "?";
+    const initials = name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+    return initials;
+  };
 
   const productImageUrl = (path?: string | null) => {
     if (!path) return "/default-store.png";
@@ -1023,13 +1033,26 @@ export default function ChatPage() {
     const diffHours = Math.floor(diffMs / 3600000);
     const diffDays = Math.floor(diffMs / 86400000);
 
+    // "Baru saja" (< 1 menit)
     if (diffMins < 1) return "Baru saja";
+
+    // "5 menit lalu" (< 60 menit)
     if (diffMins < 60) return `${diffMins} menit lalu`;
+
+    // "2 jam lalu" (< 24 jam)
     if (diffHours < 24) return `${diffHours} jam lalu`;
+
+    // "Kemarin" (1 hari lalu)
     if (diffDays === 1) return "Kemarin";
+
+    // "3 hari lalu" (< 7 hari)
     if (diffDays < 7) return `${diffDays} hari lalu`;
 
-    return date.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+    // "12 Jan" (format: day + month short, untuk > 7 hari)
+    const day = date.getDate();
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const month = monthNames[date.getMonth()];
+    return `${day} ${month}`;
   };
 
   const truncateMessage = (text: string, maxLength = 50) => {
@@ -1196,11 +1219,23 @@ export default function ChatPage() {
                       setIsTyping(null);
                       setActiveRoom(room);
                     }}>
-                    <img
-                      src={user.role === "BUYER" ? storeLogoUrl(room.store_logo_path) : "http://localhost:8080/image/logo.png"}
-                      alt="Logo"
-                      className="w-12 h-12 rounded-lg object-cover"
-                    />
+                    {user.role === "BUYER" ? (
+                      storeLogoUrl(room.store_logo_path) ? (
+                        <img
+                          src={storeLogoUrl(room.store_logo_path)!}
+                          alt={room.store_name || "Toko"}
+                          className="w-12 h-12 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 font-semibold text-sm">
+                          {(room.store_name || "T").charAt(0).toUpperCase()}
+                        </div>
+                      )
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg bg-gray-200 flex items-center justify-center text-gray-700 font-semibold text-sm">
+                        {getAvatarPlaceholder(room.buyer_name)}
+                      </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <h4 className="font-semibold text-gray-900 truncate">
@@ -1212,52 +1247,54 @@ export default function ChatPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-gray-600 truncate flex items-center gap-1.5">
-                        {room.last_message_type === "image" ? (
-                          <>
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="text-gray-500 shrink-0">
-                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                              <circle cx="8.5" cy="8.5" r="1.5" />
-                              <polyline points="21 15 16 10 5 21" />
-                            </svg>
-                            <span>Gambar</span>
-                          </>
-                        ) : room.last_message_type === "item_preview" ? (
-                          <>
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="text-gray-500 shrink-0">
-                              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                              <line x1="3" y1="6" x2="21" y2="6" />
-                              <path d="M16 10a4 4 0 0 1-8 0" />
-                            </svg>
-                            <span className="truncate">{room.last_product_name || "Produk"}</span>
-                          </>
-                        ) : (
-                          truncateMessage(room.last_message || "")
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm text-gray-600 truncate flex items-center gap-1.5 min-w-0 flex-1">
+                          {room.last_message_type === "image" ? (
+                            <>
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="text-gray-500 shrink-0">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                                <circle cx="8.5" cy="8.5" r="1.5" />
+                                <polyline points="21 15 16 10 5 21" />
+                              </svg>
+                              <span className="truncate">Gambar</span>
+                            </>
+                          ) : room.last_message_type === "item_preview" ? (
+                            <>
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="text-gray-500 shrink-0">
+                                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                                <line x1="3" y1="6" x2="21" y2="6" />
+                                <path d="M16 10a4 4 0 0 1-8 0" />
+                              </svg>
+                              <span className="truncate">{room.last_product_name || "Produk"}</span>
+                            </>
+                          ) : (
+                            <span className="truncate">{truncateMessage(room.last_message || "", 50)}</span>
+                          )}
+                        </p>
+                        {room.last_message_at && (
+                          <span className="text-xs text-gray-400 shrink-0 ml-2">{formatTimestamp(room.last_message_at)}</span>
                         )}
-                      </p>
-                      <span className="text-xs text-gray-400">
-                        {room.last_message_at ? formatTimestamp(room.last_message_at) : ""}
-                      </span>
+                      </div>
                     </div>
                   </div>
                 ))
@@ -1274,13 +1311,23 @@ export default function ChatPage() {
             ) : (
               <>
                 <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200">
-                  <img
-                    src={
-                      user.role === "BUYER" ? storeLogoUrl(activeRoom.store_logo_path) : "http://localhost:8080/image/logo.png"
-                    }
-                    alt="Logo"
-                    className="w-12 h-12 rounded-lg object-cover"
-                  />
+                  {user.role === "BUYER" ? (
+                    storeLogoUrl(activeRoom.store_logo_path) ? (
+                      <img
+                        src={storeLogoUrl(activeRoom.store_logo_path)!}
+                        alt={activeRoom.store_name || "Toko"}
+                        className="w-12 h-12 rounded-lg object-cover"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 font-semibold text-sm">
+                        {(activeRoom.store_name || "T").charAt(0).toUpperCase()}
+                      </div>
+                    )
+                  ) : (
+                    <div className="w-12 h-12 rounded-lg bg-gray-200 flex items-center justify-center text-gray-700 font-semibold text-sm">
+                      {getAvatarPlaceholder(activeRoom.buyer_name)}
+                    </div>
+                  )}
                   <div className="flex-1">
                     <h3 className="text-lg font-semibold text-gray-800">
                       {user.role === "BUYER" ? activeRoom.store_name : activeRoom.buyer_name}
@@ -1447,11 +1494,17 @@ export default function ChatPage() {
                     key={store.store_id}
                     className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-500"
                     onClick={() => handleCreateRoom(store.store_id)}>
-                    <img
-                      src={storeLogoUrl(store.store_logo_path)}
-                      alt={store.store_name}
-                      className="w-12 h-12 rounded-lg object-cover"
-                    />
+                    {storeLogoUrl(store.store_logo_path) ? (
+                      <img
+                        src={storeLogoUrl(store.store_logo_path)!}
+                        alt={store.store_name}
+                        className="w-12 h-12 rounded-lg object-cover"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 font-semibold text-sm">
+                        {(store.store_name || "T").charAt(0).toUpperCase()}
+                      </div>
+                    )}
                     <span className="font-medium text-gray-800">{store.store_name}</span>
                   </div>
                 ))}

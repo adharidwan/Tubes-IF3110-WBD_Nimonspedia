@@ -74,7 +74,7 @@ async function getRoomsForBuyer({ buyerId, search, page, pageSize }) {
     last_message: r.last_message,
     last_message_type: r.last_message_type,
     last_product_name: r.last_product_name,
-    last_message_time: r.last_message_time,
+    last_message_at: r.last_message_time || r.last_message_at || null,
     unread_count: r.unread_count || 0,
   }));
 }
@@ -145,7 +145,7 @@ async function getRoomsForSeller({ storeId, search, page, pageSize, sellerUserId
     last_message: r.last_message,
     last_message_type: r.last_message_type,
     last_product_name: r.last_product_name,
-    last_message_time: r.last_message_time,
+    last_message_at: r.last_message_time || r.last_message_at || null,
     unread_count: r.unread_count || 0,
   }));
 }
