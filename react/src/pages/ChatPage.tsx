@@ -1367,8 +1367,30 @@ export default function ChatPage() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3" ref={messagesRef}>
+                  {loadingOlder && (
+                    <div className="flex justify-center py-2">
+                      <div className="flex items-center gap-2 text-gray-500 text-sm">
+                        <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin"></div>
+                        <span>Memuat pesan lebih lama...</span>
+                      </div>
+                    </div>
+                  )}
                   {isLoadingMessages ? (
-                    <div className="text-center text-gray-500 text-sm">Memuat pesan...</div>
+                    <div className="space-y-3">
+                      {Array.from({ length: 5 }).map((_, idx) => (
+                        <div key={`skeleton-${idx}`} className={`flex ${idx % 2 === 0 ? "justify-end" : "justify-start"}`}>
+                          <div
+                            className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+                              idx % 2 === 0 ? "bg-gray-200" : "bg-gray-100"
+                            }`}>
+                            {idx % 2 !== 0 && <div className="h-3 bg-gray-300 rounded w-16 mb-2 animate-pulse"></div>}
+                            <div className="h-4 bg-gray-300 rounded w-32 mb-1.5 animate-pulse"></div>
+                            <div className="h-4 bg-gray-300 rounded w-24 animate-pulse"></div>
+                            <div className="h-3 bg-gray-300 rounded w-12 mt-1.5 animate-pulse"></div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   ) : (
                     <>
                       {messages.map((msg, index) => (
