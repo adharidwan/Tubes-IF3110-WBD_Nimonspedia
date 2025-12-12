@@ -13,6 +13,7 @@ export interface ChatRoom {
   unread_count: number;
   last_message?: string | null;
   last_message_type?: "text" | "image" | "item_preview" | null;
+  last_product_name?: string | null;
   created_at: string;
 }
 
