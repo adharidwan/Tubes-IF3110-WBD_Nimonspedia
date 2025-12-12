@@ -437,7 +437,6 @@ function renderReviewCard(review) {
       <div class="date">${created}</div>
       ${hiddenBadge}
     </div>
-    ${storeName ? `<div class="text-xs text-gray-500 mb-1">Toko: ${escapeHtml(storeName)}</div>` : ""}
     <div style="margin-bottom:8px;">${formatStars(review.rating)}</div>
     <div class="content">${safeContent || "<em>Tidak ada teks</em>"}</div>
     ${photoHtml ? `<div class="photo-row">${photoHtml}</div>` : ""}
