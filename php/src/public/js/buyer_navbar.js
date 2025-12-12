@@ -127,8 +127,14 @@ async function checkFeatureFlags() {
   try {
     const res = await ajaxGet("/api/feature-flags/me");
     const data = res.data;
-    if (data.success && data.data) {
-      checkoutEnabled = data.data.checkout_enabled?.is_enabled ?? true;
+    if (data.success && data.data && data.data.checkout_enabled) {
+      // Explicitly check if is_enabled is false (not just undefined/null)
+      // If is_enabled is explicitly false, use false; otherwise default to true
+      const flagData = data.data.checkout_enabled;
+      checkoutEnabled = flagData.hasOwnProperty('is_enabled') ? flagData.is_enabled : true;
+      
+      console.log("[FeatureFlags] Checkout enabled:", checkoutEnabled, "Source:", flagData.source || 'unknown');
+      
       updateCartVisibility();
       // Load cart count after feature flag check is done
       if (checkoutEnabled) {
@@ -136,18 +142,24 @@ async function checkFeatureFlags() {
         // Dispatch event to notify other scripts that checkout is enabled
         window.dispatchEvent(new CustomEvent('checkoutEnabled', { detail: { enabled: true } }));
       } else {
+        // Hide cart badge when disabled
+        const badge = document.getElementById("cartBadge");
+        if (badge) {
+          badge.style.display = "none";
+        }
         // Dispatch event to notify that checkout is disabled
-        window.dispatchEvent(new CustomEvent('checkoutEnabled', { detail: { enabled: false } }));
+        window.dispatchEvent(new CustomEvent('checkoutEnabled', { detail: { enabled: false, reason: flagData.reason, source: flagData.source } }));
       }
     } else {
       // If API call fails or returns unexpected data, default to enabled
+      console.warn("[FeatureFlags] Invalid response, defaulting to enabled");
       checkoutEnabled = true;
       updateCartVisibility();
       await loadCartCount();
       window.dispatchEvent(new CustomEvent('checkoutEnabled', { detail: { enabled: true } }));
     }
   } catch (err) {
-    console.error("Error loading feature flags:", err);
+    console.error("[FeatureFlags] Error loading feature flags:", err);
     checkoutEnabled = true; // Default to enabled if error
     updateCartVisibility();
     await loadCartCount();

@@ -309,6 +309,12 @@ CREATE INDEX idx_feature_access_user ON user_feature_access(user_id);
 CREATE INDEX idx_feature_access_feature ON user_feature_access(feature_name);
 CREATE INDEX idx_feature_access_enabled ON user_feature_access(is_enabled);
 
+-- Ensure only one GLOBAL row per feature (user_id IS NULL).
+-- NOTE: UNIQUE(user_id, feature_name) does NOT prevent duplicates when user_id is NULL in PostgreSQL.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_user_feature_access_global_feature
+ON user_feature_access(feature_name)
+WHERE user_id IS NULL;
+
 -- Triggers for new tables
 CREATE TRIGGER update_chat_rooms_updated_at
 BEFORE UPDATE ON chat_rooms
@@ -340,7 +346,10 @@ VALUES
     (NULL, 'checkout_enabled', TRUE, NULL),
     (NULL, 'chat_enabled', TRUE, NULL),
     (NULL, 'auction_enabled', TRUE, NULL)
-ON CONFLICT (user_id, feature_name) DO NOTHING;
+ON CONFLICT (feature_name) WHERE user_id IS NULL
+DO UPDATE SET
+    is_enabled = EXCLUDED.is_enabled,
+    reason = EXCLUDED.reason;
 
 CREATE TABLE auction_orders (
     auction_id INTEGER PRIMARY KEY,

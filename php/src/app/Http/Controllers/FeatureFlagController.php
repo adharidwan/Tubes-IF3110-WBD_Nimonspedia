@@ -26,6 +26,7 @@ class FeatureFlagController {
             SELECT is_enabled, reason
             FROM user_feature_access
             WHERE user_id IS NULL AND feature_name = :feature
+            ORDER BY updated_at DESC
             LIMIT 1
         ");
         $stmtGlobal->execute([':feature' => $featureName]);
@@ -36,6 +37,7 @@ class FeatureFlagController {
             SELECT is_enabled, reason
             FROM user_feature_access
             WHERE user_id = :user_id AND feature_name = :feature
+            ORDER BY updated_at DESC
             LIMIT 1
         ");
         $stmtUser->execute([
@@ -44,27 +46,35 @@ class FeatureFlagController {
         ]);
         $userRow = $stmtUser->fetch();
 
+        // Global flag is the highest priority - if disabled, feature is disabled regardless of user flag
         $globalEnabled = (is_array($globalRow) && array_key_exists('is_enabled', $globalRow)) ? (bool) $globalRow['is_enabled'] : true;
-        $userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
-
-        $isEnabled = (bool) ($globalEnabled && $userEnabled);
-        $reason = null;
-        $source = 'default';
-
-        if (!$isEnabled) {
-            if (!$globalEnabled) {
-                $reason = is_array($globalRow) ? ($globalRow['reason'] ?? null) : null;
-                $source = 'global';
-            } else {
-                $reason = is_array($userRow) ? ($userRow['reason'] ?? null) : null;
-                $source = 'user';
-            }
+        
+        // If global flag is disabled, feature is disabled (highest priority)
+        if (!$globalEnabled) {
+            return [
+                'is_enabled' => false,
+                'reason' => is_array($globalRow) ? ($globalRow['reason'] ?? null) : null,
+                'source' => 'global'
+            ];
         }
-
+        
+        // Only check user flag if global flag is enabled
+        $userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
+        
+        // If user flag is disabled, feature is disabled
+        if (!$userEnabled) {
+            return [
+                'is_enabled' => false,
+                'reason' => is_array($userRow) ? ($userRow['reason'] ?? null) : null,
+                'source' => 'user'
+            ];
+        }
+        
+        // Both global and user flags are enabled
         return [
-            'is_enabled' => $isEnabled,
-            'reason' => $reason,
-            'source' => $source
+            'is_enabled' => true,
+            'reason' => null,
+            'source' => 'default'
         ];
     }
 

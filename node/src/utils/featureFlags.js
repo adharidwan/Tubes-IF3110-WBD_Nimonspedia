@@ -13,9 +13,10 @@ export async function getEffectiveFeatureFlag(userId, featureName) {
 
   const { rows: globalRows } = await db.query(
     `
-    SELECT is_enabled, reason
+    SELECT is_enabled, reason, updated_at
     FROM user_feature_access
     WHERE user_id IS NULL AND feature_name = $1
+    ORDER BY updated_at DESC
     LIMIT 1
     `,
     [featureName]
@@ -23,9 +24,10 @@ export async function getEffectiveFeatureFlag(userId, featureName) {
 
   const { rows: userRows } = await db.query(
     `
-    SELECT is_enabled, reason
+    SELECT is_enabled, reason, updated_at
     FROM user_feature_access
     WHERE user_id = $1 AND feature_name = $2
+    ORDER BY updated_at DESC
     LIMIT 1
     `,
     [userId, featureName]
@@ -35,16 +37,33 @@ export async function getEffectiveFeatureFlag(userId, featureName) {
   const user = userRows[0];
 
   const globalEnabled = global?.is_enabled ?? true;
+
+  // Global flag is the highest priority - if disabled, feature is disabled regardless of user flag
+  if (!globalEnabled) {
+    return {
+      is_enabled: false,
+      source: "global",
+      reason: global?.reason ?? null,
+    };
+  }
+
+  // Only check user flag if global flag is enabled
   const userEnabled = user?.is_enabled ?? true;
 
-  const isEnabled = Boolean(globalEnabled && userEnabled);
-  const source = !isEnabled ? (!globalEnabled ? "global" : "user") : "default";
-  const reason = !isEnabled ? (!globalEnabled ? global?.reason : user?.reason) : null;
+  // If user flag is disabled, feature is disabled
+  if (!userEnabled) {
+    return {
+      is_enabled: false,
+      source: "user",
+      reason: user?.reason ?? null,
+    };
+  }
 
+  // Both global and user flags are enabled
   return {
-    is_enabled: isEnabled,
-    source,
-    reason: reason ?? null,
+    is_enabled: true,
+    source: "default",
+    reason: null,
   };
 }
 
@@ -65,5 +84,3 @@ export async function ensureFeatureEnabled(userId, featureName, friendlyName) {
 
   return { ok: true, flag };
 }
-
-

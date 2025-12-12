@@ -34,16 +34,20 @@ async function checkFeatureFlags() {
   try {
     const res = await ajaxGet("/api/feature-flags/me");
     const data = res.data;
-    if (data.success && data.data) {
-      checkoutEnabled = data.data.checkout_enabled?.is_enabled ?? true;
+    if (data.success && data.data && data.data.checkout_enabled) {
+      // Explicitly check if is_enabled is false (not just undefined/null)
+      const flagData = data.data.checkout_enabled;
+      checkoutEnabled = flagData.hasOwnProperty('is_enabled') ? flagData.is_enabled : true;
+      console.log("[Cart] Checkout enabled:", checkoutEnabled, "Source:", flagData.source || 'unknown');
       updateCheckoutButton();
       
       if (!checkoutEnabled) {
+        const reason = flagData.reason || 'Fitur checkout sedang dinonaktifkan. Silakan hubungi admin untuk informasi lebih lanjut.';
         const loadingState = document.getElementById("loadingState");
         loadingState.innerHTML = `
           <div style="text-align: center; padding: 40px;">
             <h2 style="color: #dc3545; margin-bottom: 16px;">Checkout Dinonaktifkan</h2>
-            <p style="color: #666; margin-bottom: 24px;">Fitur checkout sedang dinonaktifkan. Silakan hubungi admin untuk informasi lebih lanjut.</p>
+            <p style="color: #666; margin-bottom: 24px;">${reason}</p>
             <a href="/buyer/home" style="display: inline-block; padding: 12px 24px; background: #0055d4; color: white; text-decoration: none; border-radius: 4px;">Kembali ke Home</a>
           </div>
         `;

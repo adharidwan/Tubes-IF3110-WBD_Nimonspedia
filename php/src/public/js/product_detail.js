@@ -181,13 +181,21 @@ async function checkFeatureFlags() {
   try {
     const res = await ajaxGet("/api/feature-flags/me");
     const data = res.data;
-    if (data.success && data.data) {
-      checkoutEnabled = data.data.checkout_enabled?.is_enabled ?? true;
+    if (data.success && data.data && data.data.checkout_enabled) {
+      // Explicitly check if is_enabled is false (not just undefined/null)
+      const flagData = data.data.checkout_enabled;
+      checkoutEnabled = flagData.hasOwnProperty('is_enabled') ? flagData.is_enabled : true;
+      console.log("[ProductDetail] Checkout enabled:", checkoutEnabled, "Source:", flagData.source || 'unknown');
+      updateAddToCartButton();
+    } else {
+      console.warn("[ProductDetail] Invalid feature flag response, defaulting to enabled");
+      checkoutEnabled = true;
       updateAddToCartButton();
     }
   } catch (err) {
-    console.error("Error loading feature flags:", err);
+    console.error("[ProductDetail] Error loading feature flags:", err);
     checkoutEnabled = true; // Default to enabled if error
+    updateAddToCartButton();
   }
 }
 
@@ -268,11 +276,12 @@ async function loadCartBadgeWhenReady() {
   const checkInterval = setInterval(async () => {
     retries++;
     
-    // Check if global function is available
-    if (typeof window.updateCartBadge === 'function') {
+    // Check if global function is available (from navbar)
+    const globalFn = window.updateCartBadge;
+    if (typeof globalFn === 'function' && globalFn !== updateCartBadge) {
       clearInterval(checkInterval);
       try {
-        await window.updateCartBadge();
+        await globalFn();
       } catch (err) {
         console.error("Error calling global updateCartBadge:", err);
         await updateCartBadgeFallback();
@@ -290,12 +299,19 @@ async function loadCartBadgeWhenReady() {
 
 async function updateCartBadge() {
   // Use global function from buyer_navbar.js if available (preferred)
-  if (typeof window.updateCartBadge === 'function') {
-    await window.updateCartBadge();
-    return;
+  // IMPORTANT: Check if it's NOT the local function to avoid infinite recursion
+  const globalFn = window.updateCartBadge;
+  if (typeof globalFn === 'function' && globalFn !== updateCartBadge) {
+    try {
+      await globalFn();
+      return;
+    } catch (err) {
+      console.error("Error calling global updateCartBadge:", err);
+      // Fall through to fallback
+    }
   }
   
-  // Fallback if global function not available
+  // Fallback if global function not available or error
   await updateCartBadgeFallback();
 }
 

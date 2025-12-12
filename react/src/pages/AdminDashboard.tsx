@@ -28,14 +28,31 @@ function computeEffective(userFlags: Record<FeatureKey, FeatureFlag>, globalFlag
     const userFlag = userFlags[key] || { is_enabled: true, reason: null };
     const globalFlag = globalFlags[key] || { is_enabled: true, reason: null };
 
-    const enabled = Boolean((userFlag.is_enabled ?? true) && (globalFlag.is_enabled ?? true));
-    const reason = !enabled ? (!globalFlag.is_enabled ? globalFlag.reason : userFlag.reason) : null;
-    const source = !enabled ? (!globalFlag.is_enabled ? "global" : "user") : "default";
+    // Global flag is the highest priority - if disabled, feature is disabled regardless of user flag
+    if (!globalFlag.is_enabled) {
+      result[key] = {
+        is_enabled: false,
+        reason: globalFlag.reason || null,
+        source: "global",
+      };
+      return;
+    }
 
+    // Only check user flag if global flag is enabled
+    if (!userFlag.is_enabled) {
+      result[key] = {
+        is_enabled: false,
+        reason: userFlag.reason || null,
+        source: "user",
+      };
+      return;
+    }
+
+    // Both global and user flags are enabled
     result[key] = {
-      is_enabled: enabled,
-      reason: reason || null,
-      source,
+      is_enabled: true,
+      reason: null,
+      source: "default",
     };
   });
 
@@ -259,7 +276,8 @@ export default function AdminDashboard() {
       [key]: {
         ...prev[key],
         is_enabled: isEnabled,
-        reason: isEnabled ? "" : reason ?? prev[key].reason ?? "",
+        // Clear reason when enabling, keep or set reason when disabling
+        reason: isEnabled ? null : (reason ?? prev[key]?.reason ?? ""),
       },
     }));
 
@@ -269,7 +287,7 @@ export default function AdminDashboard() {
         [key]: {
           ...userFlags.global_flags[key],
           is_enabled: isEnabled,
-          reason: isEnabled ? "" : reason ?? userFlags.global_flags[key]?.reason ?? "",
+          reason: isEnabled ? null : (reason ?? userFlags.global_flags[key]?.reason ?? ""),
         },
       };
       const effective = computeEffective(userFlags.user_flags, newGlobal);
@@ -363,6 +381,12 @@ export default function AdminDashboard() {
     }));
   }, [globalFlags]);
 
+  const globalDisabledKeys = useMemo(() => {
+    return FEATURE_KEYS.filter((key) => (globalFlags[key]?.is_enabled ?? true) === false);
+  }, [globalFlags]);
+
+  const globalDisabledLabels = useMemo(() => globalDisabledKeys.map((k) => FEATURE_LABELS[k]), [globalDisabledKeys]);
+
   const renderStatusBadge = (flag: FeatureFlag | undefined) => {
     if (!flag) return null;
     const enabled = flag.is_enabled ?? true;
@@ -453,14 +477,23 @@ export default function AdminDashboard() {
                   </div>
                   {!flag?.is_enabled && (
                     <div className="space-y-1">
-                      <label className="text-xs text-gray-600">Alasan (min 20 karakter)</label>
+                      <label className="text-xs text-gray-600 font-medium">Alasan (min 20 karakter) *</label>
                       <textarea
                         value={flag.reason || ""}
                         onChange={(e) => updateGlobalFlagState(key, false, e.target.value)}
                         className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                         rows={2}
-                        placeholder="Tuliskan alasan penonaktifan"
+                        placeholder="Tuliskan alasan penonaktifan (minimal 20 karakter)"
+                        required
                       />
+                      {(flag.reason || "").trim().length > 0 && (flag.reason || "").trim().length < 20 && (
+                        <p className="text-xs text-red-600">Alasan minimal 20 karakter</p>
+                      )}
+                    </div>
+                  )}
+                  {flag?.is_enabled && flag.reason && (
+                    <div className="p-2 bg-gray-100 border border-gray-200 rounded text-xs text-gray-600">
+                      <strong>Alasan sebelumnya:</strong> {flag.reason}
                     </div>
                   )}
                   <div className="flex items-center justify-between text-xs text-gray-500">
@@ -539,6 +572,12 @@ export default function AdminDashboard() {
             <div className="py-10 text-center text-gray-500">Belum ada pengguna yang cocok.</div>
           ) : (
             <div className="overflow-x-auto">
+              {globalDisabledKeys.length > 0 && (
+                <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                  <strong>Global override aktif:</strong> {globalDisabledLabels.join(", ")} dinonaktifkan untuk{" "}
+                  <strong>SEMUA</strong> user (termasuk yang user-flag-nya aktif).
+                </div>
+              )}
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50 text-left text-gray-600">
@@ -564,20 +603,30 @@ export default function AdminDashboard() {
                       <td className="px-4 py-3 text-gray-700">Rp {user.balance?.toLocaleString("id-ID")}</td>
                       <td className="px-4 py-3 text-gray-500">{new Date(user.created_at).toLocaleDateString("id-ID")}</td>
                       <td className="px-4 py-3">
-                        {user.disabled_flags && user.disabled_flags > 0 ? (
-                          <span className="px-2 py-1 text-xs rounded-full bg-red-100 text-red-700 font-semibold">
-                            {user.disabled_flags} nonaktif
-                          </span>
-                        ) : (
-                          <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700 font-semibold">
-                            Semua aktif
-                          </span>
-                        )}
+                        <div className="flex flex-wrap gap-1 items-center">
+                          {globalDisabledKeys.length > 0 && (
+                            <span
+                              className="px-2 py-1 text-xs rounded-full bg-red-100 text-red-700 font-semibold"
+                              title={`Global dinonaktifkan: ${globalDisabledLabels.join(", ")}`}>
+                              Global: {globalDisabledKeys.length} off
+                            </span>
+                          )}
+                          {user.disabled_flags && user.disabled_flags > 0 && (
+                            <span
+                              className="px-2 py-1 text-xs rounded-full bg-amber-100 text-amber-700 font-semibold"
+                              title="User-specific flags yang dimatikan">
+                              User: {user.disabled_flags} off
+                            </span>
+                          )}
+                          {globalDisabledKeys.length === 0 && (!user.disabled_flags || user.disabled_flags === 0) && (
+                            <span className="px-2 py-1 text-xs rounded-full bg-green-100 text-green-700 font-semibold">Semua aktif</span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
                           onClick={() => openFlagModal(user)}
-                          className="text-sm bg-white border border-gray-300 px-3 py-2 rounded-lg hover:border-blue-500 hover:text-blue-600 transition-colors">
+                          className="text-sm bg-white border border-gray-300 px-3 py-2 rounded-lg hover:border-blue-500 hover:text-blue-600 transition-colors font-medium">
                           Kelola Flags
                         </button>
                       </td>
@@ -834,30 +883,71 @@ export default function AdminDashboard() {
                 <div className="text-center text-gray-500 py-6">Memuat flags...</div>
               ) : (
                 <>
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm text-blue-800 font-medium mb-1">Prioritas Feature Flags</p>
+                    <p className="text-xs text-blue-700">
+                      <strong>Global flag</strong> memiliki prioritas tertinggi. Jika global flag dinonaktifkan, fitur akan dinonaktifkan untuk semua user, 
+                      terlepas dari pengaturan user flag. User flag hanya berlaku jika global flag aktif.
+                    </p>
+                  </div>
+
                   <div className="grid md:grid-cols-3 gap-4">
                     {FEATURE_KEYS.map((key) => {
                       const userFlag = userFlags.user_flags[key];
+                      const globalFlag = userFlags.global_flags[key];
                       const effective = userFlags.effective_flags[key];
+                      const isGlobalDisabled = !globalFlag.is_enabled;
+                      const isUserDisabled = !userFlag.is_enabled;
+                      
                       return (
-                        <div key={key} className="border rounded-lg p-4 bg-gray-50 space-y-3">
+                        <div key={key} className={`border rounded-lg p-4 space-y-3 ${isGlobalDisabled ? 'bg-red-50 border-red-200' : 'bg-gray-50'}`}>
                           <div className="flex items-center justify-between">
-                            <div>
+                            <div className="flex-1">
                               <p className="font-semibold text-gray-800">{FEATURE_LABELS[key]}</p>
-                              <p className="text-xs text-gray-500">Effective: {effective.is_enabled ? "Aktif" : "Nonaktif"}</p>
+                              <div className="mt-1 space-y-0.5">
+                                <p className="text-xs text-gray-500">
+                                  Global: <span className={isGlobalDisabled ? 'text-red-600 font-semibold' : 'text-green-600 font-semibold'}>
+                                    {isGlobalDisabled ? 'Nonaktif' : 'Aktif'}
+                                  </span>
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  User: <span className={isUserDisabled ? 'text-red-600 font-semibold' : 'text-green-600 font-semibold'}>
+                                    {isUserDisabled ? 'Nonaktif' : 'Aktif'}
+                                  </span>
+                                </p>
+                                <p className="text-xs font-medium text-gray-700">
+                                  Effective: <span className={effective.is_enabled ? 'text-green-600' : 'text-red-600'}>
+                                    {effective.is_enabled ? 'Aktif' : 'Nonaktif'}
+                                  </span>
+                                  {effective.source === 'global' && (
+                                    <span className="ml-1 text-red-600">(Global)</span>
+                                  )}
+                                  {effective.source === 'user' && (
+                                    <span className="ml-1 text-orange-600">(User)</span>
+                                  )}
+                                </p>
+                              </div>
                             </div>
-                            <label className="inline-flex items-center cursor-pointer">
+                            <label className={`inline-flex items-center cursor-pointer ${isGlobalDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
                               <input
                                 type="checkbox"
                                 className="sr-only peer"
                                 checked={userFlag.is_enabled}
                                 onChange={(e) => updateUserFlagState(key, e.target.checked)}
+                                disabled={isGlobalDisabled}
+                                title={isGlobalDisabled ? 'Global flag dinonaktifkan, user flag tidak dapat diubah' : ''}
                               />
                               <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:bg-blue-600 relative">
                                 <div className="absolute top-[2px] left-[2px] w-5 h-5 bg-white rounded-full transition-all peer-checked:translate-x-5 shadow" />
                               </div>
                             </label>
                           </div>
-                          {!userFlag.is_enabled && (
+                          {isGlobalDisabled && (
+                            <div className="p-2 bg-red-100 border border-red-200 rounded text-xs text-red-700">
+                              <strong>Global flag dinonaktifkan:</strong> {globalFlag.reason || 'Tidak ada alasan'}
+                            </div>
+                          )}
+                          {!userFlag.is_enabled && !isGlobalDisabled && (
                             <div className="space-y-1">
                               <label className="text-xs text-gray-600">Alasan (min 10 karakter)</label>
                               <textarea

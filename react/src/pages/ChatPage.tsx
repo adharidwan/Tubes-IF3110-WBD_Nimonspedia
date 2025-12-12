@@ -559,10 +559,30 @@ export default function ChatPage() {
     }
   }, [activeRoom, markAsRead, user?.role]);
 
-  // Fetch user info
+  // Fetch user info and check feature flag
   useEffect(() => {
     const fetchUser = async () => {
       try {
+        // First check feature flag
+        const flagRes = await httpClient.get(`/api/feature-flags/me`, {
+          params: { ts: Date.now() },
+        });
+        
+        if (flagRes.data?.success && flagRes.data?.data?.chat_enabled) {
+          const flagData = flagRes.data.data.chat_enabled;
+          const chatEnabled = flagData.hasOwnProperty('is_enabled') ? flagData.is_enabled : true;
+          
+          if (!chatEnabled) {
+            handleFeatureBlocked({
+              message: flagData.reason || "Chat sedang dinonaktifkan",
+              reason: flagData.reason ?? null,
+              source: flagData.source ?? null,
+            });
+            setAuthError("Chat feature disabled");
+            return;
+          }
+        }
+
         const res = await httpClient.get(`/api/auth/check`, {
           params: { ts: Date.now() },
         });

@@ -33,10 +33,12 @@ function applyRowsToFlags(rows, source) {
 
 function computeEffectiveFlags(userFlags, globalFlags) {
   const effective = buildBaseFlags();
+  const userFallback = buildBaseFlags("user");
+  const globalFallback = buildBaseFlags("global");
 
   FEATURE_KEYS.forEach((key) => {
-    const userFlag = userFlags[key] || buildBaseFlags("user")[key];
-    const globalFlag = globalFlags[key] || buildBaseFlags("global")[key];
+    const userFlag = userFlags[key] || userFallback[key];
+    const globalFlag = globalFlags[key] || globalFallback[key];
 
     const userEnabled = userFlag.is_enabled ?? true;
     const globalEnabled = globalFlag.is_enabled ?? true;
@@ -44,11 +46,12 @@ function computeEffectiveFlags(userFlags, globalFlags) {
     const isEnabled = Boolean(userEnabled && globalEnabled);
     const reason = !globalEnabled ? globalFlag.reason : !userEnabled ? userFlag.reason : null;
     const source = !globalEnabled ? "global" : !userEnabled ? "user" : "default";
+    const updated_at = !isEnabled ? (!globalEnabled ? globalFlag.updated_at : userFlag.updated_at) : null;
 
     effective[key] = {
       is_enabled: isEnabled,
       reason,
-      updated_at: !isEnabled ? userFlag.updated_at || globalFlag.updated_at : null,
+      updated_at,
       source,
     };
   });
@@ -160,18 +163,22 @@ async function ensureUserExists(userId) {
 async function getUserFlags(userId) {
   const { rows: userRows } = await db.query(
     `
-    SELECT feature_name, is_enabled, reason, updated_at
+    SELECT DISTINCT ON (feature_name)
+      feature_name, is_enabled, reason, updated_at
     FROM user_feature_access
     WHERE user_id = $1
+    ORDER BY feature_name, updated_at DESC
     `,
     [userId]
   );
 
   const { rows: globalRows } = await db.query(
     `
-    SELECT feature_name, is_enabled, reason, updated_at
+    SELECT DISTINCT ON (feature_name)
+      feature_name, is_enabled, reason, updated_at
     FROM user_feature_access
     WHERE user_id IS NULL
+    ORDER BY feature_name, updated_at DESC
     `,
     []
   );
@@ -185,6 +192,29 @@ async function getUserFlags(userId) {
 
 async function upsertFlag({ userId, featureName, isEnabled, reason }) {
   const targetUserId = typeof userId === "number" ? userId : null;
+
+  // IMPORTANT:
+  // PostgreSQL UNIQUE(user_id, feature_name) does NOT conflict when user_id IS NULL.
+  // For GLOBAL flags we rely on a partial unique index:
+  //   CREATE UNIQUE INDEX ... ON user_feature_access(feature_name) WHERE user_id IS NULL;
+  // So we must upsert global flags with conflict target (feature_name) WHERE user_id IS NULL.
+  if (targetUserId === null) {
+    await db.query(
+      `
+      INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason, updated_at)
+      VALUES (NULL, $1, $2, $3, NOW())
+      ON CONFLICT (feature_name) WHERE user_id IS NULL
+      DO UPDATE SET
+        is_enabled = EXCLUDED.is_enabled,
+        reason = EXCLUDED.reason,
+        updated_at = NOW()
+      `,
+      [featureName, isEnabled, reason || null]
+    );
+    return;
+  }
+
+  // User-specific flags: conflict works on (user_id, feature_name) because user_id is NOT NULL.
   await db.query(
     `
     INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason, updated_at)
@@ -217,9 +247,11 @@ async function updateUserFlags(userId, flags) {
 async function getGlobalFlags() {
   const { rows } = await db.query(
     `
-    SELECT feature_name, is_enabled, reason, updated_at
+    SELECT DISTINCT ON (feature_name)
+      feature_name, is_enabled, reason, updated_at
     FROM user_feature_access
     WHERE user_id IS NULL
+    ORDER BY feature_name, updated_at DESC
     `,
     []
   );

@@ -47,6 +47,7 @@ class CartController {
             SELECT is_enabled, reason
             FROM user_feature_access
             WHERE user_id IS NULL AND feature_name = :feature
+            ORDER BY updated_at DESC
             LIMIT 1
         ");
         $stmtGlobal->execute([':feature' => $featureName]);
@@ -57,6 +58,7 @@ class CartController {
             SELECT is_enabled, reason
             FROM user_feature_access
             WHERE user_id = :user_id AND feature_name = :feature
+            ORDER BY updated_at DESC
             LIMIT 1
         ");
         $stmtUser->execute([
@@ -65,27 +67,35 @@ class CartController {
         ]);
         $userRow = $stmtUser->fetch();
 
+        // Global flag is the highest priority - if disabled, feature is disabled regardless of user flag
         $globalEnabled = (is_array($globalRow) && array_key_exists('is_enabled', $globalRow)) ? (bool) $globalRow['is_enabled'] : true;
-        $userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
-
-        $isEnabled = (bool) ($globalEnabled && $userEnabled);
-        $reason = null;
-        $source = 'default';
-
-        if (!$isEnabled) {
-            if (!$globalEnabled) {
-                $reason = is_array($globalRow) ? ($globalRow['reason'] ?? null) : null;
-                $source = 'global';
-            } else {
-                $reason = is_array($userRow) ? ($userRow['reason'] ?? null) : null;
-                $source = 'user';
-            }
+        
+        // If global flag is disabled, feature is disabled (highest priority)
+        if (!$globalEnabled) {
+            return [
+                'is_enabled' => false,
+                'reason' => is_array($globalRow) ? ($globalRow['reason'] ?? null) : null,
+                'source' => 'global'
+            ];
         }
-
+        
+        // Only check user flag if global flag is enabled
+        $userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
+        
+        // If user flag is disabled, feature is disabled
+        if (!$userEnabled) {
+            return [
+                'is_enabled' => false,
+                'reason' => is_array($userRow) ? ($userRow['reason'] ?? null) : null,
+                'source' => 'user'
+            ];
+        }
+        
+        // Both global and user flags are enabled
         return [
-            'is_enabled' => $isEnabled,
-            'reason' => $reason,
-            'source' => $source
+            'is_enabled' => true,
+            'reason' => null,
+            'source' => 'default'
         ];
     }
 
@@ -261,6 +271,22 @@ class CartController {
                 'count' => 0
             ]);
             return;
+        }
+        
+        // Check feature flag - if disabled, return 0 count to hide badge
+        try {
+            $flag = $this->getEffectiveFeatureFlag($userId, 'checkout_enabled');
+            if (!$flag['is_enabled']) {
+                http_response_code(200);
+                echo json_encode([
+                    'success' => true,
+                    'count' => 0
+                ]);
+                return;
+            }
+        } catch (\Exception $e) {
+            // If feature flag check fails, default to allowing (for backward compatibility)
+            error_log("Feature flag check error in getCount: " . $e->getMessage());
         }
         
         try {
