@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { sellerAuctionApi, type SellerProduct } from "../api/sellerAuctionApi";
 import { auctionApi } from "../api/auctionApi";
 import type { Auction, Bid } from "../types/auction";
@@ -17,6 +18,8 @@ type FormState = {
 };
 
 export default function SellerAuctions() {
+  const navigate = useNavigate();
+
   const [auctions, setAuctions] = useState<Auction[]>([]);
   const [products, setProducts] = useState<SellerProduct[]>([]);
   const [bids, setBids] = useState<Bid[]>([]);
@@ -66,13 +69,17 @@ export default function SellerAuctions() {
     setLoading(true);
     setError(null);
     try {
-      const [aucRes, prodRes] = await Promise.all([sellerAuctionApi.listAuctions(), sellerAuctionApi.listProducts()]);
+      const [aucRes, prodRes] = await Promise.all([
+        sellerAuctionApi.listAuctions(),
+        sellerAuctionApi.listProducts(),
+      ]);
 
       if (!aucRes?.success) {
         setError(aucRes?.message || "Gagal memuat lelang");
         setLoading(false);
         return;
       }
+
       setAuctions(aucRes.data || []);
 
       if (prodRes.success && prodRes.data) {
@@ -124,12 +131,16 @@ export default function SellerAuctions() {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  const activeCount = auctions.filter((a) => a.status === "active").length;
+  const creationLocked = activeCount > 0;
+
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!form.product_id || !form.start_time || !form.quantity || !form.starting_price || !form.min_increment) {
       setAlertModal({ open: true, title: "Form Tidak Lengkap", message: "Lengkapi semua field", type: "warning" });
       return;
     }
+
     if (activeCount > 0) {
       setAlertModal({
         open: true,
@@ -148,6 +159,7 @@ export default function SellerAuctions() {
       start_time: serializeStartTime(form.start_time),
       timezone_offset_minutes: new Date().getTimezoneOffset(),
     };
+
     const res = await sellerAuctionApi.createAuction(payload);
     if (res.success) {
       setAlertModal({ open: true, title: "Berhasil", message: res.message || "Berhasil membuat lelang", type: "success" });
@@ -167,6 +179,7 @@ export default function SellerAuctions() {
   async function handleAction(auction: Auction) {
     if (auction.status !== "active") return;
     const hasBid = (auction.bidder_count ?? 0) > 0;
+
     const confirmMsg = hasBid
       ? "Hentikan lelang sekarang? Pemenang terakhir akan dibuatkan order."
       : "Batalkan lelang? Hanya bisa jika belum ada bid.";
@@ -181,6 +194,7 @@ export default function SellerAuctions() {
         const res = hasBid
           ? await sellerAuctionApi.stopAuction(auction.auction_id)
           : await sellerAuctionApi.cancelAuction(auction.auction_id);
+
         if (res.success) {
           setAlertModal({ open: true, title: "Berhasil", message: res.message || "Berhasil", type: "success" });
           await refreshAll();
@@ -191,14 +205,13 @@ export default function SellerAuctions() {
     });
   }
 
-  const activeCount = auctions.filter((a) => a.status === "active").length;
-  const creationLocked = activeCount > 0;
-
   const handleSocketEvent = useCallback(
     (evt: any) => {
       if (!evt) return;
+
       if (evt.type === "new_bid") {
         loadBids(evt.bid.auction_id);
+
         setAuctions((prev) =>
           prev.map((a) =>
             a.auction_id === evt.bid.auction_id
@@ -212,6 +225,7 @@ export default function SellerAuctions() {
           )
         );
       }
+
       if (evt.type === "auction_ended") {
         setAuctions((prev) =>
           prev.map((a) =>
@@ -220,9 +234,11 @@ export default function SellerAuctions() {
               : a
           )
         );
+
         if (selectedId === evt.auction_id) {
           loadBids(evt.auction_id);
         }
+
         refreshAll();
       }
     },
@@ -234,6 +250,7 @@ export default function SellerAuctions() {
   return (
     <div className="min-h-screen bg-gray-50">
       <SellerNavbar />
+
       <div className="max-w-6xl mx-auto px-4 py-6">
         <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
           <div>
@@ -246,6 +263,7 @@ export default function SellerAuctions() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
+          {/* LEFT: Create */}
           <div className="bg-white rounded-lg shadow p-4">
             <h2 className="text-lg font-semibold mb-3">Buat Lelang</h2>
             {creationLocked && (
@@ -253,6 +271,7 @@ export default function SellerAuctions() {
                 Anda sudah memiliki lelang aktif. Hentikan/selesaikan terlebih dulu untuk membuat lelang baru.
               </p>
             )}
+
             <form className="space-y-3" onSubmit={handleCreate}>
               <div>
                 <label className="text-sm text-gray-700">Produk</label>
@@ -271,6 +290,7 @@ export default function SellerAuctions() {
                   ))}
                 </select>
               </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-sm text-gray-700">Quantity</label>
@@ -297,6 +317,7 @@ export default function SellerAuctions() {
                   />
                 </div>
               </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-sm text-gray-700">Starting Price</label>
@@ -338,20 +359,37 @@ export default function SellerAuctions() {
               <h2 className="text-lg font-semibold">Detail Lelang</h2>
               <span className="text-sm text-gray-600">{selectedAuction ? detailCountdown : "-"}</span>
             </div>
+
             {!selectedAuction ? (
               <p className="text-gray-500 text-sm">Pilih lelang untuk melihat detail</p>
             ) : (
               <div className="space-y-2 text-sm">
-                <p className="font-semibold text-gray-800">{selectedAuction.product_name}</p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold text-gray-800">{selectedAuction.product_name}</p>
+                  <button
+                    onClick={() => navigate(`/auction/${selectedAuction.auction_id}`)}
+                    className="px-3 py-1 text-xs border rounded bg-white hover:bg-gray-50"
+                  >
+                    Buka Halaman
+                  </button>
+                </div>
+
                 <p className="text-gray-600">
-                  Harga saat ini: Rp {(selectedAuction.current_price ?? selectedAuction.starting_price ?? 0).toLocaleString("id-ID")}
+                  Harga saat ini: Rp{" "}
+                  {(selectedAuction.current_price ?? selectedAuction.starting_price ?? 0).toLocaleString("id-ID")}
                 </p>
-                <p className="text-gray-600">Min increment: Rp {(selectedAuction.min_increment ?? 0).toLocaleString("id-ID")}</p>
+                <p className="text-gray-600">
+                  Min increment: Rp {(selectedAuction.min_increment ?? 0).toLocaleString("id-ID")}
+                </p>
                 <p className="text-gray-600">Qty: {selectedAuction.quantity ?? "-"}</p>
                 <p className="text-gray-600 capitalize">Status: {selectedAuction.status}</p>
+
                 {selectedAuction.end_time && selectedAuction.status === "ended" && (
-                  <p className="text-gray-600">Berakhir: {new Date(selectedAuction.end_time).toLocaleString("id-ID")}</p>
+                  <p className="text-gray-600">
+                    Berakhir: {new Date(selectedAuction.end_time).toLocaleString("id-ID")}
+                  </p>
                 )}
+
                 {selectedAuction.status === "active" && (
                   <button
                     onClick={() => handleAction(selectedAuction)}
@@ -380,6 +418,7 @@ export default function SellerAuctions() {
           </div>
         </div>
 
+        {/* TABLE */}
         <div className="bg-white rounded-lg shadow p-4 mt-6">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold">Daftar Lelang</h2>
@@ -411,9 +450,11 @@ export default function SellerAuctions() {
                     <th className="py-2 pr-3">Aksi</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {auctions.map((a) => {
                     const hasBid = (a.bidder_count ?? 0) > 0;
+
                     return (
                       <tr
                         key={a.auction_id}
@@ -423,30 +464,48 @@ export default function SellerAuctions() {
                         onClick={() => setSelectedId(a.auction_id)}
                       >
                         <td className="py-2 pr-3">{a.product_name}</td>
+
                         <td className="py-2 pr-3">
                           Rp {(a.current_price ?? a.starting_price ?? 0).toLocaleString("id-ID")}
                         </td>
+
                         <td className="py-2 pr-3">{a.bidder_count ?? 0}</td>
+
                         <td className="py-2 pr-3">
                           {a.start_time ? new Date(a.start_time).toLocaleString("id-ID") : "—"}
                         </td>
+
                         <td className="py-2 pr-3 capitalize">{a.status}</td>
+
                         <td className="py-2 pr-3">
-                          {a.status === "active" ? (
+                          <div className="flex items-center gap-2">
+                            {/* ✅ NEW: go to /auction/:id */}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleAction(a);
+                                navigate(`/auction/${a.auction_id}`);
                               }}
-                              className={`px-3 py-1 rounded text-white text-xs ${
-                                hasBid ? "bg-red-600 hover:bg-red-700" : "bg-gray-700 hover:bg-gray-800"
-                              }`}
+                              className="px-3 py-1 rounded text-xs border bg-white hover:bg-gray-50"
                             >
-                              {hasBid ? "Hentikan" : "Cancel"}
+                              Detail
                             </button>
-                          ) : (
-                            <span className="text-gray-400 text-xs">-</span>
-                          )}
+
+                            {a.status === "active" ? (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAction(a);
+                                }}
+                                className={`px-3 py-1 rounded text-white text-xs ${
+                                  hasBid ? "bg-red-600 hover:bg-red-700" : "bg-gray-700 hover:bg-gray-800"
+                                }`}
+                              >
+                                {hasBid ? "Hentikan" : "Cancel"}
+                              </button>
+                            ) : (
+                              <span className="text-gray-400 text-xs">-</span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
