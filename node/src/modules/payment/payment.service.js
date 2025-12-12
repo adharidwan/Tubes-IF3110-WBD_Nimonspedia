@@ -2,10 +2,7 @@ import { invoiceApi } from "../../utils/xendit.js";
 import db from "../../utils/db.js";
 
 async function createTopUpInvoice(userId, amount) {
-  const { rows } = await db.query(
-    "SELECT email, name FROM users WHERE user_id = $1",
-    [userId]
-  );
+  const { rows } = await db.query("SELECT email, name FROM users WHERE user_id = $1", [userId]);
 
   if (rows.length === 0) {
     throw new Error("User not found");
@@ -13,31 +10,62 @@ async function createTopUpInvoice(userId, amount) {
 
   const user = rows[0];
   const externalId = `topup_${userId}_${Date.now()}`;
-  
-  const invoice = await invoiceApi.createInvoice({
-    data: {
-      externalId: externalId,
-      amount: amount,
-      payerEmail: user.email,
-      description: `Top-up balance for ${user.name}`,
-      currency: "IDR",
-      reminderTime: 1,
-      successRedirectUrl: `${process.env.FRONTEND_URL}/buyer/home`,
-      failureRedirectUrl: `${process.env.FRONTEND_URL}/buyer/home`,
-      items: [
-        {
-          name: "Balance Top-Up",
-          quantity: 1,
-          price: amount,
-          category: "Top-Up"
-        }
-      ],
-      customer: {
-        given_names: user.name,
-        email: user.email
-      }
+
+  // Validate Xendit API key before making request
+  if (
+    !process.env.XENDIT_SECRET_KEY ||
+    process.env.XENDIT_SECRET_KEY === "your_xendit_developemnt_key" ||
+    process.env.XENDIT_SECRET_KEY === "your_xendit_api_key"
+  ) {
+    throw new Error(
+      "Xendit API key tidak dikonfigurasi. Silakan set XENDIT_SECRET_KEY di file .env dengan API key yang valid dari Xendit."
+    );
+  }
+
+  let invoice;
+  try {
+    invoice = await invoiceApi.createInvoice({
+      data: {
+        externalId: externalId,
+        amount: amount,
+        payerEmail: user.email,
+        description: `Top-up balance for ${user.name}`,
+        currency: "IDR",
+        reminderTime: 1,
+        successRedirectUrl: `${process.env.FRONTEND_URL}/buyer/home`,
+        failureRedirectUrl: `${process.env.FRONTEND_URL}/buyer/home`,
+        items: [
+          {
+            name: "Balance Top-Up",
+            quantity: 1,
+            price: amount,
+            category: "Top-Up",
+          },
+        ],
+        customer: {
+          given_names: user.name,
+          email: user.email,
+        },
+      },
+    });
+  } catch (error) {
+    // Handle Xendit API errors with more specific messages
+    if (error.statusCode === 401 || error.message?.includes("Unauthorized")) {
+      throw new Error(
+        "Xendit API key tidak valid. Silakan periksa XENDIT_SECRET_KEY di file .env dan pastikan menggunakan API key yang benar dari Xendit dashboard."
+      );
     }
-  });
+    if (error.statusCode === 403 || error.errorCode === "REQUEST_FORBIDDEN_ERROR") {
+      throw new Error(
+        "API key tidak memiliki permission untuk mengakses Invoice API. Silakan cek di Xendit Dashboard > Settings > API Keys dan pastikan API key memiliki permission untuk 'Invoice' API."
+      );
+    }
+    if (error.statusCode === 400) {
+      throw new Error(`Xendit API error: ${error.message || "Invalid request"}`);
+    }
+    // Re-throw other errors with original message
+    throw new Error(error.errorMessage || error.message || "Gagal membuat invoice pembayaran");
+  }
 
   await db.query(
     `INSERT INTO payment_transactions 
@@ -53,22 +81,22 @@ async function createTopUpInvoice(userId, amount) {
     invoiceId: invoice.id,
     invoiceUrl,
     expiryDate: expiryDate instanceof Date ? expiryDate.toISOString() : expiryDate,
-    amount: invoice.amount
+    amount: invoice.amount,
   };
 }
 
 async function getInvoiceStatus(invoiceId, userId) {
-  const { rows } = await db.query(
-    "SELECT * FROM payment_transactions WHERE invoice_id = $1 AND user_id = $2",
-    [invoiceId, userId]
-  );
+  const { rows } = await db.query("SELECT * FROM payment_transactions WHERE invoice_id = $1 AND user_id = $2", [
+    invoiceId,
+    userId,
+  ]);
 
   if (rows.length === 0) {
     return null;
   }
 
   const invoice = await invoiceApi.getInvoiceById({
-    invoiceId: invoiceId
+    invoiceId: invoiceId,
   });
 
   return {
@@ -77,9 +105,10 @@ async function getInvoiceStatus(invoiceId, userId) {
     paidAmount: invoice.paidAmount ?? invoice.paid_amount,
     paymentMethod: invoice.paymentMethod ?? invoice.payment_method,
     paidAt: invoice.paidAt ?? invoice.paid_at,
-    expiryDate: (invoice.expiryDate ?? invoice.expiry_date) instanceof Date
-      ? (invoice.expiryDate ?? invoice.expiry_date).toISOString()
-      : invoice.expiryDate ?? invoice.expiry_date
+    expiryDate:
+      (invoice.expiryDate ?? invoice.expiry_date) instanceof Date
+        ? (invoice.expiryDate ?? invoice.expiry_date).toISOString()
+        : invoice.expiryDate ?? invoice.expiry_date,
   };
 }
 
@@ -106,7 +135,7 @@ async function getTransactionHistory(userId, { page, limit, status }) {
 
   let countQuery = "SELECT COUNT(*)::int as total FROM payment_transactions WHERE user_id = $1";
   const countParams = [userId];
-  
+
   if (status) {
     countQuery += " AND status = $2";
     countParams.push(status);
@@ -120,15 +149,12 @@ async function getTransactionHistory(userId, { page, limit, status }) {
     total,
     totalPages: Math.ceil(total / limit),
     page,
-    pageSize: limit
+    pageSize: limit,
   };
 }
 
 async function handleXenditWebhook(payload) {
-  const { rows } = await db.query(
-    "SELECT * FROM payment_transactions WHERE invoice_id = $1",
-    [payload.id]
-  );
+  const { rows } = await db.query("SELECT * FROM payment_transactions WHERE invoice_id = $1", [payload.id]);
 
   if (rows.length === 0) {
     console.error("Transaction not found:", payload.id);
@@ -144,7 +170,7 @@ async function handleXenditWebhook(payload) {
 
   if (payload.status === "PAID" || payload.status === "SETTLED") {
     const client = await db.connect();
-    
+
     try {
       await client.query("BEGIN");
 
@@ -163,21 +189,20 @@ async function handleXenditWebhook(payload) {
         throw new Error("Transaction already processed or not found");
       }
 
-      await client.query(
-        "UPDATE users SET balance = balance + $1, updated_at = NOW() WHERE user_id = $2",
-        [transaction.amount, transaction.user_id]
-      );
+      await client.query("UPDATE users SET balance = balance + $1, updated_at = NOW() WHERE user_id = $2", [
+        transaction.amount,
+        transaction.user_id,
+      ]);
 
       await client.query("COMMIT");
 
       console.log("Balance updated successfully:", {
         userId: transaction.user_id,
         amount: transaction.amount,
-        invoiceId: payload.id
+        invoiceId: payload.id,
       });
 
       await sendTopUpNotification(transaction.user_id, transaction.amount);
-
     } catch (error) {
       await client.query("ROLLBACK");
       console.error("Database transaction error:", error);
@@ -185,7 +210,6 @@ async function handleXenditWebhook(payload) {
     } finally {
       client.release();
     }
-
   } else if (payload.status === "EXPIRED") {
     await db.query(
       `UPDATE payment_transactions 
@@ -194,7 +218,6 @@ async function handleXenditWebhook(payload) {
       [payload.id]
     );
     console.log("Transaction expired:", payload.id);
-
   } else if (payload.status === "FAILED") {
     await db.query(
       `UPDATE payment_transactions 
@@ -218,5 +241,5 @@ export default {
   createTopUpInvoice,
   getInvoiceStatus,
   getTransactionHistory,
-  handleXenditWebhook
+  handleXenditWebhook,
 };
