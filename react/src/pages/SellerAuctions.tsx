@@ -13,7 +13,7 @@ type FormState = {
   quantity: number | "";
   starting_price: number | "";
   min_increment: number | "";
-  end_time: string;
+  start_time: string;
 };
 
 export default function SellerAuctions() {
@@ -40,7 +40,7 @@ export default function SellerAuctions() {
     quantity: "",
     starting_price: "",
     min_increment: "",
-    end_time: defaultEndTime(),
+    start_time: defaultStartTime(),
   }));
 
   const selectedAuction = useMemo(
@@ -48,7 +48,7 @@ export default function SellerAuctions() {
     [auctions, selectedId]
   );
 
-  const detailCountdown = useCountdown(selectedAuction?.end_time || "");
+  const detailCountdown = useCountdown(selectedAuction?.start_time || "");
 
   useEffect(() => {
     refreshAll();
@@ -108,14 +108,14 @@ export default function SellerAuctions() {
     }
   }, [selectedId]);
 
-  function defaultEndTime() {
+  function defaultStartTime() {
     const dt = new Date();
     dt.setHours(dt.getHours() + 1);
     const local = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000);
     return local.toISOString().slice(0, 16);
   }
 
-  const serializeEndTime = useCallback((value: string) => {
+  const serializeStartTime = useCallback((value: string) => {
     // value is in local time (datetime-local). Keep the wall clock but send offset separately.
     return value;
   }, []);
@@ -126,7 +126,7 @@ export default function SellerAuctions() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.product_id || !form.end_time || !form.quantity || !form.starting_price || !form.min_increment) {
+    if (!form.product_id || !form.start_time || !form.quantity || !form.starting_price || !form.min_increment) {
       setAlertModal({ open: true, title: "Form Tidak Lengkap", message: "Lengkapi semua field", type: "warning" });
       return;
     }
@@ -145,7 +145,7 @@ export default function SellerAuctions() {
       quantity: Number(form.quantity),
       starting_price: Number(form.starting_price),
       min_increment: Number(form.min_increment),
-      start_time: serializeEndTime(form.end_time),
+      start_time: serializeStartTime(form.start_time),
       timezone_offset_minutes: new Date().getTimezoneOffset(),
     };
     const res = await sellerAuctionApi.createAuction(payload);
@@ -156,7 +156,7 @@ export default function SellerAuctions() {
         quantity: "",
         starting_price: "",
         min_increment: "",
-        end_time: defaultEndTime(),
+        start_time: defaultStartTime(),
       });
       await refreshAll();
     } else {
@@ -213,7 +213,13 @@ export default function SellerAuctions() {
         );
       }
       if (evt.type === "auction_ended") {
-        setAuctions((prev) => prev.map((a) => (a.auction_id === evt.auction_id ? { ...a, status: "ended" } : a)));
+        setAuctions((prev) =>
+          prev.map((a) =>
+            a.auction_id === evt.auction_id
+              ? { ...a, status: "ended", end_time: evt.end_time || new Date().toISOString() }
+              : a
+          )
+        );
         if (selectedId === evt.auction_id) {
           loadBids(evt.auction_id);
         }
@@ -305,12 +311,12 @@ export default function SellerAuctions() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm text-gray-700">Starting Time</label>
+                  <label className="text-sm text-gray-700">Start Time</label>
                   <input
                     type="datetime-local"
                     className="w-full border rounded px-3 py-2"
-                    value={form.end_time}
-                    onChange={(e) => handleFormChange("end_time", e.target.value)}
+                    value={form.start_time}
+                    onChange={(e) => handleFormChange("start_time", e.target.value)}
                     required
                     disabled={creationLocked}
                   />
@@ -343,6 +349,9 @@ export default function SellerAuctions() {
                 <p className="text-gray-600">Min increment: Rp {(selectedAuction.min_increment ?? 0).toLocaleString("id-ID")}</p>
                 <p className="text-gray-600">Qty: {selectedAuction.quantity ?? "-"}</p>
                 <p className="text-gray-600 capitalize">Status: {selectedAuction.status}</p>
+                {selectedAuction.end_time && selectedAuction.status === "ended" && (
+                  <p className="text-gray-600">Berakhir: {new Date(selectedAuction.end_time).toLocaleString("id-ID")}</p>
+                )}
                 {selectedAuction.status === "active" && (
                   <button
                     onClick={() => handleAction(selectedAuction)}
@@ -397,7 +406,7 @@ export default function SellerAuctions() {
                     <th className="py-2 pr-3">Produk</th>
                     <th className="py-2 pr-3">Harga</th>
                     <th className="py-2 pr-3">Bidder</th>
-                    <th className="py-2 pr-3">Berakhir</th>
+                    <th className="py-2 pr-3">Dimulai</th>
                     <th className="py-2 pr-3">Status</th>
                     <th className="py-2 pr-3">Aksi</th>
                   </tr>
@@ -419,7 +428,7 @@ export default function SellerAuctions() {
                         </td>
                         <td className="py-2 pr-3">{a.bidder_count ?? 0}</td>
                         <td className="py-2 pr-3">
-                          {a.status === "active" ? new Date(a.end_time).toLocaleString() : "—"}
+                          {a.start_time ? new Date(a.start_time).toLocaleString("id-ID") : "—"}
                         </td>
                         <td className="py-2 pr-3 capitalize">{a.status}</td>
                         <td className="py-2 pr-3">
