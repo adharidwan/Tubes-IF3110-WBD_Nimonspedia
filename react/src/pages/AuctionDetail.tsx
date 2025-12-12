@@ -460,7 +460,15 @@ export default function AuctionDetail() {
               />
 
               <h1 className="text-3xl font-bold mb-2">{auction.product_name}</h1>
-              <p className="text-gray-600 mb-4">{auction.store_name}</p>
+              {auction.store_id && auction.store_name ? (
+                <a
+                  href={`/store/${auction.store_id}`}
+                  className="text-blue-600 hover:text-blue-800 hover:underline mb-4 inline-block transition-colors">
+                  {auction.store_name}
+                </a>
+              ) : (
+                <p className="text-gray-600 mb-4">{auction.store_name || "Toko tidak tersedia"}</p>
+              )}
               {auction.product_description && (
                 <div className="prose max-w-none text-gray-700 mb-4">
                   <div dangerouslySetInnerHTML={{ __html: auction.product_description }} />
