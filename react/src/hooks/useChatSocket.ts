@@ -47,6 +47,11 @@ export function useChatSocket(events: SocketEvents, enabled = true) {
       path: "/socket.io/",
       withCredentials: true,
       transports: ["websocket"],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
+      timeout: 20000,
     });
     socketRef.current = socket;
 
@@ -55,6 +60,10 @@ export function useChatSocket(events: SocketEvents, enabled = true) {
       // Rejoin current room after reconnect
       if (currentRoom.current) {
         socket.emit("join_chat_room", { ...currentRoom.current });
+        // Trigger reconnection event for history reload
+        if (eventsRef.current.onUserJoined) {
+          eventsRef.current.onUserJoined({ reconnected: true });
+        }
       }
     });
     socket.on("disconnect", () => setIsConnected(false));

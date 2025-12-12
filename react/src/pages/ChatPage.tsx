@@ -456,7 +456,15 @@ export default function ChatPage() {
     ),
 
     onUserJoined: useCallback(
-      (data: { user_id: number; role: string; store_id?: number; buyer_id?: number }) => {
+      (data: { user_id?: number; role?: string; store_id?: number; buyer_id?: number; reconnected?: boolean }) => {
+        // Handle reconnection: reload history if we're in a room
+        if (data.reconnected && activeRoom) {
+          console.log("[ChatPage] Reconnected, reloading history for active room");
+          setIsLoadingMessages(true);
+          setMessages([]);
+          // History will be loaded via chat_history event from server
+          return;
+        }
         if (!activeRoom || data.store_id !== activeRoom.store_id || data.buyer_id !== activeRoom.buyer_id) return;
         if (data.user_id !== user?.user_id) {
           setOtherOnline(true);
@@ -527,7 +535,7 @@ export default function ChatPage() {
     ),
   };
 
-  const { joinRoom, sendMessage, sendTyping, sendStopTyping, markAsRead } = useChatSocket(socketEvents, !!user);
+  const { joinRoom, sendMessage, sendTyping, sendStopTyping, markAsRead, isConnected } = useChatSocket(socketEvents, !!user);
 
   useEffect(() => {
     markAsReadFnRef.current = markAsRead;
@@ -809,6 +817,12 @@ export default function ChatPage() {
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || !activeRoom || !user) return;
 
+    // Check if socket is connected
+    if (!isConnected) {
+      pushToast("error", "Tidak terhubung ke server. Menunggu koneksi...");
+      return;
+    }
+
     const tempId = `temp_${Date.now()}`;
     const content = inputMessage.trim();
     setInputMessage("");
@@ -898,6 +912,10 @@ export default function ChatPage() {
       setMessages((prev) => [...prev, optimisticMessage]);
 
       // Langsung kirim base64 via socket (fallback tanpa endpoint upload)
+      if (!isConnected) {
+        pushToast("error", "Tidak terhubung ke server. Menunggu koneksi...");
+        return;
+      }
       sendMessage({
         message_type: "image",
         content: dataUrl,
@@ -950,6 +968,10 @@ export default function ChatPage() {
 
       setMessages((prev) => [...prev, optimisticMessage]);
 
+      if (!isConnected) {
+        pushToast("error", "Tidak terhubung ke server. Menunggu koneksi...");
+        return;
+      }
       sendMessage({
         message_type: "item_preview",
         content: p.product_name || "Produk",
@@ -1332,8 +1354,14 @@ export default function ChatPage() {
                     <h3 className="text-lg font-semibold text-gray-800">
                       {user.role === "BUYER" ? activeRoom.store_name : activeRoom.buyer_name}
                     </h3>
-                    <div className={`text-sm ${counterpartOnline ? "text-green-600" : "text-gray-400"}`}>
-                      {counterpartOnline ? "Online" : "Offline"}
+                    <div className="flex items-center gap-2">
+                      <div className={`text-sm ${counterpartOnline ? "text-green-600" : "text-gray-400"}`}>
+                        {counterpartOnline ? "Online" : "Offline"}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <div className={`w-2 h-2 rounded-full ${isConnected ? "bg-green-500" : "bg-red-500"}`} />
+                        <span className="text-xs text-gray-500">{isConnected ? "Terhubung" : "Memuat ulang..."}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
