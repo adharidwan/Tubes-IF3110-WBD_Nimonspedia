@@ -557,15 +557,23 @@ export default function AuctionDetail() {
 
                 <h1 className="text-3xl font-bold mb-2">{auction.product_name}</h1>
 
-                {auction.store_id && auction.store_name ? (
-                  <a
-                    href={`/store/${auction.store_id}`}
-                    className="text-blue-600 hover:text-blue-800 hover:underline mb-2 inline-block transition-colors"
-                  >
-                    {auction.store_name}
-                  </a>
+                {auction.store_name ? (
+                  user.role === "SELLER" ? (
+                    <p className="text-gray-600 mb-2 inline-block cursor-default select-text">
+                      {auction.store_name}
+                    </p>
+                  ) : auction.store_id ? (
+                    <a
+                      href={`/store/${auction.store_id}`}
+                      className="text-blue-600 hover:text-blue-800 hover:underline mb-2 inline-block transition-colors"
+                    >
+                      {auction.store_name}
+                    </a>
+                  ) : (
+                    <p className="text-gray-600 mb-2">{auction.store_name}</p>
+                  )
                 ) : (
-                  <p className="text-gray-600 mb-2">{auction.store_name || "Toko tidak tersedia"}</p>
+                  <p className="text-gray-600 mb-2">Toko tidak tersedia</p>
                 )}
 
                 <div className="flex items-center gap-4 mb-3">
