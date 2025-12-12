@@ -18,6 +18,10 @@ export interface Auction {
   is_winner?: boolean;
   winner_name?: string;
   winner_id?: number;
+  seller_id?: number;
+  cancel_reason?: string;
+  cancelled_reason?: string;
+  reason?: string;
 }
 
 export interface Bid {
@@ -25,7 +29,7 @@ export interface Bid {
   auction_id: number;
   bidder_id: number;
   bid_amount: number;
-  amount?: number; // legacy/back-compat if backend used `amount`
+  amount?: number;
   bidder_name: string;
   bid_time: string;
 }
