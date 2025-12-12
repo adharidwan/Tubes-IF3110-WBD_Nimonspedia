@@ -26,8 +26,6 @@ $pageTitle = "Keranjang Belanja";
 </head>
 <body>
 <?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
-<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
-<?php require_once __DIR__ . '/../components/modal_alert.php'; ?>
 
 <main class="cart-container">
   <h1 class="page-title">Keranjang</h1>
@@ -77,13 +75,8 @@ $pageTitle = "Keranjang Belanja";
   </div>
 </main>
 
-<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
 <?php require_once __DIR__ . '/../components/toast.php'; ?>
-<script src="/js/global-error-handler.js"></script>
-<script src="/js/ajax-helper.js"></script>
 <script src="/js/mobile-menu.js"></script>
-<script src="/js/modal_confirm.js"></script>
-<script src="/js/modal_alert.js"></script>
 <script src="/js/buyer_cart.js"></script>
 
 <script>

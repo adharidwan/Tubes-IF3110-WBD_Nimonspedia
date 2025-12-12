@@ -28,6 +28,19 @@ async function getRoomsForBuyer({ buyerId, search, page, pageSize }) {
         LIMIT 1
       ) AS last_message,
       (
+        SELECT message_type FROM chat_messages m
+        WHERE m.store_id = cr.store_id AND m.buyer_id = cr.buyer_id
+        ORDER BY m.created_at DESC
+        LIMIT 1
+      ) AS last_message_type,
+      (
+        SELECT p.product_name FROM chat_messages m
+        LEFT JOIN products p ON p.product_id = m.product_id
+        WHERE m.store_id = cr.store_id AND m.buyer_id = cr.buyer_id
+        ORDER BY m.created_at DESC
+        LIMIT 1
+      ) AS last_product_name,
+      (
         SELECT created_at FROM chat_messages m
         WHERE m.store_id = cr.store_id AND m.buyer_id = cr.buyer_id
         ORDER BY m.created_at DESC
@@ -59,6 +72,8 @@ async function getRoomsForBuyer({ buyerId, search, page, pageSize }) {
     store_name: r.store_name,
     store_logo_path: r.store_logo_path,
     last_message: r.last_message,
+    last_message_type: r.last_message_type,
+    last_product_name: r.last_product_name,
     last_message_time: r.last_message_time,
     unread_count: r.unread_count || 0,
   }));
@@ -82,6 +97,19 @@ async function getRoomsForSeller({ storeId, search, page, pageSize, sellerUserId
         ORDER BY m.created_at DESC
         LIMIT 1
       ) AS last_message,
+      (
+        SELECT message_type FROM chat_messages m
+        WHERE m.store_id = cr.store_id AND m.buyer_id = cr.buyer_id
+        ORDER BY m.created_at DESC
+        LIMIT 1
+      ) AS last_message_type,
+      (
+        SELECT p.product_name FROM chat_messages m
+        LEFT JOIN products p ON p.product_id = m.product_id
+        WHERE m.store_id = cr.store_id AND m.buyer_id = cr.buyer_id
+        ORDER BY m.created_at DESC
+        LIMIT 1
+      ) AS last_product_name,
       (
         SELECT created_at FROM chat_messages m
         WHERE m.store_id = cr.store_id AND m.buyer_id = cr.buyer_id
@@ -115,6 +143,8 @@ async function getRoomsForSeller({ storeId, search, page, pageSize, sellerUserId
     buyer_name: r.buyer_name,
     buyer_email: r.buyer_email,
     last_message: r.last_message,
+    last_message_type: r.last_message_type,
+    last_product_name: r.last_product_name,
     last_message_time: r.last_message_time,
     unread_count: r.unread_count || 0,
   }));

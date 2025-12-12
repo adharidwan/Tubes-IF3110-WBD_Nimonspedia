@@ -282,6 +282,7 @@ export default function ChatPage() {
                     last_message: message.content,
                     last_message_type: message.message_type,
                     last_message_at: message.created_at,
+                    last_product_name: message.product_name || null,
                     unread_count:
                       message.sender_id !== user?.user_id
                         ? room.unread_count +
@@ -967,11 +968,11 @@ export default function ChatPage() {
   const fetchProducts = async (storeId: number, search: string) => {
     try {
       setIsLoadingProducts(true);
-    const params = new URLSearchParams();
-    params.append("store_id", storeId.toString());
-    if (search) params.append("search", search);
-    const res = await httpClient.get(`/api/products?${params.toString()}`);
-    const data = res.data;
+      const params = new URLSearchParams();
+      params.append("store_id", storeId.toString());
+      if (search) params.append("search", search);
+      const res = await httpClient.get(`/api/products?${params.toString()}`);
+      const data = res.data;
       if (data.success && Array.isArray(data.data)) {
         setProductOptions(
           data.data.map(
@@ -1211,12 +1212,48 @@ export default function ChatPage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-gray-600 truncate">
-                        {room.last_message_type === "image"
-                          ? "📷 Gambar"
-                          : room.last_message_type === "item_preview"
-                          ? "🛍️ Produk"
-                          : truncateMessage(room.last_message || "")}
+                      <p className="text-sm text-gray-600 truncate flex items-center gap-1.5">
+                        {room.last_message_type === "image" ? (
+                          <>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-gray-500 shrink-0">
+                              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                              <circle cx="8.5" cy="8.5" r="1.5" />
+                              <polyline points="21 15 16 10 5 21" />
+                            </svg>
+                            <span>Gambar</span>
+                          </>
+                        ) : room.last_message_type === "item_preview" ? (
+                          <>
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-gray-500 shrink-0">
+                              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                              <line x1="3" y1="6" x2="21" y2="6" />
+                              <path d="M16 10a4 4 0 0 1-8 0" />
+                            </svg>
+                            <span className="truncate">{room.last_product_name || "Produk"}</span>
+                          </>
+                        ) : (
+                          truncateMessage(room.last_message || "")
+                        )}
                       </p>
                       <span className="text-xs text-gray-400">
                         {room.last_message_at ? formatTimestamp(room.last_message_at) : ""}
@@ -1315,10 +1352,22 @@ export default function ChatPage() {
 
                 <div className="flex items-center gap-2 px-4 py-3 border-t border-gray-200">
                   <button
-                    className="w-10 h-10 rounded-lg border border-gray-200 flex items-center justify-center text-xl"
+                    className="w-10 h-10 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors"
                     onClick={() => fileInputRef.current?.click()}
                     title="Upload gambar">
-                    📎
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-gray-600">
+                      <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                    </svg>
                   </button>
                   <input
                     type="file"
@@ -1328,10 +1377,24 @@ export default function ChatPage() {
                     onChange={handleImageUpload}
                   />
                   <button
-                    className="w-10 h-10 rounded-lg border border-gray-200 flex items-center justify-center text-xl"
+                    className="w-10 h-10 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors"
                     onClick={handleSendProduct}
                     title="Lampirkan produk">
-                    🛒
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="text-gray-600">
+                      <circle cx="9" cy="21" r="1" />
+                      <circle cx="20" cy="21" r="1" />
+                      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                    </svg>
                   </button>
                   <input
                     type="text"

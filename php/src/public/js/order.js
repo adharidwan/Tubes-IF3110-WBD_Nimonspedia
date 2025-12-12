@@ -1,5 +1,16 @@
 let allOrders = [];
 let currentFilter = "";
+const reviewModal = document.getElementById("reviewModal");
+const reviewFormModal = document.getElementById("reviewFormModal");
+const reviewOrderIdInput = document.getElementById("reviewOrderIdModal");
+const reviewProductIdInput = document.getElementById("reviewProductId");
+const reviewRatingInput = document.getElementById("reviewRatingInput");
+const reviewContentInput = document.getElementById("reviewContentInput");
+const reviewProductName = document.getElementById("reviewProductName");
+const reviewSubmitBtn = document.getElementById("reviewSubmitBtn");
+
+const reviewPhotosInput = document.getElementById("reviewPhotosInput");
+const reviewPhotosPreview = document.getElementById("reviewPhotosPreview");
 
 async function loadOrders() {
   try {
@@ -144,8 +155,33 @@ function renderOrderDetail(order) {
   let itemsHtml = "";
   let totalItems = 0;
 
+  const allowReview = order.status === "received";
+
   order.items.forEach((item) => {
     totalItems += parseInt(item.quantity);
+    const productNameEsc = (item.product_name || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '\\"');
+    const hasReview = item.has_review === true;
+
+    let reviewButton = "";
+    if (allowReview) {
+      if (hasReview) {
+        reviewButton = `<span class="review-status-badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Sudah Direview
+        </span>`;
+      } else {
+        reviewButton = `<button class="btn-detail btn-review" onclick="event.stopPropagation(); openReviewModal(${order.order_id}, ${item.product_id}, '${productNameEsc}')">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+          Tulis Review
+        </button>`;
+      }
+    }
+
     itemsHtml += `
             <div class="order-item">
                 <img src="${item.main_image_path || "/image/logo.png"}" alt="${
@@ -156,6 +192,7 @@ function renderOrderDetail(order) {
                     <div class="item-qty-price">${item.quantity}x Rp ${parseInt(item.price_at_order).toLocaleString(
       "id-ID"
     )} = Rp ${parseInt(item.subtotal).toLocaleString("id-ID")}</div>
+                    ${reviewButton}
                 </div>
             </div>
         `;
@@ -344,6 +381,91 @@ async function confirmReceipt(orderId) {
   }
 }
 
+function openReviewModal(orderId, productId, productName = "") {
+  if (!reviewModal) return;
+  reviewOrderIdInput.value = orderId;
+  reviewProductIdInput.value = productId;
+  reviewRatingInput.value = "";
+  reviewContentInput.value = "";
+  reviewProductName.textContent = productName || "Produk";
+  if (reviewPhotosInput) reviewPhotosInput.value = "";
+  if (reviewPhotosPreview) reviewPhotosPreview.innerHTML = "";
+  reviewModal.classList.add("active");
+}
+
+function closeReviewModal() {
+  if (!reviewModal) return;
+  reviewModal.classList.remove("active");
+}
+
+async function submitReview(e) {
+  e.preventDefault();
+  const rating = parseInt(reviewRatingInput.value, 10);
+  const content = reviewContentInput.value.trim();
+  const orderId = parseInt(reviewOrderIdInput.value, 10);
+  const productId = parseInt(reviewProductIdInput.value, 10);
+
+  if (!rating) {
+    await showAlert({ message: "Pilih rating terlebih dahulu", type: "warning" });
+    return;
+  }
+
+  reviewSubmitBtn.disabled = true;
+  const originalText = reviewSubmitBtn.textContent;
+  reviewSubmitBtn.textContent = "Mengirim...";
+
+  const formData = new FormData();
+  formData.append("order_id", orderId);
+  formData.append("product_id", productId);
+  formData.append("rating", rating);
+  formData.append("content", content);
+
+  if (reviewPhotosInput && reviewPhotosInput.files.length > 0) {
+    if (reviewPhotosInput.files.length > 3) {
+      await showAlert({ message: "Maksimal 3 foto", type: "warning" });
+      reviewSubmitBtn.disabled = false;
+      reviewSubmitBtn.textContent = originalText;
+      return;
+    }
+    for (let i = 0; i < reviewPhotosInput.files.length; i++) {
+      const file = reviewPhotosInput.files[i];
+      if (file.size > 1.5 * 1024 * 1024) {
+        await showAlert({ message: "Ukuran foto maksimal 1.5MB", type: "warning" });
+        reviewSubmitBtn.disabled = false;
+        reviewSubmitBtn.textContent = originalText;
+        return;
+      }
+      formData.append("photos[]", file);
+    }
+  }
+
+  try {
+    const res = await ajaxPost("/api/reviews", formData, {
+      isFormData: true,
+    });
+
+    if (res.ok && res.data.success) {
+      await showAlert({ message: "Review berhasil dikirim", type: "success" });
+      closeReviewModal();
+      await loadOrders();
+    } else {
+      await showAlert({
+        message: (res.data && res.data.message) || "Gagal mengirim review",
+        type: "error",
+      });
+    }
+  } catch (err) {
+    console.error("Error submitting review:", err);
+    await showAlert({
+      message: "Terjadi kesalahan saat mengirim review",
+      type: "error",
+    });
+  } finally {
+    reviewSubmitBtn.disabled = false;
+    reviewSubmitBtn.textContent = originalText;
+  }
+}
+
 document.querySelectorAll(".filter-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     filterOrders(btn.dataset.status);
@@ -359,5 +481,45 @@ document.getElementById("orderDetailModal")?.addEventListener("click", (e) => {
     document.getElementById("orderDetailModal").classList.remove("active");
   }
 });
+
+document.getElementById("closeReviewModal")?.addEventListener("click", closeReviewModal);
+document.getElementById("cancelReviewBtn")?.addEventListener("click", closeReviewModal);
+reviewModal?.addEventListener("click", (e) => {
+  if (e.target.id === "reviewModal") closeReviewModal();
+});
+reviewFormModal?.addEventListener("submit", submitReview);
+
+if (reviewPhotosInput) {
+  reviewPhotosInput.addEventListener("change", function () {
+    if (!reviewPhotosPreview) return;
+    reviewPhotosPreview.innerHTML = "";
+    if (this.files) {
+      if (this.files.length > 3) {
+        showAlert({ message: "Maksimal 3 foto", type: "warning" });
+        this.value = "";
+        return;
+      }
+      for (let i = 0; i < this.files.length; i++) {
+        const file = this.files[i];
+        if (file.size > 1.5 * 1024 * 1024) {
+          showAlert({ message: "Ukuran foto maksimal 1.5MB", type: "warning" });
+          this.value = "";
+          reviewPhotosPreview.innerHTML = "";
+          return;
+        }
+        if (file.type.startsWith("image/")) {
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            const img = document.createElement("img");
+            img.src = e.target.result;
+            img.className = "preview-thumb";
+            reviewPhotosPreview.appendChild(img);
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+    }
+  });
+}
 
 loadOrders();
