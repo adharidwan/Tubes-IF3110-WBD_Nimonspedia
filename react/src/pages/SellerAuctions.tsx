@@ -5,6 +5,8 @@ import type { Auction, Bid } from "../types/auction";
 import { useCountdown } from "../hooks/useCountdown";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
 import SellerNavbar from "../components/SellerNavbar";
+import AlertModal from "../components/modals/AlertModal";
+import ConfirmModal from "../components/modals/ConfirmModal";
 
 type FormState = {
   product_id: number | "";
@@ -21,6 +23,18 @@ export default function SellerAuctions() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [alertModal, setAlertModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    type: "success" | "error" | "info" | "warning";
+  }>({ open: false, title: "", message: "", type: "info" });
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    onConfirm: () => void;
+  }>({ open: false, title: "", message: "", onConfirm: () => {} });
   const [form, setForm] = useState<FormState>(() => ({
     product_id: "",
     quantity: "",
@@ -113,11 +127,16 @@ export default function SellerAuctions() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!form.product_id || !form.end_time || !form.quantity || !form.starting_price || !form.min_increment) {
-      alert("Lengkapi semua field");
+      setAlertModal({ open: true, title: "Form Tidak Lengkap", message: "Lengkapi semua field", type: "warning" });
       return;
     }
     if (activeCount > 0) {
-      alert("Anda hanya dapat memiliki 1 lelang aktif. Selesaikan atau hentikan lelang berjalan terlebih dahulu.");
+      setAlertModal({
+        open: true,
+        title: "Lelang Aktif Terdeteksi",
+        message: "Anda hanya dapat memiliki 1 lelang aktif. Selesaikan atau hentikan lelang berjalan terlebih dahulu.",
+        type: "warning",
+      });
       return;
     }
 
@@ -131,7 +150,7 @@ export default function SellerAuctions() {
     };
     const res = await sellerAuctionApi.createAuction(payload);
     if (res.success) {
-      alert(res.message || "Berhasil membuat lelang");
+      setAlertModal({ open: true, title: "Berhasil", message: res.message || "Berhasil membuat lelang", type: "success" });
       setForm({
         product_id: "",
         quantity: "",
@@ -141,7 +160,7 @@ export default function SellerAuctions() {
       });
       await refreshAll();
     } else {
-      alert(res.message || "Gagal membuat lelang");
+      setAlertModal({ open: true, title: "Gagal", message: res.message || "Gagal membuat lelang", type: "error" });
     }
   }
 
@@ -151,17 +170,25 @@ export default function SellerAuctions() {
     const confirmMsg = hasBid
       ? "Hentikan lelang sekarang? Pemenang terakhir akan dibuatkan order."
       : "Batalkan lelang? Hanya bisa jika belum ada bid.";
-    if (!window.confirm(confirmMsg)) return;
+    const confirmTitle = hasBid ? "Hentikan Lelang" : "Batalkan Lelang";
 
-    const res = hasBid
-      ? await sellerAuctionApi.stopAuction(auction.auction_id)
-      : await sellerAuctionApi.cancelAuction(auction.auction_id);
-    if (res.success) {
-      alert(res.message || "Berhasil");
-      await refreshAll();
-    } else {
-      alert(res.message || "Gagal memproses");
-    }
+    setConfirmModal({
+      open: true,
+      title: confirmTitle,
+      message: confirmMsg,
+      onConfirm: async () => {
+        setConfirmModal((prev) => ({ ...prev, open: false }));
+        const res = hasBid
+          ? await sellerAuctionApi.stopAuction(auction.auction_id)
+          : await sellerAuctionApi.cancelAuction(auction.auction_id);
+        if (res.success) {
+          setAlertModal({ open: true, title: "Berhasil", message: res.message || "Berhasil", type: "success" });
+          await refreshAll();
+        } else {
+          setAlertModal({ open: true, title: "Gagal", message: res.message || "Gagal memproses", type: "error" });
+        }
+      },
+    });
   }
 
   const activeCount = auctions.filter((a) => a.status === "active").length;
@@ -421,6 +448,24 @@ export default function SellerAuctions() {
           )}
         </div>
       </div>
+
+      <AlertModal
+        open={alertModal.open}
+        title={alertModal.title}
+        message={alertModal.message}
+        type={alertModal.type}
+        onClose={() => setAlertModal((prev) => ({ ...prev, open: false }))}
+      />
+
+      <ConfirmModal
+        open={confirmModal.open}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText="Ya, Lanjutkan"
+        cancelText="Batal"
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import type { Auction, Bid } from "../types/auction";
 import { useAuctionSocket } from "../hooks/useAuctionSocket";
 import BuyerNavbar from "../components/BuyerNavbar";
 import httpClient from "../api/http";
+import AlertModal from "../components/modals/AlertModal";
 
 const formatRupiahInput = (value: string) => {
   const numeric = value.replace(/[^\d]/g, "");
@@ -49,15 +50,17 @@ export default function AuctionDetail() {
   const [amount, setAmount] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [modal, setModal] = useState<{
+  const [alertModal, setAlertModal] = useState<{
     open: boolean;
     title: string;
     message: string;
-  }>({ open: false, title: "", message: "" });
+    type: "success" | "error" | "info" | "warning";
+  }>({ open: false, title: "", message: "", type: "info" });
   const [accessDenied, setAccessDenied] = useState<{ message: string; reason?: string | null } | null>(null);
 
-  const showModal = (title: string, message: string) => setModal({ open: true, title, message });
-  const closeModal = () => setModal((prev) => ({ ...prev, open: false }));
+  const showModal = (title: string, message: string, type: "success" | "error" | "info" | "warning" = "info") =>
+    setAlertModal({ open: true, title, message, type });
+  const closeModal = () => setAlertModal((prev) => ({ ...prev, open: false }));
 
   useEffect(() => {
     setLoading(true);
@@ -187,7 +190,7 @@ export default function AuctionDetail() {
       setRoundCountdown(0);
       
       if (user.id && data.winner_id === user.id) {
-        showModal("Selamat!", "Anda memenangkan lelang ini! Order akan otomatis dibuat.");
+        showModal("Selamat!", "Anda memenangkan lelang ini! Order akan otomatis dibuat.", "success");
       }
     }
 
@@ -269,21 +272,21 @@ export default function AuctionDetail() {
   const submit = async () => {
     if (!amount || !auction) return;
     if (!user.id) {
-      showModal("Perlu login", "Silakan login sebagai buyer untuk melakukan bid.");
+      showModal("Perlu login", "Silakan login sebagai buyer untuk melakukan bid.", "warning");
       return;
     }
     if (user.role === "SELLER") {
-      showModal("Akses ditolak", "Seller tidak dapat melakukan bid.");
+      showModal("Akses ditolak", "Seller tidak dapat melakukan bid.", "warning");
       return;
     }
     if (auction.status !== "active") {
-      showModal("Lelang tidak aktif", "Bid hanya bisa saat lelang aktif.");
+      showModal("Lelang tidak aktif", "Bid hanya bisa saat lelang aktif.", "warning");
       return;
     }
 
     const isTopBidder = bids.length > 0 && user.id === bids[0]?.bidder_id;
     if (isTopBidder) {
-      showModal("Anda sudah Top Bidder", "Anda saat ini adalah penawar tertinggi. Tunggu peserta lain untuk melakukan bid.");
+      showModal("Anda sudah Top Bidder", "Anda saat ini adalah penawar tertinggi. Tunggu peserta lain untuk melakukan bid.", "warning");
       return;
     }
 
@@ -291,12 +294,12 @@ export default function AuctionDetail() {
     const minBid = (auction.current_price ?? 0) + (auction.min_increment ?? 0);
 
     if (bidAmount < minBid) {
-      showModal("Bid terlalu kecil", `Minimum bid adalah Rp ${minBid.toLocaleString()}`);
+      showModal("Bid terlalu kecil", `Minimum bid adalah Rp ${minBid.toLocaleString()}`, "error");
       return;
     }
 
     if (user.balance < bidAmount) {
-      showModal("Saldo tidak cukup", `Saldo Anda Rp ${user.balance.toLocaleString()} lebih kecil dari bid Rp ${bidAmount.toLocaleString()}`);
+      showModal("Saldo tidak cukup", `Saldo Anda Rp ${user.balance.toLocaleString()} lebih kecil dari bid Rp ${bidAmount.toLocaleString()}`, "error");
       return;
     }
 
@@ -329,7 +332,7 @@ export default function AuctionDetail() {
         };
 
         const handleError = (payload: any) => {
-          showModal("Bid gagal", payload?.message || "Failed to place bid");
+          showModal("Bid gagal", payload?.message || "Failed to place bid", "error");
           socket.off("bid_success", handleSuccess);
           socket.off("bid_error", handleError);
           resolve();
@@ -370,11 +373,11 @@ export default function AuctionDetail() {
 
         await refreshProfileBalance();
       } else {
-        showModal("Bid gagal", res.message || "Failed to place bid");
+        showModal("Bid gagal", res.message || "Failed to place bid", "error");
       }
     } catch (error) {
       console.error("Failed to place bid:", error);
-      showModal("Bid gagal", "Failed to place bid. Please try again.");
+      showModal("Bid gagal", "Failed to place bid. Please try again.", "error");
     }
   };
 
@@ -382,16 +385,22 @@ export default function AuctionDetail() {
     return (
       <>
         <BuyerNavbar />
-        <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center gap-4 px-4">
-          <p className="text-red-500 text-lg font-semibold">Tidak dapat mengakses auction ini</p>
-          <p className="text-gray-600 text-center max-w-md">{accessDenied.message}</p>
-          {accessDenied.reason && <p className="text-gray-500 text-center max-w-md text-sm">Alasan: {accessDenied.reason}</p>}
-          <div className="flex gap-3 flex-wrap justify-center">
-            <button
-              onClick={() => (window.location.href = "/buyer/home")}
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-              Kembali ke Home
-            </button>
+        <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-10">
+          <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-6 space-y-3 text-center">
+            <h2 className="text-xl font-semibold text-gray-800">Tidak Dapat Mengakses Lelang</h2>
+            <p className="text-gray-600">{accessDenied.message}</p>
+            {accessDenied.reason && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                Alasan: {accessDenied.reason}
+              </div>
+            )}
+            <div className="flex gap-3 flex-wrap justify-center pt-2">
+              <button
+                onClick={() => (window.location.href = "/buyer/home")}
+                className="px-4 py-2 bg-gradient-to-r from-[#0055d4] to-[#0066ff] text-white rounded-lg hover:brightness-110 font-semibold transition">
+                Kembali ke Home
+              </button>
+            </div>
           </div>
         </div>
       </>
@@ -671,19 +680,13 @@ export default function AuctionDetail() {
           </div>
         </div>
 
-        {modal.open && (
-          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
-              <h3 className="text-lg font-semibold mb-2">{modal.title}</h3>
-              <p className="text-gray-700 mb-6">{modal.message}</p>
-              <div className="flex justify-end">
-                <button className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700" onClick={closeModal}>
-                  OK
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <AlertModal
+          open={alertModal.open}
+          title={alertModal.title}
+          message={alertModal.message}
+          type={alertModal.type}
+          onClose={closeModal}
+        />
       </div>
     </>
   );

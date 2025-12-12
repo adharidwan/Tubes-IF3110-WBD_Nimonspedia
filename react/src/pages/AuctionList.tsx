@@ -136,6 +136,13 @@ export default function AuctionList() {
                 Alasan: {accessDenied.reason}
               </div>
             )}
+            <div className="flex gap-3 flex-wrap justify-center pt-2">
+              <button
+                onClick={() => (window.location.href = "/buyer/home")}
+                className="px-4 py-2 bg-gradient-to-r from-[#0055d4] to-[#0066ff] text-white rounded-lg hover:brightness-110 font-semibold transition">
+                Kembali ke Home
+              </button>
+            </div>
           </div>
         </div>
       </>
