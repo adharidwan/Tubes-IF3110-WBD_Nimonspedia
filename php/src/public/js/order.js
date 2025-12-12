@@ -160,15 +160,27 @@ function renderOrderDetail(order) {
   order.items.forEach((item) => {
     totalItems += parseInt(item.quantity);
     const productNameEsc = (item.product_name || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '\\"');
-    const reviewButton = allowReview
-      ? `<button class="btn-detail btn-review" onclick="event.stopPropagation(); openReviewModal(${order.order_id}, ${item.product_id}, '${productNameEsc}')">
+    const hasReview = item.has_review === true;
+
+    let reviewButton = "";
+    if (allowReview) {
+      if (hasReview) {
+        reviewButton = `<span class="review-status-badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Sudah Direview
+        </span>`;
+      } else {
+        reviewButton = `<button class="btn-detail btn-review" onclick="event.stopPropagation(); openReviewModal(${order.order_id}, ${item.product_id}, '${productNameEsc}')">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
           </svg>
           Tulis Review
-      </button>`
-      : "";
+        </button>`;
+      }
+    }
 
     itemsHtml += `
             <div class="order-item">

@@ -7,6 +7,7 @@ use App\Models\Cart;
 use App\Models\User;
 use App\Models\Store;
 use App\Models\Product;
+use App\Models\Review;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\RateLimiter;
@@ -18,6 +19,7 @@ class BuyerOrderController {
     private $user;
     private $store;
     private $product;
+    private $review;
     private $validation;
     private $conn;
     private $featureKeys = ['checkout_enabled', 'chat_enabled', 'auction_enabled'];
@@ -27,6 +29,8 @@ class BuyerOrderController {
         $this->cart = new Cart();
         $this->user = new User();
         $this->store = new Store();
+        $this->product = new Product();
+        $this->review = new Review();
         $this->validation = new Validation();
         $this->product = new Product();
         $database = new \Database();
@@ -181,6 +185,16 @@ class BuyerOrderController {
             }
 
             $order['items'] = $this->order->getOrderItemsWithDetails($orderId);
+            
+            // Attach review status for each item
+            if (!empty($order['items']) && $order['status'] === 'received') {
+                $productIds = array_column($order['items'], 'product_id');
+                $reviewStatus = $this->review->getReviewStatusForItems($buyerId, $orderId, $productIds);
+                
+                foreach ($order['items'] as &$item) {
+                    $item['has_review'] = $reviewStatus[$item['product_id']] ?? false;
+                }
+            }
 
             http_response_code(200);
             echo json_encode([

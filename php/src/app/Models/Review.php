@@ -197,6 +197,39 @@ class Review {
         return (bool)$stmt->fetchColumn();
     }
 
+    /**
+     * Check review status for multiple order items at once
+     * Returns array of [product_id => has_review] mapping
+     */
+    public function getReviewStatusForItems($buyerId, $orderId, array $productIds) {
+        if (empty($productIds)) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+        $stmt = $this->conn->prepare("
+            SELECT product_id, review_id
+            FROM {$this->table}
+            WHERE buyer_id = ? AND order_id = ? AND product_id IN ($placeholders)
+        ");
+        
+        $params = array_merge([$buyerId, $orderId], $productIds);
+        $stmt->execute($params);
+        
+        $results = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $statusMap = [];
+        
+        foreach ($productIds as $pid) {
+            $statusMap[$pid] = false;
+        }
+        
+        foreach ($results as $row) {
+            $statusMap[(int)$row['product_id']] = !empty($row['review_id']);
+        }
+        
+        return $statusMap;
+    }
+
     public function findEligibleOrder($buyerId, $productId) {
         $stmt = $this->conn->prepare("
             SELECT oi.order_id, o.status, o.store_id, o.received_at
