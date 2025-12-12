@@ -5,3 +5,5 @@ php/src/vendor/
 php/src/storage/cache/
 
 php/src/public/uploads/**
+
+node/node_modules

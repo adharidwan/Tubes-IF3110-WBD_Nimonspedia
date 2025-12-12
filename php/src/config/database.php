@@ -32,6 +32,10 @@ class Database {
             $this->conn->setAttribute(\PDO::ATTR_DEFAULT_FETCH_MODE, \PDO::FETCH_ASSOC);
             
             $this->conn->exec("SET timezone TO 'Asia/Jakarta'");
+            // Prevent long stalls / stuck transactions
+            $this->conn->exec("SET lock_timeout TO '5s'");
+            $this->conn->exec("SET statement_timeout TO '10s'");
+            $this->conn->exec("SET idle_in_transaction_session_timeout TO '15s'");
         } catch(\PDOException $e) {
             error_log("Connection error: " . $e->getMessage());
             throw new Exception("Database connection failed");

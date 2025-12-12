@@ -5,21 +5,71 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\Auction;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\Sanitizer;
 use Exception;
+use Redis;
 
 class SellerProductController {
-    
     private $validation;
     private $productModel;
     private $orderModel;
+    private $auctionModel;
+    private $redis;
+    private $cacheEnabled = true;
 
     public function __construct() {
         $this->validation = new Validation();
         $this->productModel = new Product();
         $this->orderModel = new Order();
+        $this->auctionModel = new Auction();
+        
+        try {
+            $this->redis = new Redis();
+            $this->redis->connect(
+                getenv('REDIS_HOST') ?: 'redis',
+                getenv('REDIS_PORT') ?: 6379,
+                2.0
+            );
+
+            $redisPassword = getenv('REDIS_PASSWORD');
+            if (!empty($redisPassword)) {
+                $this->redis->auth($redisPassword);
+            }
+
+            $this->redis->ping();
+            error_log("SellerProductController: Redis connected");
+
+        } catch (Exception $e) {
+            error_log("SellerProductController: Redis connection failed - " . $e->getMessage());
+            $this->cacheEnabled = false;
+            $this->redis = null;
+        }
+    }
+
+    private function invalidateProductCache() {
+        if (!$this->cacheEnabled || !$this->redis) return;
+
+        try {
+            $iterator = null;
+            $pattern = 'products:*';
+
+            do {
+                $keys = $this->redis->scan($iterator, $pattern, 100);
+
+                if ($keys !== false && !empty($keys)) {
+                    call_user_func_array([$this->redis, 'del'], $keys);
+                }
+
+            } while ($iterator > 0);
+
+            error_log("Product cache invalidated");
+
+        } catch (Exception $e) {
+            error_log("Cache invalidation failed");
+        }
     }
 
     private function requireSeller() {
@@ -33,8 +83,8 @@ class SellerProductController {
 
     private function handleFileUpload($file, $userId) {
         if (isset($file) && $file['error'] === UPLOAD_ERR_OK) {
-            // Validasi ukuran file
-            $maxSize = 2 * 1024 * 1024; // 2MB
+
+            $maxSize = 2 * 1024 * 1024;
             if ($file['size'] > $maxSize) {
                 return ['success' => false, 'message' => 'Ukuran file tidak boleh lebih dari 2MB'];
             }
@@ -70,11 +120,11 @@ class SellerProductController {
         return ['success' => true, 'path' => null]; // Tidak ada file baru
     }
 
-    // ambil daftar produk seller
     public function index() {
         header('Content-Type: application/json');
         try {
             $store_id = $this->requireSeller();
+
             $search = $_GET['search'] ?? '';
             $category_id = $_GET['category_id'] ?? null;
             $sort = $_GET['sort'] ?? 'created_at_desc';
@@ -95,8 +145,7 @@ class SellerProductController {
             echo json_encode(['success' => false, 'message' => $e->getMessage()]);
         }
     }
-    
-    //daftar kategori
+
     public function getCategories() {
         header('Content-Type: application/json');
         try {
@@ -110,9 +159,9 @@ class SellerProductController {
         }
     }
 
-    //Simpan Produk baru
     public function store() {
         header('Content-Type: application/json');
+
         try {
             $store_id = $this->requireSeller();
             
@@ -155,8 +204,10 @@ class SellerProductController {
             ];
 
             $product_id = $this->productModel->create($data);
+
             if ($product_id) {
                 $this->productModel->setCategories($product_id, $category_ids);
+                $this->invalidateProductCache();
                 http_response_code(201);
                 echo json_encode(['success' => true, 'message' => 'Produk berhasil ditambahkan']);
             } else {
@@ -169,7 +220,6 @@ class SellerProductController {
         }
     }
 
-    // Update Produk
     public function update($id) {
         header('Content-Type: application/json');
         try {
@@ -189,6 +239,12 @@ class SellerProductController {
                  http_response_code(400);
                  echo json_encode(['success' => false, 'message' => $this->validation->getFirstError(), 'errors' => $this->validation->getErrors()]);
                  return;
+            }
+
+            if ($this->auctionModel->hasActiveAuctionByProduct($id)) {
+                http_response_code(400);
+                echo json_encode(['success' => false, 'message' => 'Tidak dapat mengedit produk yang sedang dilelang']);
+                return;
             }
             
             $uploadResult = $this->handleFileUpload($_FILES['main_image'] ?? null, Session::get('user_id'));
@@ -213,6 +269,7 @@ class SellerProductController {
 
             if ($this->productModel->update($id, $store_id, $data)) {
                 $this->productModel->setCategories($id, $category_ids);
+                $this->invalidateProductCache();
                 http_response_code(200);
                 echo json_encode(['success' => true, 'message' => 'Produk berhasil diperbarui']);
             } else {
@@ -225,11 +282,19 @@ class SellerProductController {
         }
     }
 
-    //Hapus produk
     public function destroy($id) {
         header('Content-Type: application/json');
         try {
             $store_id = $this->requireSeller();
+
+            if ($this->auctionModel->hasActiveAuctionByProduct($id)) {
+                http_response_code(400);
+                echo json_encode([
+                    'success' => false,
+                    'message' => 'Tidak dapat menghapus produk yang sedang dilelang'
+                ]);
+                return;
+            }
             
             // Check if product has pending orders
             if ($this->orderModel->hasPendingOrdersWithProduct($id)) {
@@ -242,6 +307,8 @@ class SellerProductController {
             }
             
             if ($this->productModel->softDelete($id, $store_id)) {
+                $this->invalidateProductCache();
+
                 http_response_code(200);
                 echo json_encode(['success' => true, 'message' => 'Produk berhasil dihapus']);
             } else {

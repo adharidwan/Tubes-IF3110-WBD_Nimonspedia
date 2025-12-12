@@ -5,7 +5,6 @@ require_once __DIR__ . '/../../config/database.php';
 class DatabaseSeeder {
     private $conn;
     
-    // Data arrays for generating fake data
     private $firstNames = ['Budi', 'Ani', 'Citra', 'Doni', 'Eka', 'Fani', 'Gita', 'Hadi', 'Indah', 'Joko', 'Kartika', 'Lukman', 'Maya', 'Niko', 'Olivia', 'Putra', 'Qori', 'Rina', 'Sari', 'Tono'];
     private $lastNames = ['Santoso', 'Wijaya', 'Kusuma', 'Pratama', 'Saputra', 'Wati', 'Hidayat', 'Sari', 'Putri', 'Nugroho', 'Lestari', 'Firmansyah', 'Rahayu', 'Setiawan', 'Anggraini'];
     private $streets = ['Jl. Sudirman', 'Jl. Gatot Subroto', 'Jl. Thamrin', 'Jl. Diponegoro', 'Jl. Ahmad Yani', 'Jl. Veteran', 'Jl. Merdeka', 'Jl. Ganesha', 'Jl. Dago', 'Jl. Cihampelas'];
@@ -18,7 +17,6 @@ class DatabaseSeeder {
         $this->conn = $database->getConnection();
     }
     
-    // Helper functions to generate fake data
     private function randomName() {
         return $this->firstNames[array_rand($this->firstNames)] . ' ' . $this->lastNames[array_rand($this->lastNames)];
     }
@@ -60,17 +58,64 @@ class DatabaseSeeder {
         return $words[array_rand($words)];
     }
 
+    private function truncateTables() {
+        echo "[TRUNCATE] Clearing existing data...\n";
+        
+        // Disable foreign key checks temporarily
+        $this->conn->exec("SET session_replication_role = 'replica';");
+        
+        $tables = [
+            'auction_bids',
+            'auctions',
+            'order_items',
+            'orders',
+            'cart_items',
+            'category_items',
+            'products',
+            'categories',
+            'stores',
+            'users',
+            'user_feature_access',
+            'chat_messages',
+            'chat_rooms'
+        ];
+        
+        foreach ($tables as $table) {
+            $this->conn->exec("TRUNCATE TABLE $table RESTART IDENTITY CASCADE;");
+        }
+        
+        // Re-enable foreign key checks
+        $this->conn->exec("SET session_replication_role = 'origin';");
+        
+        echo "[TRUNCATE] Tables cleared successfully!\n\n";
+    }
+
+    private function seedFeatureFlags() {
+        echo "[FEATURE FLAGS] Seeding global feature flags...\n";
+        $sql = "
+            INSERT INTO user_feature_access (user_id, feature_name, is_enabled, reason) VALUES
+                (NULL, 'checkout_enabled', TRUE, NULL),
+                (NULL, 'chat_enabled', TRUE, NULL),
+                (NULL, 'auction_enabled', TRUE, NULL)
+            ON CONFLICT (user_id, feature_name) DO NOTHING;
+        ";
+        $this->conn->exec($sql);
+        echo "[FEATURE FLAGS] Done.\n";
+    }
+
     public function run() {
         echo "[SEEDING] Starting database seeding...\n\n";
 
         try {
             $this->conn->beginTransaction();
+            
+            $this->truncateTables();
+            $this->seedFeatureFlags();
 
-            // Seed in order due to foreign key constraints
-            $userIds = $this->seedUsers(20); // 10 buyers, 10 sellers
+            $userIds = $this->seedUsers(20);
             $storeIds = $this->seedStores($userIds['sellers']);
             $categoryIds = $this->seedCategories();
-            $productIds = $this->seedProducts($storeIds, 50); // 50 products
+            $productIds = $this->seedProducts($storeIds, 100);
             $this->seedCategoryItems($productIds, $categoryIds);
             $this->seedCartItems($userIds['buyers'], $productIds);
             $this->seedOrders($userIds['buyers'], $storeIds, $productIds);
@@ -90,7 +135,6 @@ class DatabaseSeeder {
         $buyerIds = [];
         $sellerIds = [];
 
-        // Create buyers
         for ($i = 0; $i < $count / 2; $i++) {
             $query = "INSERT INTO users (email, password, role, name, address, balance) 
                       VALUES (:email, :password, 'BUYER', :name, :address, :balance) 
@@ -114,7 +158,6 @@ class DatabaseSeeder {
             echo "  [OK] Created buyer: {$email}\n";
         }
 
-        // Create sellers
         for ($i = 0; $i < $count / 2; $i++) {
             $query = "INSERT INTO users (email, password, role, name, address, balance) 
                       VALUES (:email, :password, 'SELLER', :name, :address, 0) 
@@ -142,6 +185,7 @@ class DatabaseSeeder {
     private function seedStores($sellerIds) {
         echo "\n[STORES] Seeding stores...\n";
         $storeIds = [];
+        $counter = 1;
 
         foreach ($sellerIds as $sellerId) {
             $query = "INSERT INTO stores (user_id, store_name, store_description, balance) 
@@ -149,7 +193,7 @@ class DatabaseSeeder {
                       RETURNING store_id";
             
             $stmt = $this->conn->prepare($query);
-            $storeName = $this->randomCompany() . " Store";
+            $storeName = $this->randomCompany() . " Store #" . $counter;
             $storeDescription = $this->randomParagraph(3);
             $balance = rand(0, 5000000);
 
@@ -161,6 +205,7 @@ class DatabaseSeeder {
 
             $storeIds[] = $stmt->fetchColumn();
             echo "  [OK] Created store: {$storeName}\n";
+            $counter++;
         }
 
         return $storeIds;
@@ -238,7 +283,7 @@ class DatabaseSeeder {
             $productIds[] = $stmt->fetchColumn();
             
             $current = $i + 1;
-            if ($current % 10 == 0) {
+            if ($current % 20 == 0) {
                 echo "  [OK] Created {$current} products...\n";
             }
         }
@@ -252,7 +297,6 @@ class DatabaseSeeder {
         $count = 0;
 
         foreach ($productIds as $productId) {
-            // Each product can have 1-3 categories
             $numCategories = rand(1, 3);
             $selectedCategories = array_rand(array_flip($categoryIds), $numCategories);
             
@@ -280,7 +324,6 @@ class DatabaseSeeder {
         echo "\n[CART] Seeding cart items...\n";
         $count = 0;
 
-        // Add 3-8 items to each buyer's cart
         foreach ($buyerIds as $buyerId) {
             $numItems = rand(3, 8);
             $selectedProducts = array_rand(array_flip($productIds), $numItems);
@@ -314,7 +357,6 @@ class DatabaseSeeder {
         $orderCount = 0;
         $orderItemCount = 0;
 
-        // Create 2-4 orders per buyer
         foreach ($buyerIds as $buyerId) {
             $numOrders = rand(2, 4);
 
@@ -322,7 +364,6 @@ class DatabaseSeeder {
                 $storeId = $storeIds[array_rand($storeIds)];
                 $status = $statuses[array_rand($statuses)];
                 
-                // Calculate total price from order items
                 $numItems = rand(1, 5);
                 $selectedProducts = array_rand(array_flip($productIds), $numItems);
                 if (!is_array($selectedProducts)) {
@@ -333,7 +374,6 @@ class DatabaseSeeder {
                 $orderItems = [];
 
                 foreach ($selectedProducts as $productId) {
-                    // Get product price
                     $priceQuery = "SELECT price FROM products WHERE product_id = :product_id";
                     $priceStmt = $this->conn->prepare($priceQuery);
                     $priceStmt->bindParam(':product_id', $productId);
@@ -352,7 +392,6 @@ class DatabaseSeeder {
                     ];
                 }
 
-                // Create order
                 $orderQuery = "INSERT INTO orders (buyer_id, store_id, total_price, shipping_address, status, delivery_time) 
                                VALUES (:buyer_id, :store_id, :total_price, :shipping_address, :status, :delivery_time) 
                                RETURNING order_id";
@@ -374,7 +413,6 @@ class DatabaseSeeder {
                 $orderId = $orderStmt->fetchColumn();
                 $orderCount++;
 
-                // Create order items
                 foreach ($orderItems as $item) {
                     $itemQuery = "INSERT INTO order_items (order_id, product_id, quantity, price_at_order, subtotal) 
                                   VALUES (:order_id, :product_id, :quantity, :price_at_order, :subtotal)";
@@ -395,7 +433,6 @@ class DatabaseSeeder {
     }
 }
 
-// Run the seeder
 echo "════════════════════════════════════════════\n";
 echo "   Nimonspedia Database Seeder\n";
 echo "════════════════════════════════════════════\n\n";
@@ -410,3 +447,10 @@ echo "[CREDENTIALS] Test Login Credentials:\n";
 echo "   Buyer:  buyer1@test.com / Password123!\n";
 echo "   Seller: seller1@test.com / Password123!\n";
 echo "════════════════════════════════════════════\n\n";
+
+// Run seeder if this file is executed directly
+if (php_sapi_name() === 'cli' && basename(__FILE__) === basename($_SERVER['PHP_SELF'])) {
+    require_once __DIR__ . '/../../bootstrap/app.php';
+    $seeder = new DatabaseSeeder();
+    $seeder->run();
+}

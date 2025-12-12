@@ -3,10 +3,6 @@
 require_once __DIR__ . '/bootstrap/app.php';
 require_once __DIR__ . '/routes/web.php';
 
-use App\Helpers\Session;
-
-Session::start();
-
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
 $viewRoutes = [
@@ -45,15 +41,11 @@ if (preg_match('#^/store/(\d+)$#', $uri, $matches)) {
     exit;
 }
 
-// Handle guest store detail (TODO)
-
-// Check if it's an API route
 if (strpos($uri, '/api/') === 0) {
     Router::dispatch();
     exit;
 }
 
-// Serve matching view
 if (isset($viewRoutes[$uri])) {
     require $viewRoutes[$uri];
 } else {

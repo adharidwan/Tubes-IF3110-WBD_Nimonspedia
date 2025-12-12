@@ -78,6 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderTable(products) {
     tableBody.innerHTML = "";
     products.forEach((product) => {
+      const inAuction = !!product.has_active_auction;
       const row = document.createElement("tr");
       row.innerHTML = `
                 <td>
@@ -87,6 +88,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }" class="product-image">
                         <div>
                             <div class="product-name">${product.product_name}</div>
+                            ${
+                              inAuction
+                                ? '<div class="product-badge"><span class="badge badge-warning">DALAM LELANG</span></div>'
+                                : ""
+                            }
                         </div>
                     </div>
                 </td>
@@ -95,10 +101,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 <td>${product.stock}</td>
                 <td>
                     <div class="action-buttons">
-                        <a href="/seller/products/edit?id=${product.product_id}" class="btn-edit">Edit</a>
-                        <button class="btn-delete" data-id="${product.product_id}" data-name="${
+                        <a href="/seller/products/edit?id=${product.product_id}" class="btn-edit ${
+        inAuction ? "disabled" : ""
+      }" ${inAuction ? 'aria-disabled="true" tabindex="-1"' : ""} data-in-auction="${inAuction}">Edit</a>
+                        <button class="btn-delete ${inAuction ? "disabled" : ""}" data-id="${product.product_id}" data-name="${
         product.product_name
-      }">Delete</button>
+      }" data-in-auction="${inAuction}">Delete</button>
+                        ${
+                          inAuction
+                            ? `<div class="auction-actions">
+                                  <span class="btn btn-warning btn-auction disabled" aria-disabled="true" tabindex="-1" style="pointer-events:none;cursor:not-allowed;">Dalam Lelang</span>
+                                  <a href="/seller/auctions" class="btn btn-primary btn-auction" style="margin-left:6px;">Lihat Lelang</a>
+                               </div>`
+                            : `<a href="/seller/auctions?product=${product.product_id}" class="btn btn-warning btn-auction">Jadikan Lelang</a>`
+                        }
                     </div>
                 </td>
             `;
@@ -114,8 +130,25 @@ document.addEventListener("DOMContentLoaded", () => {
   categoryFilter.addEventListener("change", fetchProducts);
   sortBy.addEventListener("change", fetchProducts);
 
-  tableBody.addEventListener("click", (e) => {
+  tableBody.addEventListener("click", async (e) => {
+    if (e.target.classList.contains("btn-edit") && e.target.classList.contains("disabled")) {
+      e.preventDefault();
+      await showAlert({
+        title: "Tidak Dapat Diedit",
+        message: "Produk sedang dilelang sehingga tidak bisa diedit.",
+        type: "warning",
+      });
+      return;
+    }
     if (e.target.classList.contains("btn-delete")) {
+      if (e.target.dataset.inAuction === "true") {
+        await showAlert({
+          title: "Tidak Dapat Dihapus",
+          message: "Produk sedang dilelang sehingga tidak bisa dihapus.",
+          type: "warning",
+        });
+        return;
+      }
       currentProductId = e.target.dataset.id;
       productNameDelete.textContent = e.target.dataset.name;
       deleteModal.classList.add("show");

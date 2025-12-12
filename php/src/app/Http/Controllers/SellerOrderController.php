@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\User;
 use App\Models\Product;
+use App\Models\Store;
 use App\Helpers\Session;
 use App\Helpers\Validation;
+use App\Helpers\PushNotifier;
 use Exception;
 use PDO; 
 class SellerOrderController {
@@ -16,6 +18,7 @@ class SellerOrderController {
     private $orderModel;
     private $userModel;
     private $productModel;
+    private $storeModel;
 
     public function __construct() {
         $database = new \Database();
@@ -24,6 +27,7 @@ class SellerOrderController {
         $this->orderModel = new Order();
         $this->userModel = new User();
         $this->productModel = new Product();
+        $this->storeModel = new Store();
     }
 
     // Memastikan user adalah seller dan mengembalikan store_id
@@ -128,6 +132,23 @@ class SellerOrderController {
             if ($success) {
                 http_response_code(200);
                 echo json_encode(['success' => true, 'message' => 'Order berhasil disetujui']);
+
+                // Push notification to buyer
+                PushNotifier::send(
+                    $order['buyer_id'],
+                    [
+                        'title' => "Pesanan #{$id} disetujui",
+                        'body' => 'Seller telah menyetujui pesananmu, cek detailnya sekarang.',
+                        'url' => '/buyer/orders',
+                        'tag' => "order-{$id}-approved",
+                        'data' => [
+                            'type' => 'order',
+                            'status' => 'approved',
+                            'order_id' => (int) $id
+                        ]
+                    ],
+                    'order'
+                );
             } else {
                 throw new Exception('Gagal mengupdate status order');
             }
@@ -178,6 +199,23 @@ class SellerOrderController {
             http_response_code(200);
             echo json_encode(['success' => true, 'message' => 'Order berhasil ditolak. Stok dan saldo buyer (termasuk admin fee) telah dikembalikan.']);
 
+            // Push notification to buyer
+            PushNotifier::send(
+                $order['buyer_id'],
+                [
+                    'title' => "Pesanan #{$id} ditolak",
+                    'body' => "Pesananmu ditolak. Alasan: {$reason}",
+                    'url' => '/buyer/orders',
+                    'tag' => "order-{$id}-rejected",
+                    'data' => [
+                        'type' => 'order',
+                        'status' => 'rejected',
+                        'order_id' => (int) $id
+                    ]
+                ],
+                'order'
+            );
+
         } catch (Exception $e) {
             $this->db->rollBack(); // Batalkan semua jika ada error
             http_response_code(500);
@@ -216,6 +254,23 @@ class SellerOrderController {
 
             http_response_code(200);
             echo json_encode(['success' => true, 'message' => 'Order telah dikirim']);
+
+            // Push notification to buyer
+            PushNotifier::send(
+                $order['buyer_id'],
+                [
+                    'title' => "Pesanan #{$id} dikirim",
+                    'body' => "Pesananmu sedang dikirim. Estimasi sampai: {$delivery_time}",
+                    'url' => '/buyer/orders',
+                    'tag' => "order-{$id}-on_delivery",
+                    'data' => [
+                        'type' => 'order',
+                        'status' => 'on_delivery',
+                        'order_id' => (int) $id
+                    ]
+                ],
+                'order'
+            );
 
         } catch (Exception $e) {
             http_response_code(500);

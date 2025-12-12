@@ -7,9 +7,11 @@ use App\Models\Cart;
 use App\Models\User;
 use App\Models\Store;
 use App\Models\Product;
+use App\Models\Review;
 use App\Helpers\Session;
 use App\Helpers\Validation;
 use App\Helpers\RateLimiter;
+use App\Helpers\PushNotifier;
 
 class BuyerOrderController {
     private $order;
@@ -17,18 +19,113 @@ class BuyerOrderController {
     private $user;
     private $store;
     private $product;
+    private $review;
     private $validation;
     private $conn;
+    private $featureKeys = ['checkout_enabled', 'chat_enabled', 'auction_enabled'];
 
     public function __construct() {
         $this->order = new Order();
         $this->cart = new Cart();
         $this->user = new User();
         $this->store = new Store();
-        $this->validation = new Validation();
         $this->product = new Product();
+        $this->review = new Review();
+        $this->validation = new Validation();
         $database = new \Database();
         $this->conn = $database->getConnection();
+    }
+
+    /**
+     * Ambil flag efektif (user + global) untuk satu fitur.
+     */
+    private function getEffectiveFeatureFlag($userId, $featureName) {
+        if (!in_array($featureName, $this->featureKeys, true)) {
+            throw new \InvalidArgumentException("Unknown feature flag: {$featureName}");
+        }
+
+        // Global flag (user_id IS NULL)
+        $stmtGlobal = $this->conn->prepare("
+            SELECT is_enabled, reason
+            FROM user_feature_access
+            WHERE user_id IS NULL AND feature_name = :feature
+            ORDER BY updated_at DESC
+            LIMIT 1
+        ");
+        $stmtGlobal->execute([':feature' => $featureName]);
+        $globalRow = $stmtGlobal->fetch();
+
+        // User specific flag
+        $stmtUser = $this->conn->prepare("
+            SELECT is_enabled, reason
+            FROM user_feature_access
+            WHERE user_id = :user_id AND feature_name = :feature
+            ORDER BY updated_at DESC
+            LIMIT 1
+        ");
+        $stmtUser->execute([
+            ':user_id' => $userId,
+            ':feature' => $featureName
+        ]);
+        $userRow = $stmtUser->fetch();
+
+        // Global flag is the highest priority - if disabled, feature is disabled regardless of user flag
+        $globalEnabled = (is_array($globalRow) && array_key_exists('is_enabled', $globalRow)) ? (bool) $globalRow['is_enabled'] : true;
+        
+        // If global flag is disabled, feature is disabled (highest priority)
+        if (!$globalEnabled) {
+            return [
+                'is_enabled' => false,
+                'reason' => is_array($globalRow) ? ($globalRow['reason'] ?? null) : null,
+                'source' => 'global'
+            ];
+        }
+        
+        // Only check user flag if global flag is enabled
+        $userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
+        
+        // If user flag is disabled, feature is disabled
+        if (!$userEnabled) {
+            return [
+                'is_enabled' => false,
+                'reason' => is_array($userRow) ? ($userRow['reason'] ?? null) : null,
+                'source' => 'user'
+            ];
+        }
+        
+        // Both global and user flags are enabled
+        return [
+            'is_enabled' => true,
+            'reason' => null,
+            'source' => 'default'
+        ];
+    }
+
+    /**
+     * Pastikan fitur aktif; jika tidak, hentikan request dengan 403.
+     */
+    private function enforceFeatureFlag($userId, $featureName, $friendlyName) {
+        try {
+            $flag = $this->getEffectiveFeatureFlag($userId, $featureName);
+        } catch (\Exception $e) {
+            error_log("Feature flag check error: " . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['success' => false, 'message' => 'Failed to validate feature flag']);
+            return false;
+        }
+
+        if (!$flag['is_enabled']) {
+            http_response_code(403);
+            echo json_encode([
+                'success' => false,
+                'message' => "{$friendlyName} sedang dinonaktifkan",
+                'reason' => $flag['reason'],
+                'source' => $flag['source']
+            ]);
+            return false;
+        }
+
+        return true;
     }
 
     private function requireBuyer() {
@@ -97,6 +194,16 @@ class BuyerOrderController {
             }
 
             $order['items'] = $this->order->getOrderItemsWithDetails($orderId);
+            
+            // Attach review status for each item
+            if (!empty($order['items']) && $order['status'] === 'received') {
+                $productIds = array_column($order['items'], 'product_id');
+                $reviewStatus = $this->review->getReviewStatusForItems($buyerId, $orderId, $productIds);
+                
+                foreach ($order['items'] as &$item) {
+                    $item['has_review'] = $reviewStatus[$item['product_id']] ?? false;
+                }
+            }
 
             http_response_code(200);
             echo json_encode([
@@ -116,6 +223,11 @@ class BuyerOrderController {
         header('Content-Type: application/json');
         
         $buyerId = $this->requireBuyer();
+
+        // Block if checkout feature flag is off (global or user)
+        if (!$this->enforceFeatureFlag($buyerId, 'checkout_enabled', 'Checkout')) {
+            return;
+        }
 
         // Rate limiting: 10 checkout attempts per minute per user
         $rateLimitKey = 'checkout_' . $buyerId;
@@ -332,6 +444,26 @@ class BuyerOrderController {
             }
 
             $this->conn->commit();
+
+            // Push notification to seller/store owner
+            $storeInfo = $storeModel->getStoreById($order['store_id']);
+            if ($storeInfo && isset($storeInfo['user_id'])) {
+                PushNotifier::send(
+                    $storeInfo['user_id'],
+                    [
+                        'title' => "Pesanan #{$orderId} diterima",
+                        'body' => 'Buyer telah mengonfirmasi pesanan, saldo toko ditambahkan.',
+                        'url' => '/seller/orders',
+                        'tag' => "order-{$orderId}-received",
+                        'data' => [
+                            'type' => 'order',
+                            'status' => 'received',
+                            'order_id' => (int) $orderId
+                        ]
+                    ],
+                    'order'
+                );
+            }
 
             http_response_code(200);
             echo json_encode([

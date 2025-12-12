@@ -7,11 +7,18 @@ class Session {
     
     public static function start() {
         if (session_status() === PHP_SESSION_NONE) {
+            // If output already started, log and bail to avoid header warnings
+            if (headers_sent($file, $line)) {
+                error_log("Session start blocked: headers already sent at {$file}:{$line}");
+                return;
+            }
+
             // Security configurations
             ini_set('session.cookie_httponly', 1);
             ini_set('session.use_only_cookies', 1);
             ini_set('session.cookie_secure', isset($_SERVER['HTTPS']) ? 1 : 0);
-            ini_set('session.cookie_samesite', 'Strict');
+            // Respect bootstrap/app.php cookie params (Lax); keep consistent
+            ini_set('session.cookie_samesite', 'Lax');
             
             session_start();
             

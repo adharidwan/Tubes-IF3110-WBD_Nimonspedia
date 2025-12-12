@@ -19,7 +19,14 @@
                 <li><a href="/seller/dashboard">Dashboard</a></li>
                 <li><a href="/seller/products">Produk</a></li>
                 <li><a href="/seller/orders">Orders</a></li>
+                <li><a href="/seller/auctions">Lelang</a></li>
+                <li><a href="/seller/reviews">Ulasan</a></li>
                 <li><a href="/seller/profile">Profil & Toko</a></li>
+                <li>
+                    <a href="/chat" class="seller-chat-link" aria-label="Chat">
+                        Chat
+                    </a>
+                </li>
             </ul>
             <div class="seller-nav-user">
                 <div class="seller-nav-balance">

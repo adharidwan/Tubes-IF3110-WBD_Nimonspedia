@@ -121,6 +121,14 @@ $pageTitle = "Dashboard";
                 <div class="action-card-title">Tambah Produk Baru</div>
                 <p class="action-card-desc">Tambahkan produk baru ke etalase toko.</p>
             </a>
+            <a href="/seller/auctions" class="action-card">
+                <div class="action-card-title">Auction Management</div>
+                <p class="action-card-desc">Buat, pantau, dan kelola lelang produk Anda.</p>
+            </a>
+            <a href="/seller/reviews" class="action-card">
+                <div class="action-card-title">Ulasan Pembeli</div>
+                <p class="action-card-desc">Lihat dan balas ulasan untuk meningkatkan kepercayaan.</p>
+            </a>
         </div>
     </main>
 </div>

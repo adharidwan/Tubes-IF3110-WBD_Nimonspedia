@@ -93,6 +93,17 @@ if (!$productId) {
                                 </svg>
                                 Tambah ke Keranjang
                             </button>
+
+                            <a id="chatSellerButton" class="btn-chat-seller" href="/chat" aria-label="Chat dengan penjual">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                </svg>
+                                Chat Penjual
+                            </a>
+                            
+                            <a id="goAuctionButton" class="btn-secondary" href="#" style="display: none;" aria-label="Pergi ke halaman lelang">
+                                Pergi ke Lelang
+                            </a>
                             
                             <div id="guestMessage" class="guest-login-message" style="display: none;">
                                 <p>Login untuk menambahkan produk ke keranjang</p>
@@ -106,6 +117,46 @@ if (!$productId) {
             <div class="product-description-section">
                 <h2 class="section-title">Deskripsi Produk</h2>
                 <div id="productDescription" class="product-description"></div>
+            </div>
+
+            <div class="product-review-section" id="reviewSection" style="display: none;">
+                <h2 class="section-title">Ulasan Pembeli</h2>
+                <div id="ratingSummary"></div>
+
+                <div class="review-form-card" id="reviewFormCard" style="display: none;">
+                    <h3>Bagikan pengalamanmu</h3>
+                    <form id="reviewForm" enctype="multipart/form-data">
+                        <input type="hidden" id="reviewOrderId" name="order_id" value="">
+                        <div class="form-group">
+                            <label for="reviewRating">Rating</label>
+                            <select id="reviewRating" name="rating" required>
+                                <option value="">Pilih rating</option>
+                                <option value="5">5 - Sangat puas</option>
+                                <option value="4">4 - Puas</option>
+                                <option value="3">3 - Cukup</option>
+                                <option value="2">2 - Kurang</option>
+                                <option value="1">1 - Buruk</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="reviewContent">Review (max 500 karakter)</label>
+                            <textarea id="reviewContent" name="content" maxlength="500" rows="4" placeholder="Ceritakan pengalaman belanja kamu"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="reviewPhotos">Foto (opsional, maks 3)</label>
+                            <input type="file" id="reviewPhotos" name="photos[]" accept="image/*" multiple>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn-add-cart">Kirim Review</button>
+                            <small id="reviewHelper" class="text-muted"></small>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="reviewList" class="review-list"></div>
+                <div class="review-actions">
+                    <button id="loadMoreReviews" class="btn-secondary" style="display: none;">Muat lebih banyak</button>
+                </div>
             </div>
         </div>
     </main>

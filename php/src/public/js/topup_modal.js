@@ -1,5 +1,6 @@
 // Top-up Modal Functionality
 document.addEventListener("DOMContentLoaded", function () {
+  const PAYMENT_API_BASE = window.PAYMENT_API_BASE || "/api/payment";
   const topupModal = document.getElementById("topupModal");
   const navBalance = document.getElementById("navBalance");
   const balanceDisplay = document.getElementById("balanceDisplay");
@@ -134,43 +135,66 @@ document.addEventListener("DOMContentLoaded", function () {
       topupModalSubmit.disabled = true;
       topupModalSubmit.textContent = "Memproses...";
 
-      const res = await ajaxPost("/api/buyer/topup", { amount });
-      const data = res.data;
+      const response = await fetch(`${PAYMENT_API_BASE}/topup`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ amount }),
+      });
 
-      if (data.success) {
-        // Update navbar balance
-        if (typeof updateNavbarBalance === "function") {
-          updateNavbarBalance(data.balance);
-        }
+      const payload = await response.json().catch(() => ({ success: false }));
 
-        // Dispatch balance update event for other components
-        document.dispatchEvent(
-          new CustomEvent("balanceUpdated", {
-            detail: { balance: data.balance },
-          })
-        );
-
-        // Show success message
-        await showAlert({
-          title: "Top-up Berhasil",
-          message: "Saldo Anda telah berhasil ditambahkan",
-          type: "success",
-        });
-
-        // Close modal
-        closeTopupModal();
-      } else {
+      if (!response.ok || !payload.success) {
         await showAlert({
           title: "Top-up Gagal",
-          message: data.message || "Gagal melakukan top-up",
+          message: payload.message || "Gagal membuat invoice pembayaran",
           type: "error",
         });
+        return;
       }
+
+      const invoiceData = payload.data || {};
+
+      if (!invoiceData.invoiceUrl) {
+        await showAlert({
+          title: "Invoice Tidak Valid",
+          message: "Tidak menerima tautan pembayaran dari server",
+          type: "error",
+        });
+        return;
+      }
+
+      window.localStorage.setItem("lastTopupInvoiceId", invoiceData.invoiceId || "");
+
+      await showAlert({
+        title: "Invoice Dibuat",
+        message: "Kami akan membuka halaman pembayaran Xendit pada tab baru. Selesaikan pembayaran lalu kembali ke halaman ini.",
+        type: "success",
+      });
+
+      const paymentWindow = window.open(invoiceData.invoiceUrl, "_blank");
+      if (!paymentWindow) {
+        await showAlert({
+          title: "Popup Diblokir",
+          message: "Izinkan popup untuk membuka halaman pembayaran atau klik link berikut:\n" + invoiceData.invoiceUrl,
+          type: "warning",
+        });
+      }
+
+      document.dispatchEvent(
+        new CustomEvent("paymentInvoiceCreated", {
+          detail: invoiceData,
+        })
+      );
+
+      closeTopupModal();
     } catch (err) {
       console.error("Top-up error:", err);
       await showAlert({
         title: "Terjadi Kesalahan",
-        message: "Terjadi kesalahan saat melakukan top-up. Silakan coba lagi.",
+        message: "Terjadi kesalahan saat membuat invoice top-up. Silakan coba lagi.",
         type: "error",
       });
     } finally {

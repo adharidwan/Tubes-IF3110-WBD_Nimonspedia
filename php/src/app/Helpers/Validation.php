@@ -112,6 +112,31 @@ class Validation {
         return password_verify($password, $hash);
     }
 
+    public static function isValidPassword($password) {
+        if (strlen($password) < 8) {
+            return false;
+        }
+        
+        if (!preg_match('/[A-Z]/', $password)) {
+            return false;
+        }
+        
+        if (!preg_match('/[a-z]/', $password)) {
+            return false;
+        }
+        
+        if (!preg_match('/[0-9]/', $password)) {
+            return false;
+        }
+        
+        // Check for special characters (non-alphanumeric)
+        if (!preg_match('/[^A-Za-z0-9]/', $password)) {
+            return false;
+        }
+        
+        return true;
+    }
+
     public static function sanitize($data) {
         return htmlspecialchars(strip_tags(trim($data)));
     }

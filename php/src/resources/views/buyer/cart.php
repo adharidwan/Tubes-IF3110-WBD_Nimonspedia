@@ -1,8 +1,41 @@
 <?php
 require_once __DIR__ . '/../../../bootstrap/app.php';
 use App\Http\Middleware\AuthMiddleware;
+use App\Helpers\Session;
 
 AuthMiddleware::requireBuyer();
+
+// Check checkout feature flag
+$userId = Session::get('user_id');
+$database = new \Database();
+$conn = $database->getConnection();
+
+$stmtGlobal = $conn->prepare("
+    SELECT is_enabled, reason
+    FROM user_feature_access
+    WHERE user_id IS NULL AND feature_name = 'checkout_enabled'
+    LIMIT 1
+");
+$stmtGlobal->execute();
+$globalRow = $stmtGlobal->fetch();
+
+$stmtUser = $conn->prepare("
+    SELECT is_enabled, reason
+    FROM user_feature_access
+    WHERE user_id = :user_id AND feature_name = 'checkout_enabled'
+    LIMIT 1
+");
+$stmtUser->execute([':user_id' => $userId]);
+$userRow = $stmtUser->fetch();
+
+$globalEnabled = (is_array($globalRow) && array_key_exists('is_enabled', $globalRow)) ? (bool) $globalRow['is_enabled'] : true;
+$userEnabled = (is_array($userRow) && array_key_exists('is_enabled', $userRow)) ? (bool) $userRow['is_enabled'] : true;
+$checkoutEnabled = (bool) ($globalEnabled && $userEnabled);
+
+if (!$checkoutEnabled) {
+    header('Location: /buyer/home?error=checkout_disabled');
+    exit();
+}
 
 $pageTitle = "Keranjang Belanja";
 ?>
@@ -26,8 +59,6 @@ $pageTitle = "Keranjang Belanja";
 </head>
 <body>
 <?php require_once __DIR__ . '/../partials/buyer_navbar.php'; ?>
-<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
-<?php require_once __DIR__ . '/../components/modal_alert.php'; ?>
 
 <main class="cart-container">
   <h1 class="page-title">Keranjang</h1>
@@ -77,13 +108,8 @@ $pageTitle = "Keranjang Belanja";
   </div>
 </main>
 
-<?php require_once __DIR__ . '/../components/modal_confirm.php'; ?>
 <?php require_once __DIR__ . '/../components/toast.php'; ?>
-<script src="/js/global-error-handler.js"></script>
-<script src="/js/ajax-helper.js"></script>
 <script src="/js/mobile-menu.js"></script>
-<script src="/js/modal_confirm.js"></script>
-<script src="/js/modal_alert.js"></script>
 <script src="/js/buyer_cart.js"></script>
 
 <script>

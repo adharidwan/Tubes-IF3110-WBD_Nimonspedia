@@ -105,6 +105,13 @@ async function removeUnavailableItems() {
 }
 
 async function updateCartBadge() {
+  // Use global function from buyer_navbar.js if available (preferred)
+  if (typeof window.updateCartBadge === 'function') {
+    await window.updateCartBadge();
+    return;
+  }
+  
+  // Fallback if global function not available
   try {
     const res = await ajaxGet("/api/cart/count");
     if (res.ok && res.data.success) {
