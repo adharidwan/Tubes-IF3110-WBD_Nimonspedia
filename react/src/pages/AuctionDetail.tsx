@@ -552,7 +552,6 @@ export default function AuctionDetail() {
                     isWinner ? (
                       <div className="bg-gradient-to-r from-yellow-50 to-amber-50 border-2 border-yellow-400 rounded-lg p-5">
                         <div className="flex items-center gap-3 mb-3">
-                          <span className="text-4xl">🎉</span>
                           <div>
                             <p className="text-xl font-bold text-yellow-800">Selamat! Anda Memenangkan Lelang!</p>
                             <p className="text-sm text-yellow-700">Anda adalah pemenang dari lelang ini</p>
