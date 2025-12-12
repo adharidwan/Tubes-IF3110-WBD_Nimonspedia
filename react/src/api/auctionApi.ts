@@ -2,48 +2,83 @@ import httpClient from "./http";
 
 const API_BASE = "/api";
 
-async function parseJsonSafe<T = any>(resPromise: Promise<any>) {
+export type ApiResponse<T> = {
+  status: number;
+  success: boolean;
+  message?: string;
+  reason?: string | null;
+  data?: T;
+  [key: string]: any;
+};
+
+
+async function parseJsonSafe<T>(resPromise: Promise<any>): Promise<ApiResponse<T>> {
   try {
     const res = await resPromise;
-    const body = res?.data ?? {};
-    return { status: res?.status ?? 0, ...body } as T & { status: number };
+    const body = (res?.data ?? {}) as Record<string, any>;
+
+    return {
+      status: res?.status ?? 0,
+      success: body.success ?? true,
+      ...body,
+    } as ApiResponse<T>;
   } catch (err: any) {
-    return { status: 0, success: false, message: err?.message || "Request failed" };
+    const status = err?.response?.status ?? 0;
+    const body = (err?.response?.data ?? {}) as Record<string, any>;
+
+    return {
+      status,
+      success: body.success ?? false,
+      message: body.message ?? err?.message ?? "Request failed",
+      reason: body.reason ?? null,
+      ...body, 
+    } as ApiResponse<T>;
   }
 }
 
-export const auctionApi = {
-  async getAuctions({ status, search, page, pageSize }: { status: string; search: string; page: number; pageSize: number }) {
-    const params = new URLSearchParams();
-    params.append("page", page.toString());
-    params.append("limit", pageSize.toString());
-    if (status) params.append("status", status);
-    if (search) params.append("search", search);
 
-    const res = httpClient.get(`${API_BASE}/auctions?${params.toString()}`);
-    return parseJsonSafe(res);
+export const auctionApi = {
+  async getAuctions(opts: { status?: string; search?: string; page: number; pageSize: number }) {
+    const params = new URLSearchParams();
+    params.set("page", String(opts.page));
+    params.set("limit", String(opts.pageSize));
+    if (opts.status) params.set("status", opts.status);
+    if (opts.search) params.set("search", opts.search);
+
+    return parseJsonSafe<any>(httpClient.get(`${API_BASE}/auctions?${params.toString()}`));
   },
 
   async getAuctionById(id: number) {
-    const res = httpClient.get(`${API_BASE}/auctions/${id}`);
-    return parseJsonSafe(res);
+    return parseJsonSafe<any>(httpClient.get(`${API_BASE}/auctions/${id}`));
   },
 
   async getRecentBids(id: number, opts?: { limit?: number; offset?: number }) {
     const params = new URLSearchParams();
-    if (opts?.limit) params.append("limit", String(opts.limit));
-    if (opts?.offset) params.append("offset", String(opts.offset));
 
-    const res = httpClient.get(`${API_BASE}/auctions/${id}/bids?${params.toString()}`);
-    return parseJsonSafe(res);
+    if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
+    if (opts?.offset !== undefined) params.set("offset", String(opts.offset));
+
+    const qs = params.toString();
+    const url = qs ? `${API_BASE}/auctions/${id}/bids?${qs}` : `${API_BASE}/auctions/${id}/bids`;
+
+    return parseJsonSafe<any>(httpClient.get(url));
   },
 
   async placeBid(auctionId: number, amount: number) {
-    const res = httpClient.post(
-      `${API_BASE}/auctions/${auctionId}/bid`,
-      { amount },
-      { headers: { "Content-Type": "application/json" } }
+    return parseJsonSafe<any>(
+      httpClient.post(
+        `${API_BASE}/auctions/${auctionId}/bid`,
+        { amount },
+        { headers: { "Content-Type": "application/json" } }
+      )
     );
-    return parseJsonSafe(res);
+  },
+
+  async cancelAuction(auctionId: number) {
+    return parseJsonSafe<any>(httpClient.post(`${API_BASE}/seller/auctions/${auctionId}/cancel`));
+  },
+
+  async stopAuction(auctionId: number) {
+    return parseJsonSafe<any>(httpClient.post(`${API_BASE}/seller/auctions/${auctionId}/stop`));
   },
 };

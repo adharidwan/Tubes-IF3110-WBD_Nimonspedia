@@ -262,16 +262,22 @@ class SellerAuctionController {
             return;
         }
 
-        if ($auction['status'] !== 'active') {
+        if (!in_array($auction['status'], ['scheduled', 'active'], true)) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Auction tidak aktif']);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Auction tidak dapat dibatalkan (status tidak valid)'
+            ]);
             return;
         }
 
         $bidCount = $this->bid->countBids($auction_id);
         if ($bidCount > 0) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'message' => 'Cannot cancel auction with existing bids']);
+            echo json_encode([
+                'success' => false,
+                'message' => 'Cannot cancel auction with existing bids'
+            ]);
             return;
         }
 
@@ -283,6 +289,7 @@ class SellerAuctionController {
             'message' => 'Auction cancelled successfully'
         ]);
     }
+
 
     public function stop($auction_id) {
         header('Content-Type: application/json');
